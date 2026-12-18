@@ -1,0 +1,67 @@
+# 1. Requisitos
+
+Confirmados por Jesús el 2026-12-18. Están en sus palabras y no incluyen
+soluciones. Cada uno sale de `00-problema.md`. Los números (R1, R2...) se
+usan en las specs para decir qué requisito cubre cada cosa.
+
+## Lo que se aprendió
+
+- Hoy no hay ningún lugar para las tareas: todo vive en la cabeza.
+- Todoist gustaba, pero se dejó porque nada empujaba a volver a mirar la
+  lista. Las tareas se escribían y ahí quedaban.
+- Escribir "bien" la tarea y ponerle fecha cuesta tanto que mejor no se anota.
+- Los días que arrancan con alguien preguntando (Víctor, el manager) tienen
+  dirección. Los demás se improvisan.
+- Una noche se dejó decidido el día siguiente y ese día se cumplió en gran
+  parte. Lo que lo dañó fueron los imprevistos: el plan se siguió a medias.
+- Una entrega de un curso se recordó un día antes y costó el día entero.
+
+## El hábito central
+
+1. **Durante el día:** suelto lo que se me ocurre, sin ordenar.
+2. **Antes de dormir (o en la mañana si no se pudo):** limpio el inbox,
+   ordeno o elimino, y de ahí elijo lo de mañana.
+3. **En la mañana:** ya está decidido, solo ejecuto.
+4. **Si sale un imprevisto:** reacomodo sin rearmar todo.
+
+Capturar, limpiar y decidir son un solo hábito, no tres.
+
+## Requisitos esenciales
+
+- **R1 · Un momento para decidir el día.** Dejar decidido qué hago y qué va
+   primero.
+- **R2 · Algo que me empuje.** Una lista sola no la vuelvo a mirar. Me mueven
+   las alarmas y el compromiso con otra persona.
+- **R3 · Capturar sin pensar.** Soltar lo que tengo en la cabeza sin redactarlo
+   bien ni ponerle fecha. Que se ordene después.
+- **R4 · Limpiar el inbox seguido.** Ordenar o eliminar lo acumulado para que no
+   haga ruido. Es parte del momento de decidir el día.
+- **R5 · Reacomodar sin esfuerzo.** Mover una cosa no debe obligarme a rearmar
+   todo.
+
+## Racha con Julio
+
+- No nos contamos qué hace cada uno. Solo queremos ver la racha.
+- Se cumple cuando **ambos** tenemos planificado el día.
+- Mínimo para que cuente: dos tareas (o una cantidad de horas cubiertas).
+- Lo ideal es la noche anterior, antes de las 11:59 pm, pero vale hacerlo en
+  la mañana. Lo que importa es que haya un criterio claro y se cumpla.
+- Pendiente de definir al construir: la hora límite exacta.
+
+## Requisitos importantes, después de lo esencial
+
+- **R6 · Ver poco y claro.** Pocas cosas a la vista, con color por área de mi
+   vida. Me gustan los bloques de tiempo, pero sin abrumar.
+- **R7 · Entregas con fecha.** Un examen o una entrega debe aparecer en mi
+   semana como preparación de a pocos, no avisarme recién el mismo día.
+- **R8 · Que la IA conozca mi contexto.** Que me cuestione y me ayude a
+   priorizar entre tantos proyectos.
+- **R9 · Descansar sin culpa.** Saber que ya cumplí lo de hoy para tener ocio
+   tranquilo, y trabajar enfocado para llegar ahí.
+
+## También mencionado
+
+- Durante el día el trabajo va primero.
+- Algunas tareas se dividen en tareas hijas.
+- A veces solo hace falta un recordatorio que avise y ya.
+- Las alarmas de verdad funcionan; las notificaciones normales no.
