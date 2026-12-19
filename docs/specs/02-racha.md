@@ -1,6 +1,6 @@
 # Spec 02 · Racha con Julio
 
-**Rama:** `spec/02-racha` · **Duración:** 1 día · **Cubre:** R2
+**Rama:** `spec/02-racha` · **Día 2** · **Cubre:** R2
 
 ## Objetivo
 
@@ -13,61 +13,70 @@ no planifica, Julio pierde su racha, y al revés.
    que Jesús.
 2. Cualquiera pregunta "¿cómo va la racha?" y Claude responde:
    "5 días. Tú ya cumpliste mañana. Julio todavía no."
-3. Si los dos confirmaron su día a tiempo, la racha sube a 6.
+3. Cuando el segundo confirma, la racha sube en ese momento.
 4. Si uno no confirmó a tiempo, la racha vuelve a 0 para los dos.
-5. Julio no puede ver ninguna tarea de Jesús, ni Jesús las de Julio.
+5. Ninguno puede ver, cambiar ni borrar tareas del otro.
 
 ## La regla, exacta
 
-- Un día **D** está cumplido por una persona si confirmó su plan de D
-  (`plan_day`, mínimo 2 tareas) **antes de las 10:00 am de D**, hora de
-  Lima. Vale confirmarlo la noche anterior o esa mañana.
-- La racha es la cantidad de días seguidos, hacia atrás desde el último día
-  ya cerrado, en que **los dos** cumplieron.
-- Cambiar el plan después de confirmarlo no quita el cumplimiento.
+- Una persona **cumple el día D** si confirma su plan de D antes de las
+  10:00 am de D, hora de Lima. Vale la noche anterior o esa mañana.
+- Confirmar es `plan_day` con mínimo 2 tareas distintas y pendientes, o
+  "descanso" si Jesús aprueba la decisión 3.
+- Se guarda **solo la primera confirmación válida** de cada persona para
+  cada día. Lo que pase después no la quita.
+- Un día queda **resuelto** cuando los dos cumplieron, o cuando pasan las
+  10:00 am. Si los dos cumplieron, cuenta desde ese instante.
+- La racha es la cantidad de días resueltos seguidos en que los dos
+  cumplieron, contando hacia atrás. Un día todavía sin resolver no la rompe.
 - Completar o no las tareas no afecta la racha. La racha premia planificar.
 - No hay escudos, ni recuperar días, ni pausas.
 
-"Mañana descanso" (decisión 3 de `02-producto.md`): si Jesús la aprueba, es
-una confirmación sin tareas que cuenta igual. Si no, no existe.
+### Casos
+
+| Caso | Resultado |
+|---|---|
+| Los dos confirman mañana a las 9:30 pm | Cuenta en ese instante |
+| Uno confirma a las 9:59:59 am | Cuenta |
+| Uno confirma a las 10:00:00 am | No cuenta |
+| A las 8 am todavía falta Julio | Se muestra la racha anterior hasta las 10 |
+| Confirma a las 9 am y cambia el plan a las 11 | Conserva su confirmación |
+| Confirma dos veces la misma tarea | Se rechaza |
+| Incluye tareas ya hechas | Se rechaza |
+| Borra todas sus tareas después de confirmar | Conserva la racha; no aparece "Listo por hoy" |
+| La pareja se crea hoy | Los días anteriores no cuentan |
+| Confirma después de las 10 am | El día se organiza igual, pero ya no cuenta |
+
+Se acepta que alguien repita las mismas dos tareas varios días: la racha
+mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 
 ## Alcance
 
-- Tabla `duos`: une a dos personas. Solo existe una pareja.
-- Función `streak()`: devuelve días de racha, si cada uno ya cumplió hoy y
-  si cada uno ya cumplió mañana. No devuelve tareas.
-- La racha se **calcula** leyendo `day_plans`. No hay un contador guardado
-  ni un proceso nocturno que lo actualice: menos código y nada que se
-  desincronice.
-- Herramienta `ver_racha`. `listar_tareas` con vista `resumen` también la
-  incluye.
-- Si `plan_day` completa la pareja, la respuesta lo dice ("con esto los dos
-  cumplieron: 6 días juntos") para que Claude lo celebre.
-- Cuenta, áreas y clave de Julio.
-
-## Mientras no hay app
-
-La alarma de planificar llega en la spec 03. Hasta entonces Jesús y Julio
-ponen una alarma normal en el reloj del teléfono, 9:30 pm, con el nombre
-"Planifica mañana". Es temporal y se dice aquí para no fingir que la racha
-sola alcanza.
+- Tabla `duos`: une a dos personas y guarda desde qué día. Una sola pareja.
+- Función `streak()`: días de racha, si cada uno cumplió hoy y si cada uno
+  cumplió mañana. Nunca devuelve tareas.
+- La racha se **calcula** leyendo `day_plans`. No hay contador guardado ni
+  proceso nocturno.
+- Herramienta `ver_racha`. La vista `resumen` también la incluye.
+- Si `plan_day` completa la pareja, la respuesta lo dice, para que Claude
+  lo celebre.
+- Cuenta, clave y áreas de Julio, cargadas a mano.
 
 ## Fuera de esta spec
 
 Ver la racha en la app (spec 03), avisar al otro cuando uno cumple,
-historial, más de una pareja.
+historial, más de una pareja, que Julio cambie sus áreas.
 
 ## Cómo se prueba
 
-- Pruebas SQL con fechas fijas: los dos cumplen, uno falla, uno confirma a
-  las 10:01, cambio de día a medianoche de Lima, pareja recién creada.
-- Prueba de privacidad: con la clave de Julio, ninguna herramienta devuelve
-  una tarea de Jesús.
-- Prueba final: Jesús y Julio planifican una noche y ven "1 día".
+- Pruebas SQL con fechas fijas: cada fila de la tabla de casos, y el cambio
+  de día a medianoche de Lima.
+- Privacidad: con la clave de Julio, ninguna herramienta lee, cambia ni
+  borra una tarea de Jesús, y al revés.
+- Prueba final: Jesús y Julio confirman una noche y los dos ven "1 día".
 
 ## Preguntas abiertas
 
-1. Hora límite: ¿10:00 am está bien? (decisión 2 de `02-producto.md`)
-2. ¿Días de descanso? (decisión 3)
-3. ¿Qué áreas quiere Julio? Si no dice, empieza con las mismas cuatro y las
-   cambia después desde Claude.
+1. Decisiones 2 y 3 de `02-producto.md`: hora límite y descanso.
+2. ¿Qué áreas quiere Julio? Si no dice, empieza con las mismas cuatro.
+3. ¿Julio acepta probar la regla siete días?

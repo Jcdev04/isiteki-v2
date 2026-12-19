@@ -69,11 +69,12 @@ Claude preguntó por momentos concretos. Esto respondió Jesús:
 
 ## Parte C. Lo que Claude entendió
 
-1. **El dolor principal no es hacer las tareas, es decidir.** Por cuál
-   empezar, qué fecha poner, cómo reordenar, qué priorizar, qué botar. Jesús
-   lo confirmó con un ejemplo en vivo: sabía que tenía pendientes del
-   trabajo y eligió otra cosa porque nunca hubo un momento de decir "hoy va
-   esto primero".
+1. **Un dolor central es decidir, más que hacer.** Por cuál empezar, qué
+   fecha poner, cómo reordenar, qué priorizar, qué botar. No está probado
+   que sea el único. El ejemplo en vivo de Jesús: sabía que tenía pendientes
+   del trabajo y eligió otra cosa que le atraía más. Es el caso más claro de
+   dispersión de toda la conversación, y por eso el trabajo debe
+   preguntarse primero al planificar un día laboral.
 2. **Todoist no falló en capturar, falló en hacerlo volver.** Una lista que
    nadie le obliga a mirar se queda ahí.
 3. **Lo que sí lo mueve son dos cosas:** las alarmas de verdad y que otra
@@ -87,7 +88,10 @@ Claude preguntó por momentos concretos. Esto respondió Jesús:
    tiene que aguantar un cambio sin rehacerse.
 8. **Las entregas con fecha necesitan aparecer antes**, repartidas en la
    semana, no el mismo día.
-9. **El descanso sin culpa depende de saber que ya se cumplió lo de hoy.**
+9. **El descanso sin culpa puede depender de saber que ya se cumplió lo de
+   hoy.** Esto es interpretación de Claude, no algo que Jesús dijo. Él pidió
+   dos cosas: ocio consciente y deep focus para avanzar rápido. La primera
+   versión solo prueba la primera, con "Listo por hoy".
 
 ## Lo que Claude no sabe todavía
 

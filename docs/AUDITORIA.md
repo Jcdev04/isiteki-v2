@@ -1,0 +1,469 @@
+# Auditoría de las specs
+
+- **Revisor:** Codex, modelo `gpt-6.3-astra`, esfuerzo alto, solo lectura.
+- **Fecha:** 2026-12-18.
+- **Qué revisó:** los ocho documentos de `docs/` en su primera versión.
+- **Rondas:** una. La respuesta completa de Codex está al final.
+
+## Veredicto de Codex
+
+> Sí se puede empezar a construir, con correcciones en la spec 01 antes de
+> aprobarla. El riesgo número uno es que planificar termine siendo otra
+> tarea pesada que Jesús empiece a evitar, incluso con alarma y racha. Tal
+> como están escritas las specs, estimaría entre 7 y 9 días de construcción.
+
+También dijo: Claude entendió bien el problema de fondo, empezar de cero
+está justificado y las exclusiones son sensatas.
+
+## Hallazgos y qué se hizo
+
+| # | Hallazgo de Codex | Gravedad | Decisión | Dónde quedó |
+|---|---|---|---|---|
+| 1 | Planificar de noche pedía revisar todo el Inbox estando cansado | Alta | **Aceptado.** Limpiar nunca es condición para confirmar; existe un camino corto de dos tareas | `02-producto` regla 4 · spec 03, Planificar |
+| 2 | Faltaba el botón "Hoy" en el Inbox; el imprevisto no se podía resolver | Alta | **Aceptado.** Botón Hoy y cambio doble cuando el día está lleno | `02-producto` regla 6 · spec 03, Inbox |
+| 3 | Planificar en la mañana no estaba definido; la alarma pospuesta cruzaba la medianoche | Alta | **Aceptado.** Una sola pantalla para cualquier fecha; la alarma recuerda su fecha | spec 03, Planificar y Alarmas |
+| 4 | La regla de la racha se contradecía con su propia prueba | Alta | **Aceptado**, con su tabla de casos | spec 02, La regla y Casos |
+| 5 | Las alarmas no tenían garantía: el código viejo corta a los 3 minutos, depende de hábitos, y las alarmas desde Claude llegan tarde | Alta | **Aceptado.** Primero la de planificar, con límite de 3 minutos y repetición; las de tareas se ponen desde la app; nada desde Claude | `02-producto` regla 8 · spec 03, Alarmas |
+| 6 | Otra organización gratis no da un tercer proyecto de Supabase | Alta | **Aceptado.** Pasa a ser decisión de Jesús y bloquea el día 1 | `02-producto` decisión 5 · `03-arquitectura` riesgo 1 |
+| 7 | El conector viejo entra con un rol que salta la protección entre personas | Alta | **Aceptado.** Clave solo por Bearer, identidad desde la clave, cada función comprueba propiedad, pruebas cruzadas | `03-arquitectura`, Conector |
+| 8 | Lo pendiente de hoy y lo atrasado de Después podían no aparecer al planificar | Media | **Aceptado.** Una sola regla de candidatas | `02-producto` regla 5 · función `candidates` |
+| 9 | Claude interpretó de más el descanso y dejó débil la prioridad del trabajo | Media | **Aceptado.** Se corrigió lo entendido y Claude pregunta primero por el trabajo desde el día 1 | `00-problema` Parte C · spec 01 |
+| 10 | El modelo de tareas era ambiguo | Media | **Aceptado.** Combinaciones válidas, el límite cuenta solo pendientes, cambios juntos o ninguno | `03-arquitectura`, Datos y Funciones |
+| 11 | La cola sin internet podía duplicar capturas | Media | **Aceptado.** Identificador único por captura; lo demás exige conexión | spec 03, Capturar y Sin internet |
+| 12 | Las entregas se resuelven con menos código | Media | **Aceptado.** Sin tabla de entregas: tareas normales con fecha y un paso final explícito | spec 04 |
+| 13 | Promesas que las herramientas no cumplían | Baja | **Aceptado**, con un matiz: `agregar_tareas` sí recibe área opcional, para que dictar y clasificar sea una sola llamada | spec 01 |
+
+## Recortes aceptados
+
+Tabla de entregas, alarmas desde Claude, arrastrar para ordenar, acceso
+directo en el ícono, generar claves desde Ajustes, cambiar áreas desde
+Claude, tema visual a medida.
+
+## Para que Jesús decida
+
+Único punto donde Claude no siguió del todo a Codex.
+
+**Opción A (Codex): sin recompensas en la primera versión.**
+Al completar solo se marca la tarea. La racha es un número.
+Ahorra unas horas y se agregan después de la primera semana.
+
+**Opción B (Claude, la que está en las specs): recompensa mínima.**
+Animación corta del check, vibración y "Listo por hoy".
+Jesús pidió que fuera "dopamínico"; cuesta poco. Sin sonidos propios.
+
+## Lo que Codex dejó señalado y sigue abierto
+
+- **Deep focus** es el dolor importante que queda menos cubierto. Se
+  mantiene fuera la primera semana, a sabiendas.
+- El máximo de 3 y las 10:00 am son hipótesis razonables, no validadas con
+  la rutina real de Jesús y Julio.
+- "Listo por hoy" todavía no demuestra que reduzca la culpa.
+- La prueba que define si esto se vuelve hábito: llegar a las 11:30 pm,
+  cansado, con cosas acumuladas, y dejar listo mañana sin ordenar todo.
+
+## Respuesta completa de Codex
+
+
+### 1. Veredicto
+
+**Sí se puede empezar a construir, con correcciones en la spec 01 antes de aprobarla.** La dirección del producto es buena.
+**El riesgo número uno es que planificar termine siendo otra tarea pesada que Jesús empiece a evitar**, incluso con alarma y racha.
+Los cinco días son posibles con recortes. Tal como están escritas las specs, estimaría entre 7 y 9 días de construcción.
+
+### 2. Hallazgos
+
+#### 1. La planificación nocturna puede convertirse en otro Todoist · ALTA
+
+**Dónde:** `00-problema.md`, Parte B · `02-producto.md`, El día de Jesús · `03-app-android.md`, Inbox y Mañana.
+
+Jesús quiere soltar lo que tiene en la cabeza y que la IA lo ayude a organizarlo. Sin embargo, el recorrido principal de la app le devuelve prácticamente todas las decisiones.
+
+Si acumuló 20 tareas, tiene que revisar 20 cosas, decidir qué hacer con cada una, asignar áreas, elegir las de mañana y ordenarlas. Precisamente cuando está más cansado.
+
+La alarma consigue que abra la app. La experiencia al abrirla determina si seguirá haciéndolo dentro de una semana.
+
+**Alternativa más simple:** permitir confirmar mañana con dos tareas aunque queden cosas en el Inbox. Claude propone el plan y ayuda a limpiar lo acumulado cuando Jesús tenga tiempo. Limpiar es parte del hábito, pero vaciar el Inbox nunca debe ser condición para cumplir.
+
+#### 2. El imprevisto no se puede resolver como promete el producto · ALTA
+
+**Dónde:** `02-producto.md`, regla 5 · `03-app-android.md`, Hoy e Inbox · `01-servicio-mcp.md`, Funciones SQL.
+
+El producto promete resolver un imprevisto en dos toques. La app especificada tiene tres acciones en Inbox:
+
+- Mañana.
+- Después.
+- Eliminar.
+
+**Falta Hoy.** Además, `organize()` rechaza el cambio si el día está lleno, mientras que el producto promete preguntar qué tarea sale.
+
+Este es exactamente el problema que arruinó el único día que Jesús recuerda haber dejado planificado. Afecta directamente a R5.
+
+**Alternativa más simple:** añadir la acción Hoy al Inbox. Si está lleno, elegir cuál sale y enviar ambos cambios juntos a `organize()`. La operación debe aplicarse completa o no aplicarse. Sin reordenar el resto.
+
+#### 3. La mañana de emergencia está incompleta · ALTA
+
+**Dónde:** `01-requisitos.md`, El hábito central · `03-app-android.md`, Hoy, Mañana y Alarmas.
+
+Jesús dijo expresamente que puede planificar en la mañana si no pudo hacerlo la noche anterior.
+
+La spec incluye el botón «Planificar hoy», pero no explica qué abre, cómo se eligen las tareas para hoy ni cómo se confirma. Todo el flujo detallado está dedicado a mañana.
+
+Tampoco queda claro qué ocurre si pospone la alarma de las 11:50 pm y vuelve a sonar a las 12:20 am. En ese momento, «mañana» ya es otro día.
+
+**Alternativa más simple:** utilizar una única pantalla de planificación que reciba la fecha que se está preparando. Sirve para hoy y mañana. La alarma conserva su fecha original incluso si cruza la medianoche.
+
+#### 4. La regla exacta de la racha todavía es contradictoria · ALTA
+
+**Dónde:** `02-racha.md`, La regla exacta, Alcance y Cómo se prueba · `01-servicio-mcp.md`, `plan_day()`.
+
+La racha se calcula desde el último día cerrado. Pero la prueba final exige que ambos planifiquen por la noche y vean inmediatamente «1 día».
+
+Ambas cosas no pueden cumplirse sin definir cuándo se considera cerrado un día.
+
+Estos son los casos que resolvería antes de escribir SQL.
+
+| Caso | Resultado recomendado |
+|---|---|
+| Ambos confirman mañana a las 9:30 pm | El día cuenta inmediatamente. |
+| Uno confirma a las 9:59:59 am | Cuenta. |
+| Uno confirma exactamente a las 10:00 am | No cuenta, porque la regla dice «antes de». |
+| A las 8 am todavía falta Julio | Se conserva la racha anterior hasta el límite. |
+| Uno confirma a las 9 am y modifica su plan a las 11 am | Conserva su primera confirmación válida. |
+| Alguien confirma dos veces la misma tarea | Se rechaza. Deben ser dos tareas distintas. |
+| Se incluyen tareas ya hechas | Se rechazan para la confirmación inicial. |
+| Se eliminan todas las tareas después de confirmar | Conserva la racha, pero no aparece «Listo por hoy». |
+| La pareja se crea esta noche | Los días anteriores a la pareja no cuentan. |
+| Se confirma después de las 10 am | Se puede organizar el día, aunque se haya perdido la racha. |
+
+También existe una forma de cumplir sin querer con el espíritu equivocado. Jesús podría poner las mismas dos tareas pendientes durante diez días y mantener la racha.
+
+Eso lo aceptaría. El objetivo confirmado es planificar. Añadir vigilancia sobre la ejecución complicaría el producto.
+
+**Alternativa más simple:** guardar una sola primera confirmación válida por persona y fecha. Un día queda resuelto cuando ambos confirman o cuando vence el plazo. Calcular la racha sobre esos registros, sin contador adicional.
+
+#### 5. Las alarmas todavía no tienen una garantía suficiente · ALTA
+
+**Dónde:** `02-producto.md`, regla 7 · `03-arquitectura.md`, App Android y Riesgos · `03-app-android.md`, Alarmas.
+
+Aquí comprobé el código que se propone reutilizar de `isiteki-android`, en la rama indicada.
+
+Encontré tres diferencias importantes:
+
+- `AlarmRules.kt` limita normalmente el sonido a tres minutos, con un tope de seguridad de cinco. El producto promete sonido hasta responder.
+- `ringsAsAlarm()` admite hábitos y tareas. La alarma de planificación necesita adaptación.
+- `AlarmActivity.kt` y `ReminderReceiver.kt` dependen de componentes de la aplicación anterior, incluidos hábitos, repositorios y estilos propios.
+
+Además, Android puede requerir autorización para las alarmas exactas y mostrar un aviso expandido cuando el teléfono está desbloqueado. La pantalla completa no está garantizada en toda situación. [Documentación de Android sobre alarmas](https://developer.android.com/develop/background-work/services/alarms) y [avisos de pantalla completa](https://developer.android.com/develop/ui/compose/notifications/create-notification).
+
+Hay otro problema. Si Jesús confirma desde Claude y el teléfono todavía no se enteró, puede sonar la alarma de planificación igualmente. Los 15–30 minutos de actualización tampoco constituyen una garantía. [Android explica que el trabajo periódico puede retrasarse](https://developer.android.com/reference/androidx/work/PeriodicWorkRequest).
+
+Para alguien que abandonó Todoist por falta de un disparador, esto toca el corazón de R2.
+
+**Alternativa más simple:** construir primero una alarma local de planificación, conservar el límite de sonido del código anterior y probarla en el teléfono real. Inicialmente, las alarmas de tareas se configuran desde Android. Desde Claude no prometería una alarma programada hasta que el teléfono la haya recibido.
+
+#### 6. El proyecto de Supabase puede bloquear el día 1 · ALTA
+
+**Dónde:** `03-arquitectura.md`, Riesgos y cosas por resolver, punto 1 · `01-servicio-mcp.md`, Pasos.
+
+La alternativa de crear otra organización gratuita no resuelve necesariamente el problema.
+
+[Supabase confirma](https://supabase.com/docs/guides/platform/billing-on-supabase) que el límite de dos proyectos gratuitos activos se aplica entre las organizaciones donde la persona es propietaria o administradora.
+
+**Alternativa más simple:** resolver el alojamiento y su costo antes de iniciar el día 1. Si `tindivo-dev` sigue siendo necesario, hacer el presupuesto de Isiteki sin contar con una tercera plaza gratuita. No mezclaría los datos de ambos productos.
+
+#### 7. La clave del conector es viable, pero la privacidad necesita una regla más · ALTA
+
+**Dónde:** `03-arquitectura.md`, Datos y Conector MCP · `01-servicio-mcp.md`, Acceso · `02-racha.md`, Cómo se prueba.
+
+La buena noticia es que Claude admite actualmente claves fijas mediante `Authorization: Bearer`. También permite un conector personalizado en la cuenta gratuita. [Documentación oficial de Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) y [disponibilidad por plan](https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities).
+
+El problema está en la reutilización:
+
+- El conector anterior, `supabase/functions/mcp/index.ts`, utiliza `service_role`.
+- Ese rol puede saltarse las políticas RLS de Supabase. [Documentación oficial](https://supabase.com/docs/guides/database/postgres/row-level-security).
+- La función antigua `create_mcp_token()` requiere una sesión de usuario mediante `auth.uid()`. Generar la clave manualmente desde una terminal requiere contemplarlo.
+- El conector anterior también admite la clave dentro de la URL, algo innecesario en v2.
+
+Si se copia sin adaptar, activar RLS por sí solo no garantiza que Julio nunca pueda acceder a datos de Jesús.
+
+**Alternativa más simple:** conservar la clave individual y su huella, aceptar únicamente el encabezado Bearer y obtener siempre la identidad desde la clave verificada. Las funciones SQL deben comprobar la propiedad de las tareas que reciben. Probar también modificaciones y eliminaciones cruzadas entre las dos cuentas, no solo lecturas.
+
+Validaría la conexión real desde Claude como primera prueba técnica del día 1.
+
+#### 8. Algunas tareas pueden desaparecer de la experiencia diaria · MEDIA
+
+**Dónde:** `03-app-android.md`, Inbox y Mañana · `04-entregas-contexto.md`, Entregas · `03-arquitectura.md`, Funciones.
+
+Hay tres huecos:
+
+- Los pendientes de días pasados están definidos, pero lo que quedó **hoy** todavía no es pasado cuando Jesús planifica a las 9:30 pm.
+- Una tarea de Después con fecha de ayer puede dejar de aparecer si solo se buscan las de mañana.
+- Después sin fecha queda accesible únicamente desde Claude. Si Jesús nunca pide revisar esa lista, puede convertirse en otro cementerio de tareas.
+
+La spec 04 dice que los pasos omitidos siguen apareciendo, pero la consulta de candidatas de la spec 03 no lo garantiza.
+
+**Alternativa más simple:** una sola regla para las candidatas de una fecha D. Mostrar tareas pendientes de días anteriores a D y tareas de Después con `show_on <= D`. Claude puede revisar Después sin fecha durante la limpieza. No hace falta otra pestaña.
+
+#### 9. Claude interpretó demasiado el descanso y dejó débil la prioridad del trabajo · MEDIA
+
+**Dónde:** `00-problema.md`, Partes A, B y C, especialmente C1 y C9 · `01-requisitos.md`, R8, R9 y También mencionado.
+
+Mi lectura de lo que dijo Jesús:
+
+| Interpretación de Claude | Evaluación |
+|---|---|
+| Decidir qué hacer es un dolor central | Correcta, aunque no está demostrado que sea el único problema principal. |
+| Todoist falló porque Jesús no volvía | Confirmada directamente. |
+| Las alarmas y el compromiso social funcionan | Confirmada directamente. |
+| Capturar, limpiar y decidir forman un hábito | Respaldada por los requisitos confirmados. |
+| El descanso depende de terminar lo de hoy | Interpretación parcial. Jesús también pidió concentración y ocio consciente. |
+| La motivación social se resuelve con la racha | Suficiente para esta versión, según lo que Jesús concretó con Julio. |
+
+La omisión que más me preocupa es el trabajo. Jesús contó que tenía pendientes laborales y prefirió ponerse a construir esta aplicación. Es el ejemplo más claro de dispersión de toda la conversación.
+
+Sin embargo, la spec 01 solo le pide a Claude preguntar qué va primero y evitar inventar fechas. El cuestionamiento de prioridades llega el día 5.
+
+**Alternativa más simple:** desde el primer día, incluir en las instrucciones del conector algo como:
+
+> Cuando Jesús planifique un día laboral y tenga pendientes de trabajo, pregúntale si alguno debe ir primero antes de elegir otra cosa.
+
+Eso cubre parte de R8 sin crear tablas ni herramientas adicionales.
+
+Para R9 mantendría «Listo por hoy», reconociendo que todavía queda por comprobar si realmente reduce la culpa.
+
+#### 10. El modelo de tareas necesita menos ambigüedad · MEDIA
+
+**Dónde:** `03-arquitectura.md`, Datos y Funciones · `01-servicio-mcp.md`, Funciones SQL · `02-producto.md`, Las reglas.
+
+Mantendría una sola tabla `tasks`. Es una buena decisión.
+
+Lo que falta definir es qué combinaciones de campos son válidas.
+
+| Situación | Regla simple recomendada |
+|---|---|
+| Inbox | Sin `day`, `position` ni `show_on`. |
+| Día | Con fecha y posición. Sin `show_on`. |
+| Después | Sin fecha de ejecución ni posición. `show_on` opcional. |
+| Tarea hecha | Conserva su día y su historial. No vuelve al Inbox por replanificar. |
+| Tarea movida o eliminada | Cancelar la alarma anterior cuando deje de corresponder. |
+| Primera tarea completada | La siguiente pendiente pasa a ser el foco. |
+
+Además, `plan_day()` devuelve al Inbox las tareas que no aparecen en la nueva selección. Tal como está escrito, podría devolver incluso tareas completadas.
+
+También falta aclarar cómo `organize()` asigna posiciones, qué ocurre si dos clientes modifican el mismo día y si las tareas completadas consumen el máximo de tres.
+
+**Alternativa más simple:** contar únicamente tareas pendientes para el límite operativo, mantener el orden dentro de SQL y hacer los cambios de un mismo día en una operación atómica. El mínimo de dos se exige al confirmar para la racha, no durante cada reajuste.
+
+#### 11. La copia local es suficiente, pero la cola puede duplicar capturas · MEDIA
+
+**Dónde:** `03-arquitectura.md`, App Android · `03-app-android.md`, Capturar y Cómo se prueba.
+
+Estoy de acuerdo con eliminar la sincronización completa. Es uno de los mejores recortes de toda la propuesta.
+
+El caso pendiente es sencillo. El teléfono envía una captura, el servidor la guarda, se corta internet antes de recibir la respuesta y el teléfono vuelve a enviarla. Aparecen dos tareas iguales.
+
+También falta especificar qué pasa si Jesús intenta confirmar su día sin conexión.
+
+**Alternativa más simple:** cada captura pendiente lleva un identificador único que el servidor acepta una sola vez. Sin internet se puede leer la última copia y capturar. Las demás acciones requieren conexión y no muestran éxito hasta recibir respuesta.
+
+No construiría una cola para cada tipo de operación.
+
+#### 12. Las entregas se pueden resolver con menos código · MEDIA
+
+**Dónde:** `04-entregas-contexto.md`, Entregas y Cómo se prueba.
+
+La idea de repartir la preparación en tareas normales es excelente. Responde exactamente al curso que Jesús preparó a última hora.
+
+La tabla `deliveries`, la relación `delivery_id`, el cierre automático y la edición de entregas añaden trabajo. Además, se promete editar entregas mediante Claude, pero solo se especifican herramientas para crearlas y consultarlas.
+
+Existe otra ambigüedad. Terminar de preparar un examen no significa haber rendido el examen. Cerrar la entrega al terminar la preparación puede ocultar su fecha real.
+
+**Alternativa más simple:** durante la primera semana, Claude crea tareas normales en Después con fechas de aparición y un último paso explícito para entregar o rendir.
+
+Por ejemplo:
+
+| Aparece | Tarea |
+|---|---|
+| Martes | Curso · Elegir tema |
+| Miércoles | Curso · Preparar borrador |
+| Jueves | Curso · Revisar trabajo |
+| Sábado | Curso · Entregar trabajo |
+
+Con `capture()` y `organize()` ya se puede resolver buena parte de R7. A cambio se aplaza la línea especial de entrega en Hoy y el seguimiento agrupado.
+
+#### 13. Hay promesas pequeñas que las herramientas todavía no cumplen · BAJA
+
+**Dónde:** `01-servicio-mcp.md`, Qué puede hacer Jesús y Herramientas · `02-racha.md`, Preguntas abiertas · `03-app-android.md`, Ajustes.
+
+- `capture(titles[])` recibe únicamente títulos, aunque se promete un área propuesta para cada tarea.
+- Julio supuestamente podrá cambiar sus áreas desde Claude, pero no existe una herramienta para hacerlo.
+- `uncomplete()` existe en SQL, pero el conector no permite deshacer.
+- La spec 01 declara cubrir R8 y a la vez excluye el contexto.
+- `02-producto.md` dice que cada tarea tiene área, mientras que la arquitectura permite dejarla vacía.
+
+**Alternativa más simple:** permitir capturas sin área, asignarlas después con `organize()`, crear manualmente las áreas iniciales de cada persona y limitar las promesas de cada spec a lo que sus herramientas realmente permiten.
+
+---
+
+### 3. Tabla de cobertura
+
+#### Los dolores originales de Jesús
+
+| Dolor de la Parte A | Dónde se resuelve | Evaluación |
+|---|---|---|
+| Muchas tareas, dificultad para capturar y decidir por dónde empezar | Spec 01, captura y planificación. Spec 03, Hoy | ✅ Bien |
+| Los recordatorios normales no funcionan | Spec 03, Alarmas | 🟡 A medias |
+| Reordenar la agenda cuando cambia algo | Spec 03, Hoy e Inbox | 🟡 A medias |
+| Confusión visual y falta de áreas | Spec 03, colores y foco principal | ✅ Bien |
+| Priorizar el trabajo y dividir tareas | Specs 01 y 04 | 🟡 A medias |
+| Limpiar, organizar y eliminar lo acumulado | Spec 01, `organizar_tareas`. Spec 03, Inbox | ✅ Bien |
+| Prepararse con anticipación para entregas | Spec 04, pasos con `show_on` | 🟡 A medias |
+| Recordatorios que simplemente avisan y terminan | No hay un flujo específico | ❌ No |
+| Compromiso social y visibilidad de la racha | Spec 02 | ✅ Bien, tras aclarar la regla |
+| Concentración y descanso sin culpa | Spec 03, «Listo por hoy» | 🟡 A medias |
+| Contexto personal y ayuda para priorizar proyectos | Spec 04, Contexto | ✅ Bien |
+
+Para los recordatorios simples aprovecharía las alarmas de tareas existentes y permitiría descartarlas como hechas sin incluirlas en el plan diario. El dolor existe en la Parte A, pero no justifica otro sistema de recordatorios.
+
+#### Los nueve requisitos confirmados
+
+| Requisito | Dónde se resuelve | Evaluación |
+|---|---|---|
+| R1 · Decidir el día | `plan_day()`, Hoy y Mañana | 🟡 A medias. Falta cerrar el flujo de esta mañana. |
+| R2 · Algo que me empuje | Racha y alarmas | 🟡 A medias. Falta garantizar el disparador. |
+| R3 · Capturar sin pensar | `agregar_tareas`, campo permanente y cola local | ✅ Bien |
+| R4 · Limpiar el Inbox | `organizar_tareas` y acciones del Inbox | ✅ Bien |
+| R5 · Reacomodar sin esfuerzo | «Hoy no» y `organize()` | 🟡 A medias. Falta introducir y reemplazar tareas. |
+| R6 · Ver poco y claro | Hoy, colores, máximo de tareas | ✅ Bien |
+| R7 · Entregas con fecha | Spec 04 | 🟡 A medias. Faltan los pasos atrasados y el cierre correcto. |
+| R8 · IA con contexto | Spec 04, `guardar_contexto` y resumen | ✅ Bien |
+| R9 · Descansar sin culpa | «Listo por hoy» | 🟡 A medias. No cubre completamente la concentración. |
+
+#### ¿Están bien las exclusiones?
+
+| Exclusión | Veredicto |
+|---|---|
+| Bloques de tiempo | Mantener fuera. Evitan tener que reordenar horarios cada vez que surge algo. |
+| Tareas hijas | Mantener fuera. Claude puede descomponer una tarea en varias tareas normales. |
+| Deep focus | Mantener fuera durante la primera semana. Es el dolor importante que queda menos cubierto. |
+| Metas por horas | Mantener fuera. El contexto de Claude permite priorizar sin contabilizar horas. |
+| Tareas recurrentes | Mantener fuera. Para levantarse a las 8 am ya existe el reloj del teléfono. |
+| Más gamificación | Mantener fuera. La racha ya tiene un motivo personal comprobado. |
+
+No reincorporaría ninguna exclusión antes de probar el producto durante una semana.
+
+---
+
+### 4. Recortes sugeridos
+
+#### Primero, un día real de Jesús
+
+Este recorrido permite ver qué vale la pena construir.
+
+| Hora | Qué hace Jesús | Fricción |
+|---|---|---|
+| 8:00 am | Se levanta con la alarma del reloj. Abre Isiteki. Ve «Revisar PR de Víctor». | Bien. Ya sabe qué hacer. |
+| 9:15 am | Toca el círculo del PR. La siguiente tarea pasa al frente. | Bien, si se define el cambio de foco. |
+| 10:20 am | Se acuerda de pagar un recibo. Toca el campo, escribe y envía. | Bien. Ninguna fecha obligatoria. |
+| 11:00 am | Víctor pide resolver un problema urgente. Jesús lo captura, entra en Inbox y busca cómo hacerlo hoy. | **Se atasca.** Falta la acción Hoy. |
+| 1:00 pm | Recuerda varias cosas y se las dicta juntas a Claude. | Bien. La IA evita redactar y clasificar. |
+| 5:30 pm | Termina las tareas elegidas. Aparece «Listo por hoy». | Bien, siempre que el mensaje no aparezca simplemente por vaciar el día. |
+| 9:30 pm | Está fuera de casa. Suena la alarma. Toca «En 30 minutos». | Razonable. |
+| 10:00 pm | Sigue fuera. Vuelve a posponer. | Empieza la molestia. |
+| 11:30 pm | Llega cansado. Abre la app y encuentra 17 capturas, dos pendientes y un paso del curso. | **Momento de mayor riesgo de abandono.** |
+| 11:32 pm | Debería poder pedirle a Claude dos propuestas, elegir cuál va primero y confirmar. | Este debe ser el camino corto. |
+| 8:00 am del día siguiente | Si se quedó dormido, toca «Planificar hoy», elige dos y confirma. | El recorrido todavía no está definido completamente. |
+
+La prueba más importante de Isiteki es la de las 11:30 pm. Si Jesús puede dejar listo mañana estando cansado, con cosas acumuladas y sin ordenar toda su vida, el producto tiene posibilidades reales de convertirse en hábito.
+
+#### Qué quitaría para llegar a tiempo
+
+| Recorte | Qué se conserva |
+|---|---|
+| Tabla y gestión completa de entregas | Tareas de preparación con fechas de aparición. |
+| Alarmas creadas remotamente desde Claude | Alarmas locales de Android. |
+| Animaciones de racha y celebración | Número de días y estado de ambos. |
+| Sonido y vibración personalizados al completar | Marcar y deshacer. |
+| Arrastrar para ordenar | Elegir qué tarea va primero. |
+| Acceso directo desde el ícono | Campo permanente de captura. |
+| Generar claves desde Ajustes | Generarlas una vez al configurar las dos cuentas. |
+| Personalización de áreas desde Claude | Áreas iniciales definidas manualmente. |
+| Tema visual elaborado | Componentes estándar de Compose y colores por área. |
+
+#### Qué conservaría de la arquitectura
+
+- **Reglas en SQL.** Buena decisión. Evita duplicar la lógica entre Android y Claude.
+- **Una sola tabla de tareas.** Suficiente para esta versión.
+- **Copia local y cola exclusiva de capturas.** Buen equilibrio entre facilidad y esfuerzo técnico.
+- **Racha calculada desde las confirmaciones.** Evita procesos nocturnos y contadores inconsistentes.
+- **Contexto como un único texto.** Es probablemente la solución más sencilla de toda la spec 04.
+- **Sin IA dentro de Android.** Correcto.
+
+No veo una arquitectura sustancialmente más sencilla que conserve las dos interfaces, la privacidad y la racha compartida. El ahorro está en reducir los casos que se implementan.
+
+#### Estimación del plazo
+
+**Dónde:** `02-producto.md`, Orden de construcción · `03-arquitectura.md`, Riesgos · `03-app-android.md`, Entregas parciales.
+
+| Spec | Claude estima | Mi estimación con el alcance actual |
+|---|---:|---:|
+| 01 · Servicio y MCP | 1 día | 1–2 días |
+| 02 · Racha | 1 día | 1 día |
+| 03 · Android | 2 días | 3–4 días |
+| 04 · Entregas y contexto | 1 día | 1–2 días |
+| **Total** | **5 días** | **6–9 días** |
+
+El mayor optimismo está en Android. Hay que preparar el entorno de compilación, adaptar dependencias de la aplicación anterior, resolver permisos, login, funcionamiento sin conexión y probar las alarmas reales.
+
+#### Cómo llegaría a cinco días
+
+Respetaría el orden de las specs.
+
+| Día | Entrega comprobable |
+|---|---|
+| **1** | Jesús captura, consulta, organiza y confirma mañana desde Claude. Pone una alarma temporal en el reloj del teléfono. |
+| **2** | Julio conecta su cuenta. Ambos confirman y comprueban la racha y la privacidad. |
+| **3** | Android permite entrar, capturar, ver Hoy, completar y resolver un imprevisto. |
+| **4** | Planificar hoy o mañana desde Android. Alarma local de planificación y racha visible. |
+| **5** | Contexto de Claude, preparación mediante tareas normales y alarmas locales de tareas si ya funciona bien la de planificación. |
+| **6 y 7** | Uso real, correcciones y ninguna función adicional. |
+
+Antes del día 1 resolvería el alojamiento. Antes del día 3 dejaría disponible el entorno Android.
+
+**La primera noche Jesús ya debe usar Isiteki para decidir su día siguiente.** No esperaría a tener la app para comprobar si el hábito funciona.
+
+---
+
+### 5. Recomendación en las cuatro decisiones
+
+| Decisión | Mi recomendación | Razón |
+|---|---|---|
+| ¿3 o 5 tareas? | **3 pendientes a la vez.** | Obliga a elegir sin impedir que Jesús incorpore otra cuando termine una. |
+| ¿Hora límite? | **10:00 am de Lima.** | Da margen desde las 8 am y mantiene la mañana como excepción. Probar una semana. |
+| ¿Días de descanso? | **B. Descanso explícito.** | Evita inventar tareas para conservar la racha y respeta R9. Debe confirmarse dentro del mismo plazo. |
+| ¿Cuenta propia de Claude para Julio? | **Sí, gratuita y separada.** | Mantiene conversaciones y credenciales independientes. Un conector personalizado es suficiente. |
+
+El máximo de tres y las 10 am son hipótesis razonables. Ninguno está validado todavía por la rutina real de ambos.
+
+Sobre el descanso, aceptaría que ambos puedan marcarlo libremente. No construiría cuotas, permisos ni reglas para detectar si están haciendo trampa. El compromiso es entre ellos.
+
+---
+
+### 6. Preguntas que Claude debería hacerle a Jesús antes de construir
+
+1. **Ayer, contando también lo que te pidió Víctor, ¿cuántas tareas concretas hiciste y cuáles habrías elegido como las tres importantes?**  
+   Permite validar el límite con un día verdadero.
+
+2. **Si llegas a las 11:30 pm con veinte cosas en el Inbox, ¿te basta con que Claude te proponga dos para mañana, confirmarlas y dejar el resto para después?**  
+   Esta respuesta define el hábito central y cuánto trabajo debe pedir la app.
+
+3. **¿Julio está dispuesto a probar durante siete días la regla de dos tareas antes de las 10 am, con la posibilidad de confirmar un día de descanso?**  
+   La racha depende de un compromiso real de dos personas.
+
+---
+
+**Mi conclusión:** Claude entendió bien el problema de fondo. La decisión de empezar de cero está justificada y las exclusiones son sensatas. Mi principal objeción es que todavía se le está pidiendo a Jesús demasiado trabajo al final del día.
+
+La primera versión habrá cumplido su propósito si, después de una semana, Jesús sigue capturando cosas, sabe por dónde empezar cada mañana y continúa planificando incluso las noches en que llega cansado.
+
+No edité ningún archivo.
