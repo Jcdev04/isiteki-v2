@@ -55,11 +55,19 @@ Jesús pidió que fuera "dopamínico"; cuesta poco. Sin sonidos propios.
 
 - **Deep focus** es el dolor importante que queda menos cubierto. Se
   mantiene fuera la primera semana, a sabiendas.
-- El máximo de 3 y las 10:00 am son hipótesis razonables, no validadas con
-  la rutina real de Jesús y Julio.
+- El máximo de 3 es una hipótesis razonable, no validada con la rutina real
+  de Jesús y Julio.
 - "Listo por hoy" todavía no demuestra que reduzca la culpa.
 - La prueba que define si esto se vuelve hábito: llegar a las 11:30 pm,
   cansado, con cosas acumuladas, y dejar listo mañana sin ordenar todo.
+
+## Cambios de Jesús después de la auditoría
+
+- **2026-12-19 · Hora límite de la racha: 11:59 pm de la noche anterior.**
+  Claude y Codex habían propuesto las 10:00 am del mismo día. Jesús decidió
+  que a medianoche se acaba. Cambiado en `01-requisitos`, `02-producto`,
+  spec 02 y spec 03. En la respuesta de Codex de abajo todavía se lee
+  "10:00 am": es el registro de lo que dijo, no la regla vigente.
 
 ## Respuesta completa de Codex
 

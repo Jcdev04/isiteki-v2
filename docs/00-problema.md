@@ -65,6 +65,7 @@ Claude preguntó por momentos concretos. Esto respondió Jesús:
 | ¿Alguna vez dejaste decidido el día siguiente? | "Sí, una vez, y al día siguiente cumplí gran parte. Solo que siempre salen contratiempos y se hacen reajustes." |
 | ¿Qué hiciste con el plan cuando salió el imprevisto? | "Lo seguí a medias." |
 | ¿Cómo se cuentan con Julio lo que hace cada uno? | "No nos lo decimos. Es para tener una racha: que los dos tengamos listo el día de mañana, mínimo dos tareas. Si quiero, puedo cumplirla en la mañana. Lo importante es que haya un criterio y que se cumpla sí o sí." |
+| (Al día siguiente, 19 de diciembre, Jesús corrigió la hora) | "La racha se vence a las 11:59 pm. A esa hora nada más debería acabarse." |
 | ¿Cuál fue la última entrega que te agarró sin preparación? | "Una entrega de un curso. Me acordé un día antes y le dediqué todo el día. Me gustaría avanzar poco a poco durante los días." |
 
 ## Parte C. Lo que Claude entendió

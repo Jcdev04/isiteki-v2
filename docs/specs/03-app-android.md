@@ -79,8 +79,11 @@ de tareas entra el día 5, solo si la primera ya funciona bien.
   9:30 pm). Antes de sonar pregunta al servicio si mañana ya está
   confirmado; si lo está, no suena. Botones: **Planificar ahora** y **En 30
   minutos**.
-- La alarma recuerda **qué fecha** tocaba planificar. Si se pospone y cruza
-  la medianoche, sigue abriendo esa fecha, que ahora es hoy.
+- La pantalla de la alarma dice **"La racha vence a las 11:59 pm"**. Desde
+  las 11:30 pm ya no ofrece posponer.
+- La alarma recuerda **qué fecha** tocaba planificar. Si se ignora y cruza
+  la medianoche, sigue abriendo esa fecha, que ahora es hoy: la racha ya se
+  perdió, pero el día todavía se puede ordenar.
 - Suena hasta 3 minutos. Sin respuesta, vuelve a sonar a los 30.
 - **Alarma de una tarea** (día 5). Se pone al editar la tarea, esté donde
   esté. Sirve también para un recordatorio simple: una tarea en Después con

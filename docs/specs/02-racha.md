@@ -19,14 +19,17 @@ no planifica, Julio pierde su racha, y al revés.
 
 ## La regla, exacta
 
-- Una persona **cumple el día D** si confirma su plan de D antes de las
-  10:00 am de D, hora de Lima. Vale la noche anterior o esa mañana.
+- Una persona **cumple el día D** si confirma su plan de D **antes de la
+  medianoche en que empieza D**, hora de Lima. Es decir, hasta las 11:59 pm
+  de la noche anterior. (Decidido por Jesús el 2026-12-19.)
+- Planificar D en la mañana de D se puede, para ordenar el día, pero no
+  cuenta para la racha.
 - Confirmar es `plan_day` con mínimo 2 tareas distintas y pendientes, o
   "descanso" si Jesús aprueba la decisión 3.
 - Se guarda **solo la primera confirmación válida** de cada persona para
   cada día. Lo que pase después no la quita.
-- Un día queda **resuelto** cuando los dos cumplieron, o cuando pasan las
-  10:00 am. Si los dos cumplieron, cuenta desde ese instante.
+- Un día queda **resuelto** cuando los dos cumplieron, o cuando llega la
+  medianoche. Si los dos cumplieron, cuenta desde ese instante.
 - La racha es la cantidad de días resueltos seguidos en que los dos
   cumplieron, contando hacia atrás. Un día todavía sin resolver no la rompe.
 - Completar o no las tareas no afecta la racha. La racha premia planificar.
@@ -37,16 +40,15 @@ no planifica, Julio pierde su racha, y al revés.
 | Caso | Resultado |
 |---|---|
 | Los dos confirman mañana a las 9:30 pm | Cuenta en ese instante |
-| Uno confirma a las 9:59:59 am | Cuenta |
-| Uno confirma a las 10:00:00 am | No cuenta |
-| A las 8 am todavía falta Julio | Se muestra la racha anterior hasta las 10 |
-| Confirma a las 9 am y cambia el plan a las 11 | Conserva su confirmación |
+| Uno confirma a las 11:59:59 pm | Cuenta |
+| Uno confirma a las 12:00:00 am | No cuenta |
+| A las 10 pm todavía falta Julio | Se muestra la racha anterior hasta la medianoche |
+| Confirma a las 9 pm y cambia el plan a las 11 am del día siguiente | Conserva su confirmación |
 | Confirma dos veces la misma tarea | Se rechaza |
 | Incluye tareas ya hechas | Se rechaza |
 | Borra todas sus tareas después de confirmar | Conserva la racha; no aparece "Listo por hoy" |
 | La pareja se crea hoy | Los días anteriores no cuentan |
-| Confirma después de las 10 am | El día se organiza igual, pero ya no cuenta |
-
+| Confirma pasada la medianoche o en la mañana | El día se organiza igual, pero ya no cuenta |
 Se acepta que alguien repita las mismas dos tareas varios días: la racha
 mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 
@@ -77,6 +79,6 @@ historial, más de una pareja, que Julio cambie sus áreas.
 
 ## Preguntas abiertas
 
-1. Decisiones 2 y 3 de `02-producto.md`: hora límite y descanso.
+1. Decisión 3 de `02-producto.md`: días de descanso.
 2. ¿Qué áreas quiere Julio? Si no dice, empieza con las mismas cuatro.
 3. ¿Julio acepta probar la regla siete días?

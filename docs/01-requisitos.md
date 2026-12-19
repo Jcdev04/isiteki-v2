@@ -19,7 +19,7 @@ usan en las specs para decir qué requisito cubre cada cosa.
 ## El hábito central
 
 1. **Durante el día:** suelto lo que se me ocurre, sin ordenar.
-2. **Antes de dormir (o en la mañana si no se pudo):** limpio el inbox,
+2. **En la noche, antes de las 11:59 pm:** limpio el inbox,
    ordeno o elimino, y de ahí elijo lo de mañana.
 3. **En la mañana:** ya está decidido, solo ejecuto.
 4. **Si sale un imprevisto:** reacomodo sin rearmar todo.
@@ -44,9 +44,12 @@ Capturar, limpiar y decidir son un solo hábito, no tres.
 - No nos contamos qué hace cada uno. Solo queremos ver la racha.
 - Se cumple cuando **ambos** tenemos planificado el día.
 - Mínimo para que cuente: dos tareas (o una cantidad de horas cubiertas).
-- Lo ideal es la noche anterior, antes de las 11:59 pm, pero vale hacerlo en
-  la mañana. Lo que importa es que haya un criterio claro y se cumpla.
-- Pendiente de definir al construir: la hora límite exacta.
+- **Hora límite: 11:59 pm de la noche anterior.** A esa hora se acaba. Si a
+  medianoche uno de los dos no tiene listo su día de mañana, la racha se
+  pierde. (Jesús lo fijó el 2026-12-19. Antes había dicho que también valía
+  en la mañana; ya no.)
+- Planificar en la mañana sigue sirviendo para ordenar el día, pero no
+  salva la racha.
 
 ## Requisitos importantes, después de lo esencial
 

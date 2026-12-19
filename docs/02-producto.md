@@ -52,9 +52,9 @@ nunca es obligatoria.
    (vuelve al Inbox). Cada tarea del Inbox tiene "Hoy". Si el día está
    lleno, la app pregunta cuál sale y hace los dos cambios juntos. Como no
    hay horas, nada más se mueve. (R5)
-7. **La racha se cumple si Jesús y Julio confirmaron su día antes de la hora
-   límite.** Si uno falla, los dos vuelven a cero. Ninguno ve las tareas del
-   otro, solo si ya cumplió. (R2)
+7. **La racha se cumple si Jesús y Julio confirmaron su día de mañana antes
+   de las 11:59 pm.** A medianoche se acaba el plazo. Si uno falla, los dos
+   vuelven a cero. Ninguno ve las tareas del otro, solo si ya cumplió. (R2)
 8. **Las alarmas son alarmas de verdad:** pantalla completa y sonido. Suena
    hasta 3 minutos; si no respondo, vuelve a sonar a los 30. Hay una diaria
    para planificar, que solo suena si todavía no planifiqué. Una tarea puede
@@ -72,7 +72,8 @@ nunca es obligatoria.
   mañana" y Claude le propone dos. Si tiene ganas, además limpia el Inbox.
 - **Llegó tarde y cansado, con 20 cosas en el Inbox.** Hace solo el camino
   corto: dos tareas y confirmar. El resto espera.
-- **Se quedó dormido.** En la mañana toca "Planificar hoy" y hace lo mismo.
+- **Se le pasó la medianoche.** La racha de ese día ya se perdió. En la
+  mañana toca "Planificar hoy" y ordena su día igual, para no improvisar.
 - **En la mañana.** Abre la app y ve una sola cosa grande: lo primero.
 - **Sale un imprevisto.** Lo captura, toca "Hoy" y elige cuál sale.
 - **Termina.** "Listo por hoy".
@@ -137,7 +138,7 @@ del día 3, tener listo el entorno de Android en la Mac.
 | # | Decisión | Propuesta (Claude y Codex coinciden) |
 |---|---|---|
 | 1 | ¿Máximo 3 tareas por día, o 5? | 3 pendientes a la vez. Al terminar una entra otra |
-| 2 | ¿Hora límite de la racha? | 10:00 am del mismo día, hora de Lima |
+| 2 | ¿Hora límite de la racha? | **Decidido por Jesús (2026-12-19): 11:59 pm de la noche anterior, hora de Lima** |
 | 3 | ¿Hay días de descanso? | Sí: "mañana descanso" cuenta como cumplido, sin cuotas ni permisos |
 | 4 | ¿Julio usa su propia cuenta de Claude? | Sí, una gratis y separada |
 | 5 | ¿Dónde vive el servicio? | Supabase, pero el plan gratis solo permite 2 proyectos activos y ya hay 2. Opciones: pagar, o pausar `tindivo-dev`. Claude muestra el costo antes de crear nada |
@@ -150,4 +151,4 @@ del día 3, tener listo el entorno de Android en la Mac.
 2. Si llegas a las 11:30 pm con veinte cosas en el Inbox, ¿te basta con que
    Claude te proponga dos para mañana, confirmarlas y dejar el resto?
 3. ¿Julio está dispuesto a probar siete días la regla de dos tareas antes de
-   las 10 am?
+   las 11:59 pm?
