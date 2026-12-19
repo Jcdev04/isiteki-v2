@@ -59,17 +59,12 @@ Poner hora a una tarea ya existe desde las specs 01 y 03 (la hoja
 - Cada tarea con hora es un bloque con el color suave de su área. Su alto
   es su duración. Si cabe, debajo del título dice de cuándo a cuándo:
   "9:00 – 10:30 am".
-- **Bloques cortos:** ningún bloque se dibuja con menos de 30 de alto, que
-  es una línea de texto. Una tarea de 15 minutos se ve igual que una de 25.
-  La zona que acepta el toque mide 48 de alto aunque el dibujo sea menor.
-- **Cuando dos bloques chocan** (misma hora, o tan seguidas que no caben
-  una debajo de otra) se dibujan lado a lado, a media columna. En media
-  columna, un título alto usa dos líneas y no muestra la hora; uno corto se
-  corta con puntos.
-- **Con tres o más que chocan** se dibujan las dos primeras y un botón
-  "+1" a la derecha. Tocarlo abre una hoja con la hora ("1:00 pm · 3 tareas
-  a esta hora") y la lista: cada tarea con su casilla, de cuándo a cuándo y
-  su área. Desde ahí se marca hecha o se abre.
+- **Una cosa a la vez.** Dos tareas nunca ocupan el mismo rato (regla 11
+  de `02-producto.md`), así que en la agenda siempre hay una sola columna:
+  nada va lado a lado y no hay "+1". Si se elige una hora ocupada, la hoja
+  ¿Cuándo? avisa y pide otra (spec 03).
+- **Bloques cortos:** la tarea más corta dura 30 minutos, y eso alcanza
+  para una línea de texto (33 de alto). No hay bloques más chicos.
 - Tocar un bloque abre la tarea: marcarla hecha, cambiar la hora, moverla.
 - Las hechas quedan tachadas y delgadas.
 - Los hábitos con hora salen como una línea delgada con su check.
@@ -117,13 +112,15 @@ Julio hace lo mismo en su cuenta, con sus propias áreas.
 ## Fuera de esta spec
 
 Arrastrar o estirar bloques, vista por horas en otros días o en Semana,
-crear una tarea tocando una hora, avisar de cruces, colores libres, más de
+crear una tarea tocando una hora, mover sola una tarea para hacerle sitio
+a otra, colores libres, más de
 seis áreas, reordenar áreas, áreas dentro de áreas.
 
 ## Cómo se prueba
 
-- Prueba automática: dónde cae cada bloque según hora y duración, el alto
-  mínimo, y dos tareas a la misma hora.
+- Prueba automática: dónde cae cada bloque según hora y duración, y que
+  dos tareas seguidas (una termina a las 11:00, la otra empieza a las
+  11:00) no se montan.
 - Pruebas SQL: la séptima área se rechaza; eliminar un área deja tareas,
   hábitos y misiones sin área y no borra ninguna.
 - Prueba en el teléfono: los cinco puntos de arriba. Y la que más importa:

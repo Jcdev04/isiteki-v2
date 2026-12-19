@@ -131,7 +131,13 @@ día", desde "Poner hora" y desde la fecha de un paso de misión.
   Jesús dejó Todoist: aquí, elegir un día y guardar son dos toques y no se
   ve nada más.
 - Hora, duración y alarma aparecen solo si se toca "Poner hora". "1 hora"
-  viene marcada.
+  viene marcada. La duración va de media hora en media hora.
+- **Hora ocupada:** dos tareas no pueden ir a la vez. Las dos horas
+  sugeridas siempre están libres. Si con "Otra hora" o al alargar la
+  duración se pisa otra tarea, bajo las horas sale un aviso rojo suave: 'A
+  las 11:00 am ya tienes "Avanzar login de Tindivo", hasta las 12:00 pm.'
+  Al lado de la hora elegida aparece la siguiente libre, para arreglarlo
+  con un toque. El botón de guardar se apaga y dice "Elige otra hora".
 - Si se llega desde "Poner hora" de una tarea que ya tiene día, la hoja
   abre directo en la segunda parte.
 - Las dos horas sugeridas son las 9:00 am y la siguiente hora en punto

@@ -340,17 +340,26 @@ el correo chocaba con "Editar" y la lista de Semana empujaba la barra.
 ### Después: la vista por horas con el día cargado
 
 Era lo más flojo según Codex (un bloque de 15 minutos medía 15 de alto).
-Jesús pidió dibujarlo. Quedaron dos pantallas nuevas y tres reglas en la
-spec 07:
+Jesús pidió dibujarlo.
 
-- Ningún bloque se dibuja con menos de 30 de alto; la zona de toque es 48.
-- Dos que chocan van lado a lado.
-- Con tres o más, dos y un "+1" que abre la lista de ese rato.
+El primer dibujo ponía dos tareas lado a lado y un "+1" para la tercera.
+**Jesús lo corrigió:** "una de las reglas es no hacer multitasking,
+considero que no debería de haber cosas a la vez". Se rehízo así:
+
+- Dos tareas no pueden ocupar el mismo rato. Lo comprueba el servicio.
+- Si se elige una hora ocupada, la hoja ¿Cuándo? dice qué tarea está ahí,
+  ofrece la siguiente hora libre y no deja guardar (pantalla nueva).
+- La duración va de media hora en media hora, mínimo 30 minutos. Con eso
+  ningún bloque queda más chico que una línea de texto.
+- La agenda tiene siempre una sola columna. Se borró la pantalla de
+  "tareas que coinciden".
 
 En el día cargado, "Sin hora" sale plegada para dejar ver más agenda.
-**Esto no lo revisó Codex** y solo se puede probar de verdad con el dedo,
-en el teléfono. A 360 de ancho, dos tareas cortas lado a lado muestran el
-título cortado.
+
+**Sin revisar por nadie más:** que los hábitos con hora no ocupen el rato,
+que las tareas hechas tampoco, y que una tarea que se muda a un día donde
+su hora está ocupada llegue sin hora. Tampoco se puede probar el toque de
+un bloque de media hora (33 de alto) sin la app en el teléfono.
 
 ### Una regla que cambió
 

@@ -72,8 +72,14 @@ Combinaciones válidas (la base de datos rechaza las demás):
   alarma se mueve sola cuando la tarea cambia de día.
 - Mover una tarea a otro día conserva su hora, duración y `rings`. Sacarla
   al Inbox o a Para después los borra.
-- Dos tareas pueden tener la misma hora. La base no lo impide y nadie
-  reacomoda nada.
+- **Dos tareas pendientes del mismo día no pueden ocupar el mismo rato.**
+  El rato va de `start_time` a `start_time` + `duration_min`. Lo comprueba
+  el servicio al guardar, no solo la app, para que valga también para
+  Claude. Si choca, rechaza el cambio y devuelve qué tarea ocupa ese rato y
+  hasta qué hora. Nadie reacomoda nada. Las hechas y los hábitos no
+  ocupan. `duration_min` es múltiplo de 30, mínimo 30.
+- Al cambiar de día una tarea con hora, si el rato está ocupado en el día
+  nuevo, la tarea se mueve sin hora y la respuesta lo dice.
 - Eliminar una misión no borra sus pasos: quedan como tareas sueltas.
 - Eliminar un área deja sus tareas, hábitos y misiones con el área vacía
   ("Sin área"). No borra nada más.

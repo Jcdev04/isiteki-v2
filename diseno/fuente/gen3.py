@@ -157,9 +157,9 @@ def sin_conexion():
 
 
 def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
-    """Hoy por horas. busy=True dibuja un día cargado: tareas cortas, dos a la misma hora y tres que no caben."""
+    """Hoy por horas. busy=True dibuja un día cargado: tareas una tras otra, nunca dos a la vez.
+    La tarea más corta dura 30 minutos, así que ningún bloque queda más bajo que una línea de texto."""
     H = 72
-    MINH = 30   # alto mínimo dibujado de un bloque: una línea de texto
     first, last = 7, 23
     a = AREAS['trabajo']
 
@@ -173,33 +173,20 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
                   f'gap: 8px"><span style="flex: none; width: 46px; text-align: right; {SEC}">{lab}</span>'
                   f'<span style="flex: 1; height: 1px; background: {LINE}"></span></div>\n')
 
-    def block(t0, t1, title, area, note='', done=False, col=0, cols=1, reserve=0):
-        """col/cols: columna cuando dos tareas chocan. reserve: ancho que se deja a la derecha para el «+1»."""
+    def block(t0, t1, title, area, note='', done=False):
         ar = AREAS[area]
-        hgt = max(y(t1) - y(t0) - 3, MINH)
+        hgt = y(t1) - y(t0) - 3
         tall = hgt >= 50
         deco = '; text-decoration: line-through' if done else ''
-        narrow = cols > 1 or reserve
-        extra_ = f'<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: {ar["text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{note}</span>' if note and tall and not narrow else ''
-        # En media columna el título alto usa dos líneas en vez de cortarse; la hora se lee en la escala.
-        wrap = ('display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 19px'
-                if narrow and tall else 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis')
+        extra_ = f'<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: {ar["text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{note}</span>' if note and tall else ''
+        wrap = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis'
         pre = f'<span style="flex: none; display: flex; color: {T2}">{ic("check", 14, 3)}</span>' if done else ''
         lay = 'flex-direction: column; justify-content: center; gap: 1px' if tall else 'align-items: center; gap: 6px'
-        if cols == 1 and not reserve:
-            pos = 'left: 62px; right: 12px'
-        else:
-            pos = (f'left: calc(62px + (100% - 74px - {reserve}px) * {col} / {cols}); '
-                   f'width: calc((100% - 74px - {reserve}px) / {cols} - {4 if cols > 1 or reserve else 0}px)')
+        pos = 'left: 62px; right: 12px'
         return (f'<button aria-label="{title}{", hecha" if done else ""}. Abrir" style="position: absolute; {pos}; top: {y(t0) + 1}px; '
                 f'height: {hgt}px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; background: {G if done else ar["tint"]}; display: flex; {lay}; overflow: hidden">'
                 f'{pre}<span style="font-size: 14px; line-height: 20px; font-weight: 700; color: {T2 if done else INK}{deco}; '
                 f'{wrap}; max-width: 100%; text-align: left">{title}</span>{extra_}</button>\n')
-
-    def plus(t0, n, when):
-        return (f'<a href="Hoy-horas-rato.dc.html" aria-label="{n} más a la {when}. Ver todas" style="position: absolute; right: 12px; top: {y(t0) + 1}px; '
-                f'width: 44px; height: {MINH + 3}px; display: grid; place-items: center; border-radius: 10px; background: {G}; '
-                f'font-size: 14px; font-weight: 700">+{n}</a>\n')
 
     def habit(t0, title, area, done=False):
         ar = AREAS[area]
@@ -213,12 +200,11 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
                   + block(8, 8.5, 'Responder correos', 'trabajo', done=True)
                   + block(8.5, 9, 'Pagar el internet', 'finanzas', done=True)
                   + block(9, 10.5, 'Probar el bot con datos reales', 'trabajo', '9:00 – 10:30 am')
-                  + block(10.5, 10.75, 'Llamar a Víctor', 'trabajo')
-                  + block(11, 12, 'Avanzar login de Tindivo', 'tindivo', '11:00 am – 12:00 pm', col=0, cols=2)
-                  + block(11, 11.5, 'Llamar al banco', 'finanzas', col=1, cols=2)
-                  + block(13, 13.5, 'Enviar cotización', 'trabajo', col=0, cols=2, reserve=48)
-                  + block(13, 13.25, 'Pagar la luz', 'finanzas', col=1, cols=2, reserve=48)
-                  + plus(13, 1, '1:00 pm')
+                  + block(10.5, 11, 'Llamar a Víctor', 'trabajo')
+                  + block(11, 12, 'Avanzar login de Tindivo', 'tindivo', '11:00 am – 12:00 pm')
+                  + block(12, 12.5, 'Llamar al banco', 'finanzas')
+                  + block(13, 13.5, 'Enviar cotización', 'trabajo')
+                  + block(13.5, 14, 'Pagar la luz', 'finanzas')
                   + block(15, 15.5, 'Revisar métricas de la semana', 'trabajo')
                   + habit(16, 'Caminar 20 minutos', 'personal')
                   + habit(21.5, 'Leer 20 minutos', 'personal'))
@@ -247,7 +233,7 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
 
     if busy:
         nohour = (f'<button aria-expanded="false" style="flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 20px; '
-                  f'font-size: 14px; line-height: 20px; font-weight: 700; color: {T2}">Sin hora · 3{ic("chevron-right", 18, 2.2)}</button>')
+                  f'font-size: 14px; line-height: 20px; font-weight: 700; color: {T2}">Sin hora · 2{ic("chevron-right", 18, 2.2)}</button>')
         top_gap = 0
     else:
         nohour = (f'<button aria-expanded="true" style="flex: none; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 20px; '
@@ -274,29 +260,6 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
 <div style="flex: none; display: flex; padding-top: 10px">{capture().replace('margin: auto 16px 10px', 'flex: 1; margin: 0 16px 10px')}</div>
 {nav('Hoy')}{extra}"""
     return page(title, body)
-
-
-def hoy_horas_rato():
-    """Lo que abre el «+1»: la lista corta de las tareas que coinciden en ese rato."""
-    def r(title, area, when):
-        ar = AREAS[area]
-        return (f'<div style="display: flex; align-items: center; gap: 6px; min-height: 60px">'
-                f'{box(area, False, "Marcar hecha: " + title)}'
-                f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
-                f'<span style="font-size: 16px; line-height: 22px; font-weight: 700">{title}</span>'
-                f'<span style="{SEC}">{when} · <span style="color: {ar["text"]}; font-weight: 600">{ar["name"]}</span></span></span>'
-                f'<span style="flex: none; display: flex; color: {T2}">{ic("chevron-right", 20, 2.2)}</span></div>')
-    sep = f'<div style="height: 1px; background: {G}"></div>'
-    inner = f"""
-<div style="display: flex; flex-direction: column; gap: 2px">
-<h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -0.02em">1:00 pm</h2>
-<div style="font-size: 15px; line-height: 22px; font-weight: 500; color: {T2}">3 tareas a esta hora</div></div>
-<div style="display: flex; flex-direction: column">
-{r('Enviar cotización', 'trabajo', '1:00 – 1:30 pm')}{sep}
-{r('Pagar la luz', 'finanzas', '1:00 – 1:15 pm')}{sep}
-{r('Pedir cita médica', 'personal', '1:15 – 1:45 pm')}
-</div>"""
-    return hoy_horas(True, sheet_over(inner), 'Hoy · por horas · tareas que coinciden')
 
 
 def hoy_listo():
@@ -442,6 +405,33 @@ def cuando_hora():
 </div>
 {primary('Guardar para el sábado 26, 3:00 pm', None, href='Inbox', h=56)}'''
     return page('Cuándo · con hora', sheet(inner))
+
+
+def cuando_ocupado():
+    """Una cosa a la vez: si la hora ya tiene otra tarea, la app lo dice y no deja guardar."""
+    switch = (f'<button role="switch" aria-checked="false" aria-label="Sonar una alarma a esa hora" style="flex: none; display: flex; align-items: center; '
+              f'width: 52px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 15px; background: #8A94A6">'
+              f'<span style="width: 24px; height: 24px; border-radius: 50%; background: {W}"></span></button>')
+    notice = (f'<div role="alert" style="display: flex; gap: 10px; padding: 10px 14px; border-radius: 16px; background: #FDE3E0; color: #7A1A12; '
+              f'font-size: 14px; line-height: 20px; font-weight: 600"><span style="flex: none; display: flex; padding-top: 1px">{ic("clock", 20, 2.2)}</span>'
+              f'<span>A las 11:00 am ya tienes “Avanzar login de Tindivo”, hasta las 12:00 pm.</span></div>')
+    inner = f"""
+{sheet_title('¿Cuándo?', 'Llamar al banco')}
+<a href="Cuando.dc.html" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 14px; background: {G}; font-size: 15px; font-weight: 700">{ic('calendar', 20)}<span style="flex: 1">Hoy, miércoles 23</span><span style="font-size: 14px; font-weight: 600; color: {T2}">Cambiar</span></a>
+<div style="display: flex; flex-direction: column; gap: 8px">
+{flab('Hora', f'<a href="Cuando.dc.html" style="font-size: 14px; font-weight: 600; color: {T2}">Quitar hora</a>')}
+<div style="display: flex; gap: 6px">{pick('11:00 am', True)}{pick('12:00 pm')}{pick('Otra hora')}</div>
+{notice}
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+{flab('Duración')}
+<div style="display: flex; gap: 6px">{pick('30 min', True)}{pick('1 hora')}{pick('2 horas')}{pick('Otra')}</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 48px">
+<span style="flex: 1; font-size: 15px; line-height: 20px; font-weight: 700">Sonar una alarma a esa hora</span>{switch}
+</div>
+<button aria-disabled="true" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 18px; background: {LINE}; color: {T2}; font-size: 17px; font-weight: 700">Elige otra hora</button>"""
+    return page('Cuándo · hora ocupada', sheet(inner, 'Hoy', 'Mié 23 dic'))
 
 
 def cual_sale():
@@ -841,13 +831,13 @@ POS = {'Hoy-lista': (0, 0), 'Hoy-horas': (0, 1), 'Inbox': (0, 2), 'Cuando': (0, 
        'Semana': (1, 0), 'Racha': (1, 1), 'Racha-lista': (1, 2), 'Habitos': (1, 3), 'Habito-nuevo': (1, 4), 'Mision': (1, 5),
        'Perfil': (2, 0), 'Areas': (2, 1), 'Area-editar': (2, 2), 'Alarma': (2, 3), 'Entrar': (2, 4), 'Entrar-codigo': (2, 5),
        'Cual-sale': (3, 0), 'Hoy-listo': (3, 1), 'Hoy-sin-plan': (3, 2), 'Dia-hoy': (3, 3), 'Sin-conexion': (3, 4),
-       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6), 'Hoy-horas-llena': (3, 7), 'Hoy-horas-rato': (3, 8)}
+       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6), 'Hoy-horas-llena': (3, 7), 'Cuando-ocupado': (3, 8)}
 SCREENS3 = [(f, TITLES.get(f, t), NEW.get(f, fn)) for f, t, fn, r, c in gen2.SCREENS2]
 SCREENS3 += [('Cuando-hora', 'Cuándo · con hora', cuando_hora), ('Area-editar', 'Áreas · editar', area_editar),
              ('Dia-hoy', 'Planificar hoy', lambda: dia('hoy')), ('Dia-sin-conexion', 'Confirmar sin conexión', lambda: dia('sin_conexion')),
              ('Inbox-menu', 'Inbox · menú de una tarea', inbox_menu),
              ('Hoy-horas-llena', 'Hoy · por horas · día cargado', lambda: hoy_horas(True, title='Hoy · por horas · día cargado')),
-             ('Hoy-horas-rato', 'Hoy · por horas · tareas que coinciden', hoy_horas_rato)]
+             ('Cuando-ocupado', 'Cuándo · hora ocupada', cuando_ocupado)]
 
 
 def lighten(html):

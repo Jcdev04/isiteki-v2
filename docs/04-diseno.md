@@ -195,12 +195,13 @@ una está en las specs; aquí va solo qué manda.
 |---|---|---|
 | Hoy, en lista | La tarjeta de lo primero | 03 |
 | Hoy, por horas | Lo primero, fijo arriba; debajo, el día | 07 |
-| Hoy, por horas: día cargado y tareas que coinciden | Lo mismo | 07 |
+| Hoy, por horas: día cargado | Lo mismo; una tarea tras otra | 07 |
 | Hoy: listo por hoy / sin plan / sin conexión | El mensaje | 03 |
 | Inbox | La primera tarjeta por decidir | 03 |
 | Inbox: menú de una tarea | Las cuatro acciones | 03 |
 | Hoja ¿Cuándo?, solo el día | Los días | 03 |
 | Hoja ¿Cuándo?, con hora | La hora | 03 |
+| Hoja ¿Cuándo?, hora ocupada | El aviso y la hora libre de al lado | 03 |
 | Plan lleno: ¿qué tarea reemplazas? | Las tres elegidas | 03 |
 | Para después | La lista | 03 |
 | Planificar mañana | "Tu plan" y el botón de confirmar | 03 |
@@ -272,9 +273,7 @@ animaciones decorativas, rojo para lo atrasado.
   aunque el dibujo mida 28 (casillas) o 38 (hábitos).
 
 A 360 de ancho (teléfono angosto) se probaron las 28 pantallas actuales:
-no se monta ningún texto. En la vista por horas, los títulos de dos tareas
-cortas lado a lado se cortan con puntos ("Enviar co…"); se leen completos
-al tocarlas. En pantallas más bajas, Semana y
+no se corta ni se monta ningún texto. En pantallas más bajas, Semana y
 Racha son más largas que la pantalla y se desplazan.
 
 ## Prueba de aprobación
