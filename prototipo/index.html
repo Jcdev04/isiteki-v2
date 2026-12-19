@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Isiteki v2 · prototipo de diseño</title>
+<script>
+  // Aplica el tema guardado antes de pintar, para que no parpadee.
+  try {
+    var saved = JSON.parse(localStorage.getItem('isiteki-proto-prefs') || '{}').theme;
+    var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  } catch (e) {}
+</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="phone">
+  <header id="proto" aria-label="Controles del prototipo">
+    <span class="proto-name">Prototipo</span>
+    <button type="button" class="proto-btn" data-act="open-sim" id="sim-btn"></button>
+    <button type="button" class="proto-btn" data-act="toggle-theme" id="theme-btn"></button>
+  </header>
+  <div id="banner" hidden></div>
+  <main id="screen"></main>
+  <div id="dock">
+    <div id="toast" role="status" hidden></div>
+    <div id="dock-extra"></div>
+    <form id="capture" autocomplete="off" hidden>
+      <span class="capture-plus" id="capture-icon"></span>
+      <input id="capture-input" type="text" enterkeyhint="send" placeholder="¿Qué tienes en la cabeza?" aria-label="Capturar una tarea">
+      <button type="submit" class="capture-send">Guardar</button>
+    </form>
+  </div>
+  <nav id="tabs" aria-label="Pestañas"></nav>
+  <div id="sheet" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
