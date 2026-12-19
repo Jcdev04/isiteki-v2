@@ -391,6 +391,117 @@ planificar ya suena cada noche; se ve después de una semana de uso.
 "Confirmar mañana" sigue llevando a Racha. Lo propuso Codex; nadie más lo
 revisó.
 
+## Sexta ronda: Codex audita todo
+
+Jesús pidió: "pásale todo a Codex para que lo audite". Codex (gpt-6.3,
+esfuerzo alto, solo lectura) revisó las 29 pantallas, todos los documentos
+y el programa que dibuja. Informe completo:
+`diseno/auditorias/auditoria-codex-4.md`.
+
+### Veredicto
+
+**No aprobó empezar a construir tal como estaba.** El estilo sí: "no
+buscaría otro". Lo que falla son las reglas de horas y hábitos cuando pasa
+algo imprevisto. Su mayor miedo: que Isiteki vuelva a ser algo que hay que
+administrar.
+
+Notas: 7 pantallas "listas", 18 "con retoques" y 4 "hay que rehacer algo"
+(Hoy por horas, día cargado, Confirmar sin conexión y Nuevo hábito). Son
+notas de antes de corregir; nadie volvió a puntuar.
+
+### Qué se corrigió
+
+Reglas (en `02-producto.md`, `03-arquitectura.md` y las specs):
+
+- **Mover de día una tarea con hora** ya no le quita la hora sola. La app
+  pregunta: "Cambiar hora", "Mover sin hora" o "Cancelar". (Era una
+  decisión de Claude; Codex tenía razón: se podía perder una llamada.)
+- **La reunión que se alarga:** el aviso de cruce trae "Ver esa tarea",
+  para quitarle la hora a la que estorba sin reordenar el día.
+- **Tarea contra hábito:** el aviso ofrece "Dejar el hábito sin hora ese
+  día", también para fechas futuras. Un hábito nuevo que choca con una
+  cita ya no se rechaza entero.
+- **Comprobar y guardar es una sola operación,** para que la app y Claude
+  no ocupen la misma hora a la vez. Un rato no pasa de medianoche.
+- **Las horas sugeridas** son solo ratos donde cabe la tarea completa.
+- **El plan:** se puede meter, sacar y reemplazar sin volver a confirmar;
+  deshacer una hecha no deja cuatro elegidas; "Listo por hoy" exige haber
+  hecho al menos una; hoy se puede organizar con una sola tarea.
+- **Descanso:** estaba "decidido" en la tabla y "si Jesús aprueba" en la
+  spec. Ahora está escrito de verdad: "Mañana descanso" en Planificar.
+- **Confirmar sin conexión:** distingue "no se envió" de "no sabemos si
+  llegó", y no confirma el día equivocado si pasa la medianoche.
+- **Hábitos:** desmarcar no borra el cambio de hora de hoy; "Hoy no" se
+  puede deshacer; la hoja se abre también desde la pestaña Hábitos.
+- **Tocar el título de una tarea abre sus acciones.** Codex lo pidió tres
+  veces. Mantener presionado queda como atajo.
+- **Privacidad:** el servicio comprueba el dueño en todo, no solo en
+  tareas.
+- **Plazo:** 9 días pasa de promesa a objetivo. Codex calcula 12 a 17
+  jornadas con todo el alcance.
+
+Se quitó, para que sea más fácil:
+
+- **El historial semanal de cada hábito** (los siete circulitos).
+- **Eliminar deslizando.** Queda el menú, con "Deshacer".
+- **Veinte opciones a la vista en Nuevo hábito.** Ahora abre plegado.
+
+Pantallas redibujadas (el lienzo pasó de 29 a 31):
+
+- **Hoy por horas y día cargado:** cada media hora mide 48 de alto (antes
+  33), el bloque corto dice su hora ("10:30 · Llamar a Víctor"), las
+  elegidas llevan su número, y la hora actual es un punto junto a la
+  escala, sin cruzar el texto.
+- **Hábitos:** lista simple. **Nuevo hábito:** plegado. **Editar hábito**
+  (nueva): "Desde hoy en adelante" y "Dejar de repetir".
+- **Hábito de hoy:** textos de Codex. **Cambiar hora solo hoy** (nueva):
+  solo la hora, y "Mañana vuelve a las 4:00 pm."
+- **Hora ocupada:** texto nuevo y "Ver esa tarea".
+- **Confirmar sin conexión:** un solo aviso, botón apagado "Esperando
+  conexión" y las acciones que guardan, apagadas.
+- **Planificar hoy:** "Confirmar hoy no cambia la racha."
+- **Hoy sin conexión:** los hábitos ya hechos se siguen distinguiendo.
+- En los ejemplos, "Leer" pasó a las 10:00 pm: a las 9:30 coincidía con
+  la alarma de planificar.
+
+### Lo que pidió y no se hizo
+
+- **Llamar "Tiempo reservado" a la duración del hábito.** Se dejó
+  "Duración": misma palabra que en las tareas.
+- **Duraciones de 5 minutos.** Se mantienen las medias horas (Codex
+  también lo recomienda). Se mide en la primera semana.
+- **Dibujar los estados nuevos:** descanso, plan con 0, 1 y 3 elegidas,
+  Racha cuando falta Julio, respuesta perdida, sin espacio libre, mover
+  de día con hora ocupada, hábito saltado, seis hábitos, acciones al
+  tocar un título. Están escritos en las specs; la lista está en
+  `04-diseno.md`.
+- **El recorrido de ejemplo tras "Confirmar hoy"** lleva a un Hoy con
+  otros datos. Es un límite del lienzo, no una regla.
+- **Pruebas reales:** veinte tareas, letra grande, teclado abierto,
+  títulos de 200 letras. Solo se pueden hacer con la app.
+
+### Tres cosas que Codex comprobó fuera y afectan al calendario
+
+Según la documentación que revisó Codex (Claude no la verificó):
+
+- El correo por defecto de Supabase no sirve para enviar el código a los
+  dos: hay que configurar un servicio de correo antes del día 3.
+- La alarma hay que probarla pronto en el teléfono real.
+- La cuenta gratis de Claude admite un conector propio, así que Julio
+  puede tener la suya.
+
+### Lo que queda para Jesús
+
+Codex dejó tres preguntas que nadie más puede responder:
+
+1. En tu último día real de trabajo, ¿cuáles fueron las tres cosas más
+   importantes que hiciste?
+2. ¿Qué hábitos tuyos necesitan una hora fija de verdad?
+3. ¿Julio está dispuesto a probar la racha contigo siete días?
+
+**Nadie revisó estas correcciones.** Las pantallas nuevas se miraron en
+capturas a 390 y a 360 de ancho.
+
 ## Respuesta completa de Codex · primera ronda
 
 

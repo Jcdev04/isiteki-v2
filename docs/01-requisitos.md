@@ -19,7 +19,7 @@ usan en las specs para decir qué requisito cubre cada cosa.
 ## El hábito central
 
 1. **Durante el día:** suelto lo que se me ocurre, sin ordenar.
-2. **En la noche, antes de las 11:59 pm:** limpio el inbox,
+2. **En la noche, hasta las 11:59 pm:** limpio el inbox,
    ordeno o elimino, y de ahí elijo lo de mañana.
 3. **En la mañana:** ya está decidido, solo ejecuto.
 4. **Si sale un imprevisto:** reacomodo sin rearmar todo.
@@ -44,10 +44,13 @@ Capturar, limpiar y decidir son un solo hábito, no tres.
 - No nos contamos qué hace cada uno. Solo queremos ver la racha.
 - Se cumple cuando **ambos** tenemos planificado el día.
 - Mínimo para que cuente: dos tareas (o una cantidad de horas cubiertas).
-- **Hora límite: 11:59 pm de la noche anterior.** A esa hora se acaba. Si a
-  medianoche uno de los dos no tiene listo su día de mañana, la racha se
-  pierde. (Jesús lo fijó el 2026-12-19. Antes había dicho que también valía
-  en la mañana; ya no.)
+  **Se eligió el criterio de dos tareas.** Las horas no cuentan. Única
+  excepción: un descanso declarado antes del límite (decisión 3 de
+  `02-producto.md`, tomada por Claude).
+- **Hora límite: 11:59 pm de la noche anterior, inclusive.** Vale hasta las
+  11:59 pm; a las 12:00 am ya no. Si a medianoche uno de los dos no tiene
+  listo su día de mañana, la racha se pierde. (Jesús lo fijó el 2026-12-19.
+  Antes había dicho que también valía en la mañana; ya no.)
 - Planificar en la mañana sigue sirviendo para ordenar el día, pero no
   salva la racha.
 
@@ -62,6 +65,9 @@ Capturar, limpiar y decidir son un solo hábito, no tres.
    para llegar listo (comprar el regalo; tarea 1, 2 y 3). Debe aparecer en mi
    semana como preparación de a pocos, no avisarme recién el mismo día. A
    veces no tiene pasos: solo quiero que quede anotado y me avise.
+   *Cubierto en parte:* una misión no suena por sí sola. Avisan sus pasos,
+   la línea de la próxima misión en Hoy y la alarma de planificar. Si hace
+   falta que suene, se pone la alarma en un paso.
 - **R8 · Que la IA conozca mi contexto.** Que me cuestione y me ayude a
    priorizar entre tantos proyectos.
 - **R9 · Descansar sin culpa.** Saber que ya cumplí lo de hoy para tener ocio

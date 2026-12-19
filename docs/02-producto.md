@@ -1,7 +1,9 @@
 # 2. El producto
 
-Versión 4 (2026-12-19). Incluye lo que Jesús decidió al ver el diseño: hora
-en las tareas, hábitos, Hoy por horas, editar áreas y un perfil. Las
+Versión 5 (2026-12-19). Incluye lo que Jesús decidió al ver el diseño: hora
+en las tareas, hábitos, Hoy por horas, editar áreas y un perfil. Y lo que
+cambió con la cuarta auditoría de Codex: reglas más completas para las
+horas, hábitos más simples, descanso, y qué pasa sin conexión. Las
 revisiones de Codex y de Claude están en `AUDITORIA.md`.
 
 ## En una frase
@@ -47,6 +49,7 @@ Más adelante una web usa el mismo servicio.
 | **Para después** | Lo que no es para ahora y no tiene día. Antes se llamaba "Después" |
 | **Misión** | Algo con fecha fija que no se mueve, con las tareas que hay que hacer antes |
 | **Hábito** | Una tarea programada que se repite sola los días que toca. No entra en el plan de 3 |
+| **Descanso** | Decir "mañana descanso" en vez de elegir tareas. Cuenta para la racha |
 | **Área** | La categoría de vida, con color e ícono: Trabajo, Tindivo, Finanzas, Personal |
 
 No hay prioridades, etiquetas ni subproyectos.
@@ -87,12 +90,20 @@ Tindivo.
   viernes, o los días que elija) y, si quiere, una hora con su duración,
   un área y un ícono para reconocerlo.
 - **Aparece solo en Hoy los días que toca.** No hay que volver a anotarlo.
-- Se marca con un toque, desde Hoy o desde la pestaña Hábitos.
-- **El de hoy se acomoda como una tarea.** Si hoy no puedo caminar a las
-  4:00, lo muevo a otra hora **solo por hoy**, o digo "Hoy no". Mañana
-  vuelve a su hora de siempre. Para cambiarlo para siempre se edita el
-  hábito.
-- **Con hora, ocupa su rato** igual que una tarea (una cosa a la vez).
+- Se marca con un toque en su círculo, desde Hoy o desde la pestaña
+  Hábitos.
+- **El de hoy se acomoda como una tarea.** Tocar su nombre abre una hoja
+  con cuatro acciones: "Hecho", "Cambiar hora solo hoy", "Hoy no" y "Editar
+  el hábito". Si hoy no puedo caminar a las 4:00, lo muevo a otra hora
+  **solo por hoy**, o digo "Hoy no". Mañana vuelve a su hora de siempre.
+  Para cambiarlo para siempre se edita el hábito, y eso vale desde hoy en
+  adelante.
+- **"Hoy no" no es fallar** y se puede deshacer. El hábito sigue a la
+  vista en la pestaña Hábitos, en gris, y tocarlo lo recupera.
+- **Con hora, ocupa su rato** igual que una tarea (una cosa a la vez). Si
+  una tarea necesita justo ese rato, el aviso ofrece "Dejar el hábito sin
+  hora ese día": el hábito sigue apareciendo ese día, pero ya no ocupa la
+  hora.
 - **No entra en el plan de 3.** No ocupa ninguno de los 3 lugares, no
   cuenta para la racha con Julio, no cambia "Listo por hoy" y no entra en
   las tareas hechas de la semana. Por qué: el plan es lo que elijo cada
@@ -101,7 +112,9 @@ Tindivo.
   para decidir nada.
 - **No se acumula.** Si ayer no lo hice, hoy aparece una sola vez. No hay
   deuda, ni rojo, ni racha propia del hábito.
-- Máximo 6 hábitos activos. Es lo que cabe en la fila de Hoy.
+- Máximo 6 hábitos activos. Es un límite para obligar a elegir.
+- **Sin historial por ahora.** La pestaña Hábitos no muestra los siete
+  días de cada hábito. Se quitó de la primera versión (decisión 24).
 
 ## Las reglas
 
@@ -111,43 +124,75 @@ Tindivo.
 2. **Cualquier día puede tener tareas anotadas, sin límite.** Anotar es
    barato: es decir "esto va el jueves". (R10)
 3. **El plan de un día son hasta 3 elegidas, pendientes a la vez.** Al
-   terminar una, puede entrar otra. La primera es lo primero. (R1, R6)
-4. **Confirmar el plan es elegir mínimo 2 y confirmar.** Se confirma mañana
-   o hoy. Si ya había anotado cosas para ese día, salen primero y ya
-   marcadas: confirmar es un toque. (R1)
+   terminar una, puede entrar otra. La primera es lo primero. Si deshago
+   una tarea hecha y el plan ya tiene 3 pendientes, vuelve como anotada de
+   hoy: "Tarea recuperada. Tu plan sigue completo." (R1, R6)
+4. **Confirmar el plan es elegir y confirmar.** Para **mañana** hacen
+   falta mínimo 2: es lo que cuenta para la racha. Para **hoy** basta 1:
+   confirmar hoy solo ordena el día y no cambia la racha. Si ya había
+   anotado cosas para ese día, salen primero y ya marcadas: confirmar es
+   un toque. Después de confirmar puedo meter, sacar o reemplazar elegidas
+   sin confirmar otra vez. (R1)
 5. **Limpiar el Inbox nunca es condición para confirmar.** (R1, R4)
-6. **Las candidatas para un día son:** lo anotado en ese día, lo que quedó
-   pendiente de días anteriores, y el Inbox. Nada se arrastra solo. (R4)
-7. **Reacomodar es uno o dos toques.** "Al Inbox" saca una tarea de hoy.
-   "Otro día" la manda a la fecha que toque. Si meto algo en hoy y ya hay 3,
-   la app pregunta "¿Qué tarea reemplazas?"; la que saco sigue anotada
-   para hoy. **Nada más se mueve solo**, tampoco cuando hay horas. (R5)
-8. **La racha se cumple si Jesús y Julio confirmaron su día de mañana antes
-   de las 11:59 pm.** A medianoche se acaba el plazo. Si uno falla, los dos
-   vuelven a cero. Ninguno ve las tareas del otro. (R2)
+6. **Las candidatas para un día son,** en este orden: lo anotado en ese
+   día, lo pendiente del área de trabajo si es día laboral, lo demás que
+   quedó pendiente de días anteriores, y el resto del Inbox. La app y
+   Claude muestran el mismo orden. Nada se arrastra solo. (R4)
+7. **Reacomodar no obliga a rearmar el día.** Tocar el título de una tarea
+   abre sus acciones: cambiar hora, quitar hora, otro día, al Inbox,
+   cambiar texto y eliminar. Mandarla al Inbox son dos toques. Mandarla a
+   otro día son cuatro: abrir, "Otro día", elegir la fecha y guardar. Si
+   meto algo en hoy y ya hay 3, la app pregunta "¿Qué tarea reemplazas?";
+   la que saco sigue anotada para hoy. **Nada más se mueve solo**, tampoco
+   cuando hay horas. (R5)
+8. **La racha se cumple si Jesús y Julio confirmaron su día de mañana
+   hasta las 11:59 pm, inclusive.** A las 12:00 am se acaba el plazo. Si
+   uno falla, los dos vuelven a cero. Ninguno ve las tareas del otro. (R2)
+   - **Descanso.** En vez de elegir tareas puedo confirmar "Mañana
+     descanso". Cuenta para la racha si lo declaro antes del límite. Mis
+     tareas anotadas se quedan donde están. Un día vacío nunca se toma
+     como descanso: hay que decirlo. Sin cuotas ni permisos. (R9)
 9. **Las alarmas son alarmas de verdad.** Suena hasta 3 minutos; si no
    respondo, vuelve a sonar. Hay una diaria para planificar, que solo suena
    si todavía no planifiqué. Una tarea con hora puede sonar a esa hora si
    lo pido. (R2)
 10. **Cuando termino todo lo que elegí, la app lo dice:** "Listo por hoy".
-    (R9)
+    Hace falta al menos una elegida hecha y ninguna elegida pendiente. Si
+    el plan quedó vacío porque eliminé o moví las tareas, se ve "Hoy no
+    tiene plan", no "Listo por hoy". (R9)
 11. **La hora es opcional y no manda.** (R13)
     - Solo tiene hora una tarea anotada en un día. Si vuelve al Inbox o va
       a Para después, la pierde.
     - Al poner hora se elige cuánto dura: 30 minutos, 1 hora (lo que viene
       marcado), 2 horas u otra, siempre de media hora en media hora. La
       duración dibuja el bloque en la vista por horas y dice qué rato
-      queda ocupado.
+      queda ocupado. Un rato no puede pasar de medianoche: "Elige una
+      duración que termine hoy."
+    - Una tarea de 5 minutos va sin hora, o reserva media hora. En la
+      primera semana se mide cuántas veces estorba.
     - **Lo primero es la que yo elegí primera,** no la que tiene la hora
       más temprana. La hora no reordena el plan.
     - Poner hora no vuelve elegida a una tarea ni le quita lugar a otra.
-    - Si muevo la tarea a otro día, conserva su hora y su duración. Si
-      ese rato ya está ocupado allá, llega sin hora y la app lo dice.
+    - Si muevo la tarea a otro día, conserva su hora, su duración y su
+      alarma. Si ese rato ya está ocupado allá, la app pregunta antes de
+      mover: 'El jueves a las 3:00 pm ya tienes "Reunión".' y da tres
+      salidas: "Cambiar hora", "Mover sin hora" y "Cancelar". **Nunca se
+      quita una hora ni se apaga una alarma sin que yo lo elija.**
     - **Una cosa a la vez: dos tareas no pueden ocupar el mismo rato.** Lo
       pidió Jesús ("una de las reglas es no hacer multitasking"). Si elijo
-      una hora ocupada, la app dice qué tarea está ahí y no deja guardar
-      hasta elegir otra hora. No mueve nada por su cuenta. Las tareas
-      hechas no ocupan.
+      una hora ocupada, la app dice qué hay ahí —'"Avanzar login de
+      Tindivo" ocupa de 11:00 am a 12:00 pm.'— y no deja guardar hasta
+      resolverlo. No mueve nada por su cuenta. Dos tareas pegadas sí
+      valen: una termina a las 11:00 y la otra empieza a las 11:00. Las
+      tareas hechas no ocupan.
+    - **El aviso trae la salida.** Si estorba una tarea, "Ver esa tarea"
+      abre su hoja y ahí se le puede quitar la hora. Si estorba un hábito,
+      "Dejar el hábito sin hora ese día". Así una reunión que se alarga no
+      obliga a reordenar el día entero.
+    - **Las horas sugeridas son de verdad.** Hasta dos, y solo ratos
+      libres donde cabe la tarea completa. Si no hay, no se sugiere
+      ninguna. Si no queda sitio: "Hoy ya no quedan 2 horas seguidas." con
+      "Guardar sin hora" y "Cambiar de día".
     - **Un hábito con hora también ocupa su rato** los días que toca (lo
       decidió Jesús). Tiene duración como una tarea; viene marcada media
       hora. El de hoy se puede mover solo por hoy para hacerle sitio a
@@ -156,8 +201,10 @@ Tindivo.
       rojo y sin la palabra "atrasada".
     - **La hora no suena sola.** Solo suena si prendo "Sonar una alarma a
       esa hora".
-12. **Los hábitos van aparte.** Aparecen solos, se marcan con un toque y no
-    cuentan en ninguna otra regla. (R14)
+12. **Los hábitos van aparte del plan.** Aparecen solos y se marcan con un
+    toque. No cuentan para el plan de 3, la racha, "Listo por hoy" ni las
+    tareas hechas de Semana. **Sí cuentan para saber qué horas están
+    ocupadas.** (R14)
 13. **Las áreas son de cada persona.** Se crean, se cambian y se eliminan
     desde el perfil, hasta 6. Si elimino una, sus tareas, hábitos y
     misiones pasan a "Sin área"; antes la app dice cuántas cosas son y pide
@@ -177,7 +224,8 @@ Lo que toca ahora. Tiene dos vistas y un botón para cambiar entre ellas.
 **En lista** (la que abre): lo primero en una tarjeta grande, con su hora si
 la tiene y el botón "Hecha". Debajo, las otras elegidas. Luego "2 más
 anotadas para hoy", una fila con los hábitos de hoy para marcar, una línea
-con la próxima misión y una línea "Planificar mañana".
+con la próxima misión y una línea "Planificar mañana". Tocar el título de
+una tarea abre sus acciones.
 
 **Planificar mañana cambia con la hora.** De día es una línea discreta: en
 la mañana lo que importa es empezar. Desde la hora de la alarma, o cuando
@@ -188,20 +236,25 @@ listo".
 **Por horas** (R15): lo primero sigue fijo arriba, con su botón "Hecha".
 Debajo, las tareas **sin hora** en una lista corta que se puede plegar,
 cada una con un reloj para ponerle hora. Y después el día dibujado de 7 am
-a 11 pm, abierto cerca de la hora actual, con cada tarea como un
-bloque del color de su área y una línea roja en la hora actual. Los hábitos
-con hora salen como un bloque más, con el ícono de repetir. No se arrastra nada: tocar un bloque
-abre la tarea.
+a 11 pm, abierto donde se ve completa la tarea en curso, con cada tarea
+como un bloque del color de su área. Las elegidas llevan su número (1, 2 o
+3). La hora actual es un punto rojo con una raya corta junto a la escala;
+no cruza el texto. Los hábitos con hora salen como un bloque más, con el
+ícono de repetir; los que no tienen hora van en "Sin hora". Si hay algo
+antes de las 7 am o después de las 11 pm, la vista se alarga para
+incluirlo. No se arrastra nada: tocar un bloque abre la tarea.
 
 Estados de Hoy: "Listo por hoy" cuando termino lo elegido; "Hoy no tiene
 plan" con un solo botón, "Planificar hoy"; y un aviso oscuro arriba cuando
-no hay conexión.
+no hay conexión, que dice de qué día es la copia si no es de hoy ("Última
+copia del miércoles 23").
 
 ### Inbox
 
 Lo que solté. Cada tarea con tres botones: **Hoy · Mañana · Otro día**, y
-un menú de tres puntos para lo demás: cambiar el texto, mandarla a Para
-después o eliminarla.
+un menú de tres puntos para lo demás: cambiar el texto, cambiar el área,
+mandarla a Para después o eliminarla. Eliminar muestra "Deshacer" unos
+segundos. No se elimina deslizando.
 
 "Otro día" abre la hoja **¿Cuándo?**, que **aparece por partes** para no
 parecer un formulario:
@@ -209,9 +262,10 @@ parecer un formulario:
 - Al abrir: solo los próximos siete días, "Otra fecha", una fila "Poner
   hora · Opcional" y el botón "Guardar para el sábado 26". Elegir un día y
   guardar son dos toques.
-- Solo si toco "Poner hora": la hora (dos sugeridas u otra), la duración
-  con "1 hora" marcada, y el interruptor "Sonar una alarma a esa hora",
-  apagado. El botón pasa a decir "Guardar para el sábado 26, 3:00 pm".
+- Solo si toco "Poner hora": la hora (hasta dos sugeridas, siempre
+  libres, u otra), la duración con "1 hora" marcada, y el interruptor
+  "Sonar una alarma a esa hora", apagado. El botón pasa a decir "Guardar
+  para el sábado 26, 3:00 pm".
 
 Abajo, "Para después, sin fecha".
 
@@ -228,7 +282,8 @@ Para revisar y para planificar más lejos. (R10, R11, R12)
   cuadrícula: en un teléfono una cuadrícula no se lee. Los días que ya
   pasaron salen en una línea ("6 hechas · 1 pendiente"). Hoy va resaltado
   con sus tareas y horas. Los días que vienen muestran sus misiones y
-  tareas; uno vacío dice "Libre".
+  tareas; uno vacío dice "Libre". Si no tiene tareas pero sí hábitos con
+  hora, dice "3 hábitos con hora": ese día no está libre del todo.
 - Las flechas cambian de semana.
 - **Tocar un día lo abre.** Ahí se ve todo lo de ese día, se anota algo
   nuevo, se pone hora, se mueve una tarea a otro día y, si es hoy o mañana,
@@ -238,17 +293,18 @@ No hay vista de mes: para ver más lejos se pasa de semana.
 
 ### Hábitos
 
-La lista de mis hábitos. Cada uno con su círculo para marcarlo hoy, cuándo
-se repite, y los siete días de esta semana (hecho, no hecho, no tocaba).
-Arriba, "Nuevo". Tocar un hábito abre el mismo formulario para cambiarlo o
-dejar de repetirlo.
+La lista de mis hábitos. Cada uno con su nombre, cuándo se repite ("Todos
+los días · 4:00 pm") y su círculo para marcarlo hoy. Nada más. Arriba,
+"Nuevo". Tocar el nombre de uno que hoy toca abre la hoja del hábito de
+hoy; desde ahí se edita o se deja de repetir.
 
 ### Racha
 
 Donde la racha tiene importancia. El número grande, quién ya confirmó su
 plan de mañana y a qué hora, quién falta, y los últimos siete días. Nunca
-muestra tareas. En un día perdido dice solo "Se reinició: faltó un plan",
-sin señalar a nadie.
+muestra tareas. Si yo ya confirmé y Julio no: "Tu plan está listo. Falta
+Julio." En un día perdido dice solo "Se reinició: faltó un plan", sin
+señalar a nadie.
 
 No hay aviso push cuando el otro cumple: necesita Firebase y queda para
 después. Por ahora queda registrado aquí, y la alarma de planificar dice
@@ -289,6 +345,11 @@ entonces, fuera.
   Marca "Tomar agua" con un toque.
 - **Quiere ver cómo le queda el día.** Cambia a "Por horas".
 - **Sale un imprevisto.** Lo captura, toca "Hoy" y elige cuál sale.
+- **Una reunión se alarga.** Le sube la duración. La app dice qué estorba
+  y, desde el mismo aviso, le quita la hora a lo que venía después. No
+  rearma el día.
+- **Mañana no trabaja.** En Planificar mañana toca "Mañana descanso" y
+  confirma. La racha sigue.
 - **Termina.** "Listo por hoy".
 - **El domingo.** Abre Semana: ve qué misiones vienen, qué días están
   cargados y a qué le dedicó la semana que pasó. Mueve lo que no cabe.
@@ -325,6 +386,8 @@ dibujadas en [`../diseno/`](../diseno/README.md).
 - Tareas que se repiten. Lo que se repite es un hábito.
 - Racha propia de cada hábito, alarma de un hábito, crear hábitos desde
   Claude.
+- El historial semanal de cada hábito (qué días lo hice).
+- Eliminar una tarea deslizándola.
 - Tareas hijas fuera de una misión.
 - Deep focus, temporizador o pomodoro. **Es el dolor que queda menos
   cubierto**; es lo primero a discutir tras la primera semana de uso.
@@ -340,8 +403,10 @@ Cada una vuelve a discutirse solo después de una semana de uso diario.
 ## Orden de construcción
 
 Lo nuevo ya no cabe en 7 días. Jesús aceptó adaptar el plan (2026-12-19).
-Queda en **9 días**, con una diferencia que importa: **desde el día 4 la
-app ya sirve para el camino central** y Jesús la usa a diario mientras se
+Queda en **9 días como objetivo de trabajo, no como promesa.** Codex
+calcula de 12 a 17 jornadas con todo lo que hay escrito. Lo que no esté
+listo se aplaza. Lo que importa es otra cosa: **desde el día 4 la app ya
+sirve para el camino central** y Jesús la usa a diario mientras se
 construye lo demás.
 
 | Día | Spec | Qué se puede probar al final |
@@ -349,7 +414,7 @@ construye lo demás.
 | 1 | [01](specs/01-servicio-mcp.md) | Jesús suelta, anota en cualquier fecha (con hora si la dice) y confirma mañana desde Claude |
 | 2 | [02](specs/02-racha.md) | Julio conecta su cuenta. Los dos confirman y ven la racha |
 | 3 | [03](specs/03-app-android.md) parte A | App: entrar, capturar, Hoy en lista, completar, Inbox con la hoja ¿Cuándo? y Para después |
-| 4 | [03](specs/03-app-android.md) parte B | App: planificar un día, plan lleno, pestaña Racha, alarma de planificar, perfil básico |
+| 4 | [03](specs/03-app-android.md) parte B | App: planificar un día, descanso, plan lleno, pestaña Racha, alarma de planificar, perfil básico |
 | | | **Desde aquí Jesús la usa todos los días** |
 | 5 | [04](specs/04-misiones-semana.md) | Misiones desde Claude y en la app. Pestaña Semana |
 | 6 | [06](specs/06-habitos.md) | Hábitos: definirlos, verlos en Hoy, marcarlos |
@@ -358,15 +423,32 @@ construye lo demás.
 | 9 | — | Arreglos con lo que salió del uso real. Ninguna función nueva |
 
 Si algo se atrasa, se corren la spec 05 y después la 07, en ese orden. Las
-specs 01 a 04 no se recortan.
+specs 01 a 04 no se recortan. Eso incluye crear una misión sencilla desde
+la app.
 
 El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
 están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están
-aplicadas, con su motivo, y Jesús las cambia cuando quiera.
+escritas en las specs, con su motivo, y Jesús las cambia cuando quiera.
 
 El día 1 no puede empezar hasta que Julio entregue la cuenta de Supabase
 (decisión 5). Antes de programar la app hay que tener listo el entorno de
 Android en la Mac.
+
+### Tres pruebas antes del día 3
+
+Las pidió Codex en su cuarta auditoría. Lo de Supabase y Android lo dice
+Codex según la documentación que revisó; Claude no lo comprobó.
+
+1. **Entrar con código, con los dos correos reales.** Según Codex, el
+   correo que trae Supabase solo envía a miembros del proyecto y tiene un
+   límite bajo por hora, y por defecto manda un enlace, no un código. Hay
+   que configurar un servicio de correo y el formato de código de seis
+   números, y probar también el reenvío.
+2. **La clave del conector.** Que el conector acepte la clave `isk_…` y la
+   compruebe antes de tocar cualquier dato.
+3. **La alarma en el teléfono real:** bloqueado, desbloqueado, con el
+   permiso rechazado, después de reiniciar, sin internet, habiendo
+   confirmado antes desde Claude y cerca de medianoche.
 
 ## Decisiones
 
@@ -378,7 +460,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 |---|---|---|
 | 1 | ¿Máximo 3 elegidas por día, o 5? | Decidió Claude: 3 pendientes a la vez. Al terminar una entra otra. Por qué: el dolor de Jesús es no saber por cuál empezar; con 5 vuelve a ser una lista |
 | 2 | ¿Hora límite de la racha? | **Decidido: 11:59 pm de la noche anterior** |
-| 3 | ¿Hay días de descanso? | Decidió Claude: sí, "mañana descanso" cuenta como cumplido. Por qué: Jesús quiere poder descansar sin culpa y sin perder la racha |
+| 3 | ¿Hay días de descanso? | Decidió Claude: sí, "mañana descanso" cuenta como cumplido. Por qué: Jesús quiere poder descansar sin culpa y sin perder la racha. Tras la auditoría de Codex quedó escrito cómo: se declara en Planificar mañana, hasta las 11:59 pm; un día vacío nunca cuenta como descanso; sin cuotas |
 | 4 | ¿Julio usa su propia cuenta de Claude? | Decidió Claude: sí, una gratis y separada. Por qué: cada uno ve solo lo suyo. Falta decírselo a Julio |
 | 5 | ¿Dónde vive el servicio? | **Decidido: Supabase, en una cuenta que dará Julio.** Hasta que llegue, el servicio y el conector quedan en espera |
 | 6 | ¿Cuánta recompensa en la primera versión? | Decidió Claude: la mínima (animación corta del check, vibración y "Listo por hoy"). Por qué: Jesús la pidió "dopamínica" y cuesta poco. Sin sonidos propios |
@@ -388,26 +470,34 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 10 | ¿Se pregunta cuánto dura una tarea con hora? | **Decidido: sí.** Viene marcada 1 hora |
 | 11 | ¿A dónde va "sin fecha"? | **Decidido: a "Para después", una fila al final del Inbox** |
 | 12 | ¿Modo oscuro? | **Decidido: por ahora no** |
-| 13 | ¿Cabe en 7 días? | **Decidido: se adapta el plan.** Decidió Claude: 9 días, usando la app desde el día 4 |
+| 13 | ¿Cabe en 7 días? | **Decidido: se adapta el plan.** Decidió Claude tras la auditoría de Codex: 9 días es el objetivo de trabajo, no una promesa; lo que no esté listo se aplaza. Lo que importa es usarla desde el día 4. Por qué: Codex calcula de 12 a 17 jornadas con todo el alcance |
 | 14 | ¿Poner hora hace sonar una alarma? | Decidió Claude: no. Solo si se prende el interruptor. Por qué: una alarma por cada hora puesta termina ignorada |
 | 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Decidió Claude: lo que elegí. Por qué: una reunión a las 8 am no es lo más importante del día solo por ser temprano |
-| 16 | Si muevo de día una tarea con hora | Decidió Claude: conserva la hora. Si allá está ocupada, llega sin hora y avisa. Por qué: no obliga a ponerla de nuevo y nunca deja dos cosas a la vez |
-| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto |
-| 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Decidió Claude: no. Son como tareas en el tiempo (hora, duración, se acomodan hoy), pero no entran en el plan de 3. Por qué: no se eligen cada noche; llenarían los tres lugares |
-| 19 | ¿Cuántos hábitos y áreas? | Decidió Claude: 6 y 6. Por qué: es lo que cabe en una fila sin desplazar, y obliga a elegir |
-| 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app. Por qué: una hora inventada es una promesa que Jesús no hizo |
-
+| 16 | Si muevo de día una tarea con hora | Decidió Claude tras la auditoría de Codex: conserva la hora. Si allá está ocupada, la app pregunta: "Cambiar hora", "Mover sin hora" o "Cancelar". Por qué: antes llegaba sin hora con un aviso; si no lo leías, perdías una llamada con alarma |
+| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea" o "Dejar el hábito sin hora ese día"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
+| 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Decidió Claude: no. Son como tareas en el tiempo (hora, duración, se acomodan hoy), pero no entran en el plan de 3. Por qué: no se eligen cada noche; llenarían los tres lugares. Tras la auditoría de Codex: sí cuentan para saber qué horas están ocupadas, y Semana lo dice ("3 hábitos con hora") |
+| 19 | ¿Cuántos hábitos y áreas? | Decidió Claude: 6 y 6. Por qué: obliga a elegir. (Antes decía que seis hábitos cabían en una fila de Hoy. Codex lo midió y no caben con el título: con 5 o 6, el título va arriba y los círculos debajo) |
+| 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app. Por qué: una hora inventada es una promesa que Jesús no hizo. Para los pasos de una misión puede proponer fechas, pero muestra el reparto y espera el sí |
 | 21 | ¿El botón "Hecha" es del color del área o siempre oscuro? | **Decidido: del color del área.** Codex lo prefería oscuro |
 | 22 | ¿Cada hábito elige su ícono? | Decidió Claude: sí, opcional. Si no, usa el de su área |
 | 23 | ¿Un hábito es otra cosa o es una tarea? | **Decidido por Jesús (2026-12-19): es una tarea programada que se repite.** El de hoy se puede mover de hora o saltar, solo por hoy |
+| 24 | ¿La pestaña Hábitos muestra los siete días de cada hábito? | Decidió Claude tras la auditoría de Codex: no, en la primera versión. Por qué: son hasta 42 marcas con varios significados de color, y obliga a rehacer el pasado cada vez que se edita un hábito |
+| 25 | ¿Cuántas tareas hacen falta para confirmar hoy? | Decidió Claude tras la auditoría de Codex: una. El mínimo de dos es solo para mañana. Por qué: confirmar hoy no cambia la racha, y exigir dos deja bloqueado a quien solo quiere empezar |
+| 26 | ¿Cómo se llega a las acciones de una tarea? | Decidió Claude tras la auditoría de Codex: tocando su título. Mantener presionado queda como atajo. Por qué: lo que está escondido detrás de un gesto no se encuentra |
+| 27 | ¿Se elimina deslizando? | Decidió Claude tras la auditoría de Codex: no. Solo desde el menú, con "Deshacer". Por qué: dos formas de borrar y ninguna con vuelta atrás segura |
+| 28 | Si una tarea choca con un hábito, o un hábito nuevo con tareas ya anotadas | Decidió Claude tras la auditoría de Codex: el hábito queda sin hora ese día y sigue apareciendo. Un hábito ya no se rechaza entero por una cita suelta. Por qué: una cita de un día no puede volverse un problema de todos los días |
+| 29 | Si deshago una tarea hecha y el plan ya está lleno | Decidió Claude tras la auditoría de Codex: vuelve como anotada de hoy. Por qué: el plan nunca pasa de 3 pendientes |
+| 30 | Si confirmo sin conexión | Decidió Claude tras la auditoría de Codex: la app distingue "no se envió" de "se envió y no llegó la respuesta", y conserva la fecha que se estaba planificando. Por qué: no decir "no se confirmó" cuando sí se confirmó |
 
-Todas están dibujadas así en el lienzo.
+Las reglas están escritas en las specs. No todas están dibujadas: la lista
+de estados que faltan en el lienzo está en `04-diseno.md`, "Lo que falta".
 
 ## Tres preguntas antes de construir
 
-1. Ayer, contando lo que te pidió Víctor, ¿cuántas tareas concretas hiciste?
-   ¿Cuáles habrían sido las tres importantes?
-2. Si llegas a las 11:30 pm con veinte cosas en el Inbox, ¿te basta con que
-   Claude te proponga dos para mañana, confirmarlas y dejar el resto?
-3. ¿Julio está dispuesto a probar siete días la regla de dos tareas antes de
-   las 11:59 pm?
+Son las únicas que nadie más puede responder (las dejó Codex en su cuarta
+auditoría):
+
+1. En tu último día real de trabajo, ¿cuáles fueron las tres cosas más
+   importantes que hiciste?
+2. ¿Qué hábitos tuyos necesitan una hora fija de verdad?
+3. ¿Julio está dispuesto a probar la racha contigo siete días?

@@ -1,7 +1,8 @@
 # 4. Diseño
 
-Cómo se ve Isiteki v2. Versión 3 (2026-12-19), con la simplificación que
-salió de la segunda revisión de Codex.
+Cómo se ve Isiteki v2. Versión 4 (2026-12-19), con la simplificación que
+salió de la segunda revisión de Codex y los ajustes de la cuarta (vista
+por horas más alta, hábitos más simples, paleta completa).
 
 La versión 2 de esta guía era en blanco y negro. Con ella se hizo un
 prototipo y Jesús dijo: "no me gusta para nada". Vio tres estilos nuevos en
@@ -48,9 +49,11 @@ coinciden, vale la captura** y se corrige la guía.
 | Peligro (eliminar, cerrar sesión, racha reiniciada, hora actual) | `#B42318` |
 
 - El amarillo es de la racha y de nada más. Donde aparece, se trata de
-  planificar mañana. **En Hoy aparece solo de noche** (desde la hora de la
-  alarma, o cuando Julio ya confirmó); de día, "Planificar mañana" es una
-  línea sin color.
+  planificar mañana. **La tarjeta amarilla de Hoy aparece solo de noche**
+  (desde la hora de la alarma, o cuando Julio ya confirmó); de día,
+  "Planificar mañana" es una línea sin color. **Única excepción:** la
+  llama con el número de la racha, arriba a la derecha, es amarilla
+  también de día. Es chica y es la racha.
 - El verde solo confirma algo ya hecho. El rojo solo avisa de algo que se
   pierde. Ninguno decora.
 - Todo el texto pasa de 4,5 a 1 de contraste sobre su fondo. Lo midieron
@@ -70,10 +73,17 @@ bloque en la vista por horas).
 | Personal | corazón | `#6D28D9` | `#5B21B6` | `#E9DDFF` |
 | Sin área | etiqueta | `#4B5565` | `#4B5565` | `#E2E6EE` |
 
-Al crear un área se elige entre seis colores: azul, naranja, verde, morado,
-rosa (`#BE185D`) y turquesa (`#0F766E`). Faltan definir el tono de texto y
-el suave de los dos últimos. Los íconos para elegir son seis: cohete,
-maletín, moneda, corazón, casa y libro.
+Al crear un área se elige entre seis colores: azul, naranja, verde, morado
+(los cuatro de arriba), rosa y turquesa:
+
+| Color | Fuerte | Texto | Suave |
+|---|---|---|---|
+| Rosa | `#BE185D` | `#9D174D` | `#FCE7F3` |
+| Turquesa | `#0F766E` | `#115E59` | `#CCFBF1` |
+
+Los tonos de rosa y turquesa los propuso Codex; calculó más de 6,7 a 1 de
+contraste del texto sobre el fondo suave. Los íconos para elegir son
+seis: cohete, maletín, moneda, corazón, casa y libro.
 
 - El área se reconoce por **su ícono dentro de un cuadrito** de color
   suave, y por su nombre escrito en su color.
@@ -88,8 +98,8 @@ Una sola familia: **Plus Jakarta Sans**, en pesos 500, 600, 700 y 800.
 
 | Uso | Tamaño / alto de línea | Peso |
 |---|---|---|
-| Número de la racha | 64 | 800 |
-| Hora en la alarma | 56 | 800 |
+| Número de la racha | 68 | 800 |
+| Hora en la alarma | 68 | 800 |
 | Título de pantalla ("Hoy", "Inbox") | 30 / 34 | 800 |
 | Título de una pantalla interior ("Jueves 24") | 26 / 30 | 800 |
 | Lo primero | 25 / 30 | 800 |
@@ -150,16 +160,26 @@ agregar una librería. Nunca emojis.
     14. Solo texto; lleva ícono solo si sin él no se entiende.
   - **Discreto:** solo texto ("Ver 7 más", "Sacar", "Para después, sin
     fecha"). En rojo si elimina.
-- **Menú de tres puntos:** para lo que se usa poco en una fila (cambiar
-  texto, Para después, eliminar).
+- **Menú de tres puntos:** para lo que se usa poco en una fila del Inbox
+  (cambiar texto, cambiar área, Para después, eliminar).
+- **Hoja de acciones de una tarea:** se abre tocando su título. Mantener
+  presionado es solo un atajo. No se elimina deslizando.
 - **Ficha:** para elegir día, hora, duración o área. Alto 44 a 56. Marcada:
   fondo `#111827` y texto blanco.
 - **Hoja inferior:** sube desde abajo sobre la pantalla oscurecida.
   Esquinas de arriba de 28. Se usa para ¿Cuándo?, "¿Qué tarea reemplazas?"
   y editar un área.
-- **Círculo de hábito:** 38 de diámetro en una zona de 44. Pendiente:
+- **Círculo de hábito:** 38 de diámetro en una zona de 48. Pendiente:
   borde del color del área y su ícono. Hecho: fondo suave, el mismo ícono
-  y un check pequeño en la esquina.
+  y un check pequeño en la esquina. Sin conexión se apaga el aspecto de
+  botón, pero el check de los hechos se sigue viendo.
+- **Fila de hábitos en Hoy:** hasta 4, el título y los círculos en una
+  línea. Con 5 o 6, el título y el contador arriba y los círculos debajo:
+  seis zonas de 48 no dejan sitio para el título.
+- **Vista por horas:** 102 de alto por cada hora. Media hora es un bloque
+  de 48. Una sola columna. La hora actual es un punto rojo con una raya
+  corta junto a la escala; no cruza los bloques. Las elegidas llevan su
+  número. Un bloque corto dice su hora en la misma línea.
 - **Interruptor:** gris apagado, oscuro prendido.
 - **Campo de captura:** blanco, alto 52, esquinas de 26, con el círculo
   oscuro del "más" a la izquierda. Va encima de la barra de abajo. No
@@ -174,7 +194,9 @@ agregar una librería. Nunca emojis.
 
 **Tamaño para el dedo:** la meta es 48 × 48. En el lienzo algunos controles
 secundarios miden 44. Al programar, todos tienen 48 de zona de toque aunque
-se dibujen más chicos.
+se dibujen más chicos. Dos cosas que se tocan nunca quedan tan pegadas que
+sus zonas de 48 se pisen; por eso la vista por horas pasó de 72 a 102 por
+hora.
 
 Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
 
@@ -188,7 +210,7 @@ Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
 
 ## Las pantallas
 
-Son 29. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
+Son 31. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
 una está en las specs; aquí va solo qué manda.
 
 | Pantalla | Qué manda | Spec |
@@ -201,17 +223,19 @@ una está en las specs; aquí va solo qué manda.
 | Inbox: menú de una tarea | Las cuatro acciones | 03 |
 | Hoja ¿Cuándo?, solo el día | Los días | 03 |
 | Hoja ¿Cuándo?, con hora | La hora | 03 |
-| Hoja ¿Cuándo?, hora ocupada | El aviso y la hora libre de al lado | 03 |
+| Hoja ¿Cuándo?, hora ocupada | El aviso, su salida y la hora libre de al lado | 03 |
 | Plan lleno: ¿qué tarea reemplazas? | Las tres elegidas | 03 |
 | Para después | La lista | 03 |
 | Planificar mañana | "Tu plan" y el botón de confirmar | 03 |
 | Planificar hoy | Lo mismo, con "Confirmar hoy" | 03 |
-| Confirmar sin conexión | El aviso y "Reintentar" | 03 |
+| Confirmar sin conexión | El aviso y el botón apagado, "Esperando conexión" | 03 |
 | Semana | El día de hoy | 04 |
 | Misión | La fecha y cuánto falta | 04 |
 | Hábitos | Los círculos para marcar hoy | 06 |
-| Hábito nuevo o cambiar | Qué quiero repetir | 06 |
+| Nuevo hábito | Qué quiero repetir; lo demás, plegado | 06 |
+| Editar hábito | "Desde hoy en adelante" y sus datos | 06 |
 | Hábito de hoy (hoja) | Las cuatro acciones | 06 |
+| Hábito: cambiar hora solo hoy (hoja) | La hora de hoy y "Mañana vuelve a las 4:00 pm." | 06 |
 | Racha (pendiente y confirmada) | El número | 03 |
 | Alarma para planificar | La hora y "Planificar ahora" | 03 |
 | Perfil | — | 03 y 07 |
@@ -238,6 +262,14 @@ una está en las specs; aquí va solo qué manda.
 | Por horas desde | Vista por horas desde |
 | Vista inicial de Hoy | Hoy se abre en |
 | 9:00 – 10:30 am (en un bloque) | Hasta las 10:30 am |
+| "Avanzar login" ocupa de 11:00 am a 12:00 pm | A las 11:00 am ya tienes… |
+| Cambiar hora solo hoy | Cambiar la hora, solo hoy |
+| Editar el hábito | Cambiar el hábito |
+| Hoy no | Saltar, Omitir hoy |
+| Mañana descanso | Día libre, Pausa |
+| Hasta las 11:59 pm | Antes de las 11:59 pm |
+| Confirmar hoy no cambia la racha | La racha se gana planificando mañana |
+| Esperando conexión / Comprobar | Reintentar (sin saber si hace falta) |
 
 ### Avisar al otro
 
@@ -263,19 +295,39 @@ animaciones decorativas, rojo para lo atrasado.
 
 - **Modo oscuro.** Jesús lo dejó para después (2026-12-19). La app sale
   solo en claro.
-- Probar con la letra del sistema agrandada y con 20 cosas en el Inbox.
-- Tonos de texto y suave para rosa y turquesa.
-- Dibujar los estados que faltan: Hoy con seis hábitos, un hábito el día que no toca, Racha
-  cuando Jesús ya confirmó y falta Julio, misión el día que toca y
-  vencida, código equivocado, confirmar eliminar un área, Hábitos e Inbox
-  vacíos.
+- Probar de verdad, no en dibujo: con la letra del sistema agrandada, con
+  el teclado abierto, con títulos de 200 caracteres, con 20 cosas en el
+  Inbox y con seis hábitos y seis áreas.
+- **Estados que faltan dibujar.** Las reglas ya están en las specs; lo que
+  falta es el dibujo:
+  - "Mañana descanso" y su pregunta de confirmar.
+  - Planificar con 0, 1 y 3 elegidas (con "Ver otras tareas" plegado).
+  - Racha cuando Jesús ya confirmó y falta Julio: "Tu plan está listo.
+    Falta Julio."
+  - Hoy después de "Confirmar hoy", con las mismas tareas que se
+    eligieron.
+  - Confirmar cuando se perdió la respuesta: "No pudimos comprobar la
+    confirmación." y "Comprobar". Y volver pasada la medianoche.
+  - ¿Cuándo? sin sitio libre: "Hoy ya no quedan 2 horas seguidas."
+  - Mover de día una tarea con hora cuando allá está ocupado: "Cambiar
+    hora", "Mover sin hora", "Cancelar".
+  - Un hábito saltado ("Hoy no") en la pestaña Hábitos, y el aviso con
+    "Deshacer".
+  - Hoy con seis hábitos (título arriba, círculos debajo).
+  - La hoja de acciones al tocar el título de una tarea.
+  - Un hábito el día que no toca, misión el día que toca y vencida,
+    código equivocado, confirmar eliminar un área, Hábitos e Inbox
+    vacíos.
 - **Zonas de toque.** Los dibujos muestran el tamaño que se ve. Al
   programar, todo lo que se toca acepta el dedo en 48 × 48 como mínimo,
   aunque el dibujo mida 28 (casillas) o 38 (hábitos).
 
-A 360 de ancho (teléfono angosto) se probaron las 29 pantallas actuales:
-no se corta ni se monta ningún texto. En pantallas más bajas, Semana y
-Racha son más largas que la pantalla y se desplazan.
+A 360 de ancho (teléfono angosto) se revisan las capturas de las pantallas
+en cada ronda; qué se revisó en la última está en `AUDITORIA.md`. En
+pantallas más bajas, Semana y Racha son más largas que la pantalla y se
+desplazan. **Es una prueba del dibujo, no de la app:** Codex recordó que
+el lienzo tiene un marco fijo y esconde lo que se sale. La prueba que
+vale es la de arriba, en el teléfono.
 
 ## Prueba de aprobación
 

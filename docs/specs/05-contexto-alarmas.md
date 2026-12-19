@@ -25,7 +25,9 @@ Es la primera spec que se corre si algo anterior se atrasa.
 - La vista `resumen` de `listar_tareas` lo devuelve junto con lo demás, así
   Claude lo lee al empezar cualquier conversación sobre tareas.
 - Herramienta nueva `guardar_contexto`: reemplaza el texto. Máximo 4 000
-  caracteres, para que siga siendo un resumen y no un diario.
+  caracteres, para que siga siendo un resumen y no un diario. Llama a
+  `save_profile` (ver `03-arquitectura.md`). Cada persona solo lee y
+  cambia su propio contexto.
 - Instrucción para Claude: antes de planificar o de revisar la semana, mira
   el contexto y haz una pregunta si algo no calza con las prioridades.
 
@@ -52,6 +54,17 @@ cada tarea con hora sonara, Jesús dejaría de poner horas.
 - Si la tarea cambia de día o de hora, la alarma se mueve con ella. Si
   vuelve al Inbox, va a Para después, se completa o se elimina, la alarma
   se quita.
+- **Una alarma nunca se apaga sin que Jesús lo elija.** Si al mover de
+  día la tarea su hora está ocupada allá, la app pregunta "Cambiar hora",
+  "Mover sin hora" o "Cancelar" (spec 03). Solo "Mover sin hora" quita la
+  alarma, y lo dice. Si se quita la hora, el interruptor se apaga con
+  ella.
+- **Si la hora la cambia Claude,** el teléfono no se entera hasta abrir
+  la app. Claude lo dice: "Abre Isiteki para actualizar la alarma del
+  teléfono." Además, antes de sonar y si hay conexión, la alarma
+  comprueba que la tarea siga pendiente y a esa hora; si no, no suena.
+  Eso evita que suene una alarma vieja. No resuelve una tarea que Claude
+  adelantó: esa puede no sonar. Se acepta en la primera versión.
 - Una tarea con alarma se reconoce por un despertador junto a su hora.
 - Se construye solo si la alarma de planificar ya funciona bien en su
   teléfono. Si no, este día se usa para arreglar esa.
@@ -66,6 +79,7 @@ que la app edite el contexto, historial del contexto, metas por horas.
 - Pruebas SQL: `guardar_contexto` respeta el máximo; `rings` sin hora se
   rechaza; sacar la tarea del día apaga `rings`.
 - Prueba automática en la app: qué alarmas quedan programadas después de
-  mover, completar y eliminar una tarea.
+  mover, completar y eliminar una tarea. Una alarma de una tarea que ya
+  no está a esa hora no suena.
 - Prueba final: en un chat nuevo, Claude conoce las prioridades de Jesús.
   Una tarea con alarma suena a su hora con el teléfono bloqueado.

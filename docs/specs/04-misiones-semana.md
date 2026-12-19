@@ -13,7 +13,8 @@ comprometerse de más y saber a qué le está dando su tiempo.
 1. Le dice a Claude "el sábado es el cumpleaños de Juan". Claude pregunta
    qué hay que hacer antes y crea la misión con "Comprar regalo" el jueves.
 2. Le dice "el viernes entrego el bot, falta el flujo de pagos, probarlo y
-   la demo". Claude reparte los tres pasos de martes a jueves.
+   la demo". Claude propone repartir los tres pasos de martes a jueves, le
+   muestra el reparto y, cuando Jesús dice que sí, lo guarda.
 3. Abre **Semana** en la app y ve los siete días con sus misiones y tareas
    en colores, con su hora si la tienen, y arriba a qué áreas les dedicó
    la semana.
@@ -32,7 +33,9 @@ cumplida.
 - Sus pasos son tareas normales con `mission_id`, anotadas cada una en su
   día. Se eligen, completan y mueven como cualquier tarea, y pueden tener
   hora.
-- Puede no tener pasos.
+- Puede no tener pasos. Entonces queda a la vista en Hoy y en Semana,
+  pero **no suena por sí sola**: R7 queda cubierto en parte. Si hace
+  falta una alarma, se pone un paso con hora y alarma (spec 05).
 - No ocupa uno de los 3 lugares del plan del día.
 - Se marca cumplida a mano. Completar todos los pasos no la cierra.
 - Si pasa su fecha sin marcarla, sigue arriba en Hoy preguntando
@@ -48,7 +51,7 @@ cumplida.
 | Hoy, el día de la misión | Arriba de todo, con estrella y botón "Cumplida" |
 | Hoy, los días antes | Una línea propia: "☆ Entregar el bot · viernes · en 2 días". Abre la misión |
 | Semana | En su día, con estrella y su color de área |
-| Una tarea que es paso | Lleva debajo, en pequeño, el nombre de su misión |
+| Una tarea que es paso | El nombre de su misión sale al abrir sus acciones (tocar el título) y en la tarjeta de lo primero. En las filas chicas no, para no cargarlas |
 
 En Hoy solo se muestra la misión más cercana dentro de los próximos siete
 días. Las demás se ven en Semana.
@@ -87,16 +90,22 @@ Se abre tocando una misión en cualquier lugar.
   resto de la app.
 - Tocar la fecha de un paso abre la hoja ¿Cuándo? de la spec 03.
 - Un paso nuevo escrito aquí se anota en el día anterior a la misión; se
-  cambia con un toque.
+  cambia con un toque. Si la misión es hoy o ya pasó, se anota hoy: nunca
+  en una fecha que ya pasó.
 
 ### Crear una misión
 
 - **Desde Claude (lo recomendado):** herramienta `guardar_mision`. Claude
-  pregunta los pasos, los reparte sin amontonar el último día y no inventa
-  pasos que Jesús no dijo.
+  pregunta los pasos y no inventa pasos que Jesús no dijo. **Propone** en
+  qué día va cada uno, sin amontonar el último día, **muestra el reparto
+  y espera el sí** antes de guardar. Es la única vez que Claude propone
+  fechas; la regla de "no inventar fechas" de la spec 01 sigue valiendo
+  para todo lo demás. Si un paso lleva hora, vale la regla de una cosa a
+  la vez.
 - **Desde la app:** en la pantalla de un día, el botón "Misión", al lado
   del campo para anotar. Pide solo el título; el área se toca después. Los
-  pasos se agregan en la pantalla de la misión.
+  pasos se agregan en la pantalla de la misión. Esto no se recorta: una
+  misión sencilla se tiene que poder crear sin Claude.
 
 ## Semana
 
@@ -136,11 +145,15 @@ Pestaña entre Inbox y Racha. Su aspecto está en
   2 más anotadas".
 - **Los días que vienen** muestran sus misiones y hasta tres tareas con su
   hora; si hay más, "+2". Mañana dice "Sin confirmar" o "Confirmado".
-- Un día vacío dice "Libre": ahí todavía cabe algo.
+- Un día vacío dice "Libre": ahí todavía cabe algo. **Si no tiene tareas
+  pero sí hábitos con hora, dice "3 hábitos con hora"** (el número real),
+  no "Libre": ese día ya tiene ratos ocupados y aceptar una reunión a
+  esa hora chocaría.
 - **La barra de arriba** cuenta las tareas hechas esa semana por área, con
   los mismos colores. Sin área cuentan como "Sin área", en gris.
 - Las flechas cambian de semana. La semana va de lunes a domingo.
-- Los hábitos no aparecen en Semana ni cuentan en la barra.
+- Los hábitos no se listan en Semana ni cuentan en la barra. Solo se
+  avisa cuántos tienen hora en un día sin tareas, como dice arriba.
 - **Tocar un día** abre la pantalla "Un día" de la spec 03. Ahí se anota,
   se mueve y, si es hoy o mañana, se confirma.
 - No hay vista de mes ni vista por horas de la semana. La hora se lee al
@@ -155,7 +168,7 @@ Pestaña entre Inbox y Racha. Su aspecto está en
 | Herramienta | Qué hace |
 |---|---|
 | `guardar_mision` | Crea o cambia una misión con su fecha, área y pasos (cada paso con su día). Sirve también para marcarla cumplida o eliminarla |
-| `listar_tareas` vista `semana` | Los siete días con sus tareas y misiones, y las hechas por área. Acepta la fecha de inicio |
+| `listar_tareas` vista `semana` | Los siete días con sus tareas, misiones y los ratos que ocupan los hábitos con hora, y las hechas por área. Acepta la fecha de inicio |
 | `listar_tareas` vista `misiones` | Misiones pendientes, días que faltan y pasos por hacer |
 
 La vista `resumen` pasa a incluir la próxima misión.
@@ -166,10 +179,13 @@ Instrucciones nuevas para Claude:
   qué hay que hacer antes. Si es una tarea suelta con día, solo anotarla.
 - En "revisemos mi semana": mostrar las misiones que vienen, señalar los
   días con más de tres cosas y preguntar qué se suelta o se mueve.
+- Antes de proponer una hora para cualquier día, mirar qué ratos están
+  ocupados ese día, contando los hábitos con hora.
 
 Esta vista `semana` es también lo que leerá el asistente que Jesús use para
 pasar su día a Google Calendar. Como las tareas ya traen hora y duración,
-puede poner cada una en su bloque. No se construye nada más para eso.
+y la vista trae también los ratos de los hábitos (desde la spec 06),
+puede poner cada cosa en su bloque. No se construye nada más para eso.
 
 ## Fuera de esta spec
 
@@ -183,12 +199,15 @@ porcentaje de avance, mover todos los pasos al cambiar la fecha.
 - Pruebas SQL: los pasos aparecen como candidatas en su día; una misión no
   cuenta en el límite de 3; completar los pasos no la cierra; eliminarla no
   borra pasos; la semana va de lunes a domingo en hora de Lima; el conteo
-  por área incluye "Sin área".
+  por área incluye "Sin área"; un paso con hora sobre un rato ocupado se
+  rechaza; un paso nuevo nunca cae en una fecha pasada.
 - Privacidad: Julio no ve misiones de Jesús.
 - Prueba final en el teléfono: los siete puntos de arriba, con una misión
   real de esta semana.
 
-## Preguntas abiertas
+## Si el día se queda corto
 
-1. Si este día se queda corto, ¿qué va primero? Propuesta: misiones desde
-   Claude y la pestaña Semana. Crear misiones desde la app puede esperar.
+Primero van las misiones desde Claude y la pestaña Semana. Después, crear
+una misión sencilla desde la app (solo título, en un día). Las tres cosas
+se entregan: lo que se corre al día siguiente es el resto de la pantalla
+de una misión, no la posibilidad de crearla.

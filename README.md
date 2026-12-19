@@ -24,7 +24,7 @@ cuál empezar. Se hace de cero: la versión anterior
 Solo hay documentos. No hay código de la app todavía: se empieza cuando
 Jesús apruebe las specs.
 
-El diseño está en [`diseno/`](diseno/README.md): 29 pantallas en el estilo
+El diseño está en [`diseno/`](diseno/README.md): 31 pantallas en el estilo
 que eligió Jesús, "Tarjetas suaves", dibujadas en un lienzo de Claude
 Design. Eligió el estilo; las pantallas todavía se están afinando.
 

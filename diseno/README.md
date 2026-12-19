@@ -6,17 +6,21 @@ https://claude.ai/artifact/JkugCCsFjWuDvyPNtwy9u8
 Esta carpeta guarda una copia de cómo quedó el 19 de diciembre de 2026.
 La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 
-- `capturas/`: una imagen por pantalla (29) y cinco hojas `fila1` a
+- `capturas/`: una imagen por pantalla (31) y cinco hojas `fila1` a
   `fila5` con varias juntas. Son de la **última versión**, ya corregida
   con la auditoría pantalla por pantalla.
-- `auditorias/`: cuatro informes, en orden.
+- `auditorias/`: cinco informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
   - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
     simplificarlas.
   - `auditoria-codex-3.md`: auditoría completa, pantalla por pantalla, de
     las 23 simplificadas. Trae una nota del 1 al 10 para cada una. De ahí
-    salió la versión actual, de 29.
+    salió la versión de 29.
+  - `auditoria-codex-4.md`: auditoría de todo (29 pantallas y todos los
+    documentos) tras las reglas nuevas: una cosa a la vez y el hábito como
+    tarea que se repite. No aprobó construir todavía. De sus correcciones
+    salió la versión actual, de 31.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son tres capas:

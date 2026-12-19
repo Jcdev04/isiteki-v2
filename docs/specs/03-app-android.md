@@ -21,8 +21,9 @@ contiene cada pantalla, no su aspecto final.
 
 Barra de abajo con tres pestañas al terminar esta spec: **Hoy · Inbox ·
 Racha**. **Semana** entra en la spec 04 y **Hábitos** en la 06; el orden
-final es Hoy · Inbox · Semana · Hábitos · Racha. Encima de la barra,
-siempre visible, el campo **"¿Qué tienes en la cabeza?"**.
+final es Hoy · Inbox · Semana · Hábitos · Racha. Encima de la barra va
+el campo **"¿Qué tienes en la cabeza?"**, siempre visible salvo en Racha
+y en las pantallas interiores (Para después, Perfil, una misión).
 
 ### Hoy (la que abre)
 
@@ -61,8 +62,16 @@ siempre visible, el campo **"¿Qué tienes en la cabeza?"**.
 - Tocar la casilla o "Hecha" completa la tarea (animación corta y
   vibración). Aparece "Deshacer" unos segundos. La siguiente pendiente pasa
   a ser lo primero.
-- Mantener presionada una tarea: **Al Inbox**, **Otro día** o **Poner
-  hora**.
+- **Deshacer con el plan lleno:** si mientras tanto entró otra y ya hay 3
+  pendientes, la tarea vuelve como anotada de hoy: "Tarea recuperada. Tu
+  plan sigue completo." Si su hora ya la ocupó otra, vuelve sin hora y el
+  aviso lo dice: "Tarea recuperada, sin hora: las 11:00 am ya están
+  ocupadas."
+- **Tocar el título de una tarea abre sus acciones,** en una hoja con su
+  nombre: **Cambiar hora** (o **Poner hora**), **Quitar hora**, **Otro
+  día**, **Al Inbox**, **Cambiar texto** y **Eliminar** (en rojo). Vale
+  en Hoy y dentro de un día. Mantener presionada hace lo mismo: queda
+  como atajo, pero nada depende de conocerlo.
 - "2 más anotadas para hoy" las despliega ahí mismo.
 - **Planificar mañana** abre el día de mañana. De día es una línea
   discreta. Desde la hora de la alarma de planificar, o cuando Julio ya
@@ -72,16 +81,19 @@ siempre visible, el campo **"¿Qué tienes en la cabeza?"**.
   reemplaza por "Listo por hoy · Terminaste lo que elegiste. Lo demás
   puede esperar." Una sola línea plegada guarda lo demás: "Ver 5 hechas y
   2 anotadas". El número de hechas es el real del día, no solo las
-  elegidas. Las anotadas siguen ahí, sin parecer obligación.
+  elegidas. Las anotadas siguen ahí, sin parecer obligación. **Solo
+  aparece si hay al menos una elegida hecha y ninguna pendiente.** Si el
+  plan quedó vacío porque las tareas se eliminaron o se movieron, se ve
+  "Hoy sin plan".
 - **Hoy sin plan:** si hoy no está confirmado, una tarjeta que dice "Elige
   por dónde empezar · Tienes 2 tareas anotadas para hoy. Confirma con cuál
   empiezas." con un solo botón, "Planificar hoy". Debajo, lo anotado para
   hoy **sin casillas** (para que no parezca que ahí se elige), los
   hábitos, la próxima misión y "Planificar mañana".
 - **Planificar hoy** abre Un día con "Miércoles 23 · Hoy": lo anotado ya
-  viene elegido, una sola línea recuerda "La racha se gana planificando
-  mañana." y el botón dice "Confirmar hoy". Al confirmar vuelve a Hoy, con
-  lo primero a la vista.
+  viene elegido, una sola línea dice "Confirmar hoy no cambia la racha." y
+  el botón dice "Confirmar hoy". **Basta una tarea:** el mínimo de dos es
+  solo para mañana. Al confirmar vuelve a Hoy, con lo primero a la vista.
 
 El botón "Por horas", la fila de hábitos y la línea de la próxima misión
 no existen todavía: llegan con las specs 07, 06 y 04.
@@ -94,7 +106,8 @@ no existen todavía: llegan con las specs 07, 06 y 04.
 - A la derecha del título, un menú de tres puntos. Abre una hoja con el
   nombre de la tarea y cuatro filas: **Cambiar texto**, **Cambiar área**,
   **Para después, sin fecha** y **Eliminar** (en rojo). Eliminar muestra
-  "Deshacer" unos segundos. Deslizar la tarjeta también elimina.
+  "Deshacer" unos segundos; el servicio no la borra de verdad hasta
+  después. **No se elimina deslizando:** hay una sola forma de borrar.
 - **Otro día** abre la hoja **¿Cuándo?** (abajo).
 - **Hoy con el plan lleno:** abre la hoja **"¿Qué tarea reemplazas?"**.
   Dice 'Entra "Responder a Víctor".' y muestra las tres elegidas, cada
@@ -132,18 +145,40 @@ día", desde "Poner hora" y desde la fecha de un paso de misión.
   ve nada más.
 - Hora, duración y alarma aparecen solo si se toca "Poner hora". "1 hora"
   viene marcada. La duración va de media hora en media hora.
-- **Hora ocupada:** dos tareas no pueden ir a la vez. Las dos horas
-  sugeridas siempre están libres. Si con "Otra hora" o al alargar la
-  duración se pisa otra tarea o un hábito con hora (spec 06), bajo las
-  horas sale un aviso rojo suave: 'A
-  las 11:00 am ya tienes "Avanzar login de Tindivo", hasta las 12:00 pm.'
-  Al lado de la hora elegida aparece la siguiente libre, para arreglarlo
-  con un toque. El botón de guardar se apaga y dice "Elige otra hora".
+- **Horas sugeridas:** hasta dos, y solo ratos libres donde cabe la
+  duración completa. Se buscan desde ahora si el día es hoy, o desde las
+  9:00 am si es otro día, y se vuelven a calcular al cambiar la duración.
+  Si no hay ninguna, no se muestra ninguna: queda solo "Otra hora".
+- **Hora ocupada:** dos tareas no pueden ir a la vez. Si con "Otra hora" o
+  al alargar la duración se pisa otra tarea o un hábito con hora (spec
+  06), bajo las horas sale un aviso rojo suave que dice qué hay ahí:
+  '"Avanzar login de Tindivo" ocupa de 11:00 am a 12:00 pm.' Sirve igual
+  si el cruce empieza antes o después. Al lado de la hora elegida aparece
+  la siguiente libre, para arreglarlo con un toque. El botón de guardar se
+  apaga y dice "Elige otra hora".
+- **El aviso trae una salida,** en una línea debajo:
+  - Si estorba una tarea: **Ver esa tarea.** Abre su hoja de acciones,
+    donde se le puede quitar la hora o cambiársela. Es lo que sirve
+    cuando una reunión se alarga: se le quita la hora a lo que venía
+    después, sin reordenar el día entero.
+  - Si estorba un hábito: **Dejar el hábito sin hora ese día.** El hábito
+    sigue apareciendo ese día, sin ocupar rato. Vale para cualquier
+    fecha.
+- **Si no queda sitio:** "Hoy ya no quedan 2 horas seguidas." con dos
+  botones: **Guardar sin hora** y **Cambiar de día**.
+- **Un rato no pasa de medianoche.** Si la duración se pasa del día:
+  "Elige una duración que termine hoy."
+- **Si justo otro guardó esa hora** (Claude, por ejemplo), el servicio
+  rechaza y sale el mismo aviso. Nunca quedan dos cosas a la vez.
 - Si se llega desde "Poner hora" de una tarea que ya tiene día, la hoja
   abre directo en la segunda parte.
-- Las dos horas sugeridas son las 9:00 am y la siguiente hora en punto
-  que todavía no pasó. "Otra hora" abre el reloj del sistema. "Otra fecha"
-  abre el calendario del sistema.
+- "Otra hora" abre el reloj del sistema. "Otra fecha" abre el calendario
+  del sistema.
+- **Mover de día una tarea que ya tiene hora:** conserva su hora. Si allá
+  ese rato está ocupado, la app pregunta antes de mover: 'El jueves a las
+  3:00 pm ya tienes "Reunión".' con tres botones: **Cambiar hora**,
+  **Mover sin hora** y **Cancelar**. Nunca le quita la hora ni le apaga
+  la alarma sin que Jesús lo elija.
 - El botón dice lo que va a pasar: "Guardar para el sábado 26, 3:00 pm".
 - El interruptor de la alarma aparece recién con la spec 05.
 - "Para después, sin fecha" manda la tarea a Para después.
@@ -196,20 +231,36 @@ la alarma y, en la spec 04, tocando un día en Semana.
   tres. Si no hay nada que cambiar, confirmar es un toque.
 - **Las candidatas** van bajo "Otras tareas" y dicen de dónde vienen:
   "Inbox", "Pendiente del martes", "Pendiente de hoy". Se muestran tres y
-  "Ver 7 más", con el número real. En día laboral salen
-  primero las de Trabajo: es el caso real de Jesús, que tenía trabajo
-  pendiente y eligió otra cosa. Con tres elegidas, el título dice "Tu plan
-  está completo" y no se ofrecen más.
+  "Ver 7 más", con el número real. **El orden es el del servicio,** el
+  mismo que usa Claude: primero lo anotado para ese día; después, en día
+  laboral, lo pendiente del área de trabajo (el caso real de Jesús, que
+  tenía trabajo pendiente y eligió otra cosa); después lo demás pendiente
+  de días anteriores; y al final el resto del Inbox.
+- **Con tres elegidas,** el título dice "Tu plan está completo" y las
+  candidatas se pliegan en una línea, "Ver otras tareas". Siguen a un
+  toque: para cambiar una hay que poder ver qué más hay.
 - El botón dice qué día confirma: **Confirmar mañana** o **Confirmar
-  hoy**. Aparece solo para esos dos días, activo con 2 o 3 elegidas. Con
-  menos dice "Elige 2 para confirmar". **Confirmar mañana** lleva a Racha,
-  que ya muestra el resultado. **Confirmar hoy** vuelve a Hoy.
+  hoy**. Aparece solo para esos dos días.
+  - **Mañana:** activo con 2 o 3 elegidas. Con menos dice "Elige 2 para
+    confirmar".
+  - **Hoy:** activo con 1 a 3. Sin ninguna dice "Elige una para
+    confirmar".
+- **Confirmar mañana** lleva a Racha, que ya muestra el resultado. Solo
+  la primera vez: si después Jesús ajusta el plan, se queda donde estaba.
+  **Confirmar hoy** vuelve a Hoy.
+- **Mañana descanso.** En Planificar mañana, debajo de las candidatas,
+  hay una acción discreta de solo texto: "Mañana descanso". Al tocarla
+  pregunta: "¿Mañana descansas? Cuenta para la racha. Tus tareas anotadas
+  se quedan donde están." con dos botones, **Volver** y **Confirmar
+  descanso**. Hay que declararlo hasta las 11:59 pm. Un día vacío nunca
+  se toma como descanso. No aparece en Planificar hoy.
 - "Poner hora", "Poner primera" y "Elegir" miden 44 de alto.
 - Los hábitos no aparecen aquí: no se eligen.
 - En cualquier otra fecha no hay plan ni confirmar: es solo la lista de lo
   anotado, para ver y ajustar.
 - El campo de abajo aquí anota directo en ese día, no en el Inbox.
-- Cada tarea tiene **Otro día** al mantenerla presionada.
+- Tocar el título de una tarea abre sus acciones, igual que en Hoy. Ahí
+  está **Otro día**.
 
 ### Racha
 
@@ -220,12 +271,18 @@ la alarma y, en la spec 04, tocando un día en Semana.
 - Para mañana, una fila por persona: "Tú · Pendiente · tienes hasta las
   11:59 pm", "Julio · Confirmó a las 8:55 pm".
 - Si a Jesús le falta: el botón "Planificar mañana".
+- Si Jesús ya confirmó y Julio no: "Tu plan está listo. Falta Julio." Sin
+  botón: ya no hay nada que hacer. Es a donde se llega al confirmar
+  primero.
+- Si Jesús declaró descanso, su fila dice "Mañana descanso". Julio solo
+  ve que confirmó.
 - Cuando los dos cumplieron: el número sube y la tarjeta amarilla dice
   "7 días juntos · Mañana listo · jueves 24". Ya no explica la regla ni
   repite la hora límite: tiene que sentirse "ya está".
 - **Días planificados:** siete fechas con la hora de cada uno, o "Se
   reinició: faltó un plan".
-- Se actualiza al abrir la app y al entrar a la pestaña.
+- Se actualiza al abrir la app y al entrar a la pestaña. Sin conexión
+  dice de cuándo es lo que muestra: "Última actualización, 9:42 pm".
 - No tiene campo de captura. No muestra tareas.
 
 ## Capturar
@@ -246,16 +303,43 @@ funcionó.
 - **Lo que necesita conexión se ve apagado:** el botón "Hecha" en gris,
   las casillas y los círculos de hábitos atenuados. Al tocarlos sale una
   línea: "Necesitas conexión para marcarla como hecha."
+- **Lo ya hecho se sigue distinguiendo.** Un hábito marcado conserva su
+  check a la vista; lo que se apaga es el aspecto de botón, no la marca.
+- **La copia lleva su fecha.** Si la última copia no es de hoy, la app no
+  la presenta como hoy. El aviso dice "Sin conexión. Última copia del
+  miércoles 23." y el encabezado muestra esa fecha.
+- La racha que se ve arriba puede estar vieja. En la pestaña Racha dice
+  "Última actualización, 9:42 pm".
 - Al anotar sin conexión: "Guardada en este teléfono. Se enviará al volver
   la conexión." Con varias: "3 anotaciones pendientes de enviar".
 - Al volver la conexión, el aviso se va y todo se actualiza.
 
-**Confirmar sin conexión no cuenta para la racha.** Si Jesús confirma a las
-11:55 pm sin internet, sobre el botón aparece un aviso rojo suave: "No se
-confirmó. Para la racha, conéctate antes de las 11:59 pm." y el botón pasa
-a decir "Reintentar". Nunca muestra "Mañana listo" si el servicio no
-respondió. Tampoco dice que el plan quedó guardado en el teléfono: solo
-las anotaciones se guardan ahí.
+### Confirmar sin conexión
+
+**Confirmar sin conexión no cuenta para la racha.** Nunca se muestra
+"Mañana listo" si el servicio no respondió. Tampoco se dice que el plan
+quedó guardado en el teléfono: solo las anotaciones se guardan ahí.
+
+Hay dos casos y no son lo mismo:
+
+| Qué pasó | Aviso rojo suave, sobre el botón | Botón |
+|---|---|---|
+| No había conexión: no se llegó a enviar | "Sin conexión. Tu plan todavía no se confirmó." | Apagado: "Esperando conexión" |
+| Se envió y se perdió la respuesta | "No pudimos comprobar la confirmación." | "Comprobar" |
+
+- **Al volver la conexión, la app primero pregunta al servicio** si ese
+  día ya quedó confirmado. Si sí, va a Racha como siempre. Solo si no,
+  ofrece "Reintentar". Así no dice "no se confirmó" de algo que sí se
+  confirmó a las 11:59:52 pm.
+- **Se conserva la fecha que se estaba planificando.** Si la conexión
+  vuelve después de la medianoche, no se confirma el día siguiente por
+  error. La app dice: "Ya pasó el plazo de la racha. Puedes organizar
+  hoy." y el botón pasa a "Confirmar hoy".
+- **En esa pantalla, lo que guarda cambios se ve apagado:** "Poner hora",
+  "Sacar", "Elegir" y "Misión". Lo elegido se queda como está mientras la
+  pantalla siga abierta.
+- **Un solo aviso:** el de abajo, junto al botón. El aviso oscuro de
+  arriba no se repite en esta pantalla.
 
 ## Alarma de planificar
 
@@ -274,6 +358,8 @@ las anotaciones se guardan ahí.
 - Sobrevive a reiniciar el teléfono.
 - Al instalar, la app pide los permisos de alarma exacta y de pantalla
   completa y explica para qué.
+- **Se prueba en el teléfono real antes del día 3,** no al final: es lo
+  más incierto de toda la app (ver "Antes de empezar").
 
 Que una tarea suene a su hora llega en la spec 05.
 
@@ -312,7 +398,24 @@ sonidos propios, tablets.
 | Día | Se puede probar en el teléfono |
 |---|---|
 | 3 (parte A) | Entrar con código, capturar con y sin internet, ver Hoy, completar y deshacer, Inbox con Hoy, Mañana y Otro día, la hoja ¿Cuándo? con día y hora, Para después, meter un imprevisto con el plan lleno |
-| 4 (parte B) | Abrir un día, elegir, quitar y confirmar hoy o mañana, anotar algo en una fecha, pestaña Racha, alarma de planificar, "Listo por hoy", "Hoy no tiene plan", Perfil |
+| 4 (parte B) | Abrir un día, elegir, quitar y confirmar hoy o mañana, declarar descanso, anotar algo en una fecha, pestaña Racha, alarma de planificar, "Listo por hoy", "Hoy no tiene plan", confirmar con mala conexión, Perfil |
+
+## Antes de empezar (antes del día 3)
+
+Tres pruebas que pidió Codex. Lo que dice de Supabase y de Android sale de
+la documentación que revisó Codex; Claude no lo comprobó.
+
+1. **Entrar con código, con los dos correos reales** (Jesús y Julio).
+   Según Codex, el correo que trae Supabase por defecto solo envía a
+   miembros del proyecto, tiene un límite bajo de envíos por hora y manda
+   un enlace en vez de un código. Hay que configurar un servicio de
+   correo y el formato de código de seis números. Probar también pedir
+   otro código.
+2. **La clave del conector:** que se valide antes de tocar datos.
+3. **La alarma de planificar en el teléfono real:** bloqueado,
+   desbloqueado, con el permiso rechazado, después de reiniciar, sin
+   internet, habiendo confirmado antes desde Claude y cerca de
+   medianoche.
 
 ## Cómo se prueba
 
@@ -321,6 +424,13 @@ sonidos propios, tablets.
   Inbox, dejar listo mañana en menos de un minuto.
 - **La segunda:** mandar una tarea del Inbox al sábado, sin hora, en dos
   toques después de "Otro día".
+- **La tercera:** Víctor pide algo urgente con el plan lleno. Reemplazar
+  una elegida en dos toques desde el Inbox, y poder resolver su hora.
+- **La cuarta:** una reunión se alarga media hora. Quitarle la hora a lo
+  que venía después desde el aviso, sin rearmar el día.
+- Deshacer una tarea con el plan lleno: vuelve como anotada.
+- Confirmar con mala conexión: los dos avisos, comprobar al volver, y el
+  caso de volver pasada la medianoche.
 - En un teléfono angosto (360 de ancho) y con títulos largos: nada se
   corta ni se monta. Las pantallas largas se desplazan; la barra de abajo
   y el campo de captura quedan fijos.
