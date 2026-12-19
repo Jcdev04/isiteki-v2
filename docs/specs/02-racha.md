@@ -49,6 +49,7 @@ no planifica, Julio pierde su racha, y al revés.
 | Borra todas sus tareas después de confirmar | Conserva la racha; no aparece "Listo por hoy" |
 | La pareja se crea hoy | Los días anteriores no cuentan |
 | Confirma pasada la medianoche o en la mañana | El día se organiza igual, pero ya no cuenta |
+
 Se acepta que alguien repita las mismas dos tareas varios días: la racha
 mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 
