@@ -145,12 +145,10 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 
 ## Riesgos y cosas por resolver
 
-1. **Dónde vive el servicio.** Jesús ya tiene dos proyectos en Supabase y
-   el plan gratis permite dos activos, contando todas sus organizaciones.
-   Crear otra organización gratis no lo resuelve. Opciones reales: pagar, o
-   pausar `tindivo-dev`. No se mezclan los datos de Isiteki con Tindivo.
-   **Bloquea el día 1.** Claude no pudo comprobar el plan actual: la
-   consulta a Supabase no respondió.
+1. **Dónde vive el servicio.** Decidido por Jesús (2026-12-19): Supabase,
+   en una cuenta que le dará Julio. No se usa la organización donde están
+   `tindivo-dev` y `tindivo-prod`. **El día 1 espera a esa cuenta.** El
+   conector MCP se conecta después, sobre ella.
 2. **Esta Mac no tiene Java ni el SDK de Android.** Hay que instalarlos
    antes del día 3.
 3. **Pantalla completa de la alarma.** Android puede pedir permisos para

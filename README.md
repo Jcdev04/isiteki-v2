@@ -14,8 +14,9 @@ cuál empezar. Se hace de cero: la versión anterior
 | 1 | [docs/01-requisitos.md](docs/01-requisitos.md) | Qué necesita, sin soluciones |
 | 2 | [docs/02-producto.md](docs/02-producto.md) | Qué es el producto y qué queda fuera |
 | 3 | [docs/03-arquitectura.md](docs/03-arquitectura.md) | Piezas técnicas y datos |
-| 4 | [docs/specs/](docs/specs/) | Cinco specs, una por etapa, en orden de construcción |
-| 5 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisión de Codex y qué se cambió |
+| 4 | [docs/04-diseno.md](docs/04-diseno.md) | Cómo se ve: colores, letra, íconos y el apartado Racha |
+| 5 | [docs/specs/](docs/specs/) | Cinco specs, una por etapa, en orden de construcción |
+| 6 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisiones de Codex y qué se cambió |
 
 ## Estado
 

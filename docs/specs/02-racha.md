@@ -55,8 +55,9 @@ mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 ## Alcance
 
 - Tabla `duos`: une a dos personas y guarda desde qué día. Una sola pareja.
-- Función `streak()`: días de racha, si cada uno cumplió hoy y si cada uno
-  cumplió mañana. Nunca devuelve tareas.
+- Función `streak()`: días de racha, si cada uno cumplió hoy y mañana con
+  su hora de confirmación, y las últimas siete fechas con la hora de cada
+  uno o "reiniciada". Nunca devuelve tareas ni dice quién falló.
 - La racha se **calcula** leyendo `day_plans`. No hay contador guardado ni
   proceso nocturno.
 - Herramienta `ver_racha`. La vista `resumen` también la incluye.
@@ -66,8 +67,9 @@ mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 
 ## Fuera de esta spec
 
-Ver la racha en la app (spec 03), avisar al otro cuando uno cumple,
-historial, más de una pareja, que Julio cambie sus áreas.
+Ver la racha en la app (spec 03), aviso push cuando el otro cumple,
+historial de más de siete días, mejor racha, más de una pareja, que Julio
+cambie sus áreas.
 
 ## Cómo se prueba
 

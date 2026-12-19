@@ -76,7 +76,7 @@ Una misión es **una fecha que no se mueve** y lo que hay que hacer antes.
 5. **Limpiar el Inbox nunca es condición para confirmar.** (R1, R4)
 6. **Las candidatas para un día son:** lo anotado en ese día, lo que quedó
    pendiente de días anteriores, y el Inbox. Nada se arrastra solo. (R4)
-7. **Reacomodar es uno o dos toques.** "Hoy no" devuelve una tarea al Inbox.
+7. **Reacomodar es uno o dos toques.** "Al Inbox" saca una tarea de hoy.
    "Otro día" la manda a la fecha que toque. Si meto algo en hoy y ya hay 3,
    la app pregunta cuál sale. Como no hay horas, nada más se mueve. (R5)
 8. **La racha se cumple si Jesús y Julio confirmaron su día de mañana antes
@@ -88,7 +88,7 @@ Una misión es **una fecha que no se mueve** y lo que hay que hacer antes.
 10. **Cuando termino todo lo que elegí, la app lo dice:** "Listo por hoy".
     (R9)
 
-## Las tres pestañas
+## Las cuatro pestañas
 
 ### Hoy
 
@@ -117,6 +117,17 @@ Para revisar y para planificar más lejos. (R10, R11, R12)
   el plan.
 
 No hay vista de mes: para ver más lejos se pasa de semana.
+
+### Racha
+
+Donde la racha tiene importancia. El número grande, quién ya confirmó su
+plan de mañana y a qué hora, quién falta, y los últimos siete días. Nunca
+muestra tareas. En un día perdido dice solo "Racha reiniciada", sin señalar
+a nadie.
+
+No hay aviso push cuando el otro cumple: necesita Firebase y queda para
+después. Por ahora queda registrado aquí, y la alarma de planificar dice
+"Julio ya confirmó" cuando es así.
 
 ## Por qué tareas hechas y no horas
 
@@ -156,10 +167,12 @@ porque ahí se miden solas. Hasta entonces, fuera.
 
 ## Cómo se ve
 
-Limpio y claro: fondo simple, mucho aire, texto grande, componentes
-estándar de Android. **El color es de las áreas y de nada más**, así una
-mirada basta para saber de qué parte de la vida es cada cosa. Tema claro y
-oscuro del sistema. Todo pensado para una mano y pantalla de teléfono.
+Blanco y negro, en modo claro y en modo oscuro. **El color es de las áreas
+y de nada más.** Letra grande, íconos con su palabra, una cosa que manda en
+cada pantalla. Todo pensado para una mano y pantalla de teléfono.
+
+El detalle completo (colores, letra, íconos y cómo se arma cada pantalla)
+está en [`04-diseno.md`](04-diseno.md).
 
 ## Fuera por ahora
 
@@ -187,7 +200,7 @@ Cada una vuelve a discutirse solo después de una semana de uso diario.
 | 1 | [01](specs/01-servicio-mcp.md) | Jesús suelta, anota en cualquier fecha y confirma mañana desde Claude |
 | 2 | [02](specs/02-racha.md) | Julio conecta su cuenta. Los dos confirman y ven la racha |
 | 3 | [03](specs/03-app-android.md) parte A | App: entrar, capturar, Hoy, completar, Inbox con "Otro día" |
-| 4 | [03](specs/03-app-android.md) parte B | App: abrir un día y confirmar, alarma de planificar, racha visible |
+| 4 | [03](specs/03-app-android.md) parte B | App: abrir un día y confirmar, alarma de planificar, pestaña Racha |
 | 5 | [04](specs/04-misiones-semana.md) | Misiones desde Claude y en la app. Pestaña Semana |
 | 6 | [05](specs/05-contexto-alarmas.md) | Contexto para Claude y alarma de tarea |
 | 7 | — | Uso real y arreglos. Ninguna función nueva |
@@ -196,8 +209,12 @@ Cada una vuelve a discutirse solo después de una semana de uso diario.
 dos. Misiones y Semana costaron el día que se había ahorrado. Si algo se
 atrasa, lo que se corre es la spec 05, no la 04.
 
-Antes del día 1 hay que resolver dónde vive el servicio (decisión 5). Antes
-del día 3, tener listo el entorno de Android en la Mac.
+**Antes de todo esto va el prototipo de diseño** (`04-diseno.md`): Jesús
+aprueba cómo se ve antes de programar la app.
+
+El día 1 no puede empezar hasta que Julio entregue la cuenta de Supabase
+(decisión 5). Mientras tanto se avanza el diseño (`04-diseno.md`). Antes de
+programar la app hay que tener listo el entorno de Android en la Mac.
 
 ## Decisiones que necesita Jesús
 
@@ -207,7 +224,7 @@ del día 3, tener listo el entorno de Android en la Mac.
 | 2 | ¿Hora límite de la racha? | **Decidido (2026-12-19): 11:59 pm de la noche anterior** |
 | 3 | ¿Hay días de descanso? | Sí: "mañana descanso" cuenta como cumplido |
 | 4 | ¿Julio usa su propia cuenta de Claude? | Sí, una gratis y separada |
-| 5 | ¿Dónde vive el servicio? | Supabase, pero el plan gratis permite 2 proyectos y ya hay 2. Pagar o pausar `tindivo-dev`. Claude muestra el costo antes de crear nada |
+| 5 | ¿Dónde vive el servicio? | **Decidido (2026-12-19): Supabase, en una cuenta que dará Julio.** Hasta que llegue, el servicio y el conector quedan en espera |
 | 6 | ¿Cuánta recompensa en la primera versión? | Ver `AUDITORIA.md`, "Para que Jesús decida" |
 | 7 | ¿Nombre del objeto con fecha fija? | **Decidido (2026-12-19): Misión** |
 

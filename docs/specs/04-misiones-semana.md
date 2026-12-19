@@ -84,7 +84,8 @@ Se abre tocando una misión en cualquier lugar.
 
 ## Semana
 
-Tercera pestaña. Diseñada para el ancho de un teléfono.
+Pestaña entre Inbox y Racha. Su aspecto está en
+[`04-diseno.md`](../04-diseno.md).
 
 ```
  ‹  21 – 27 dic  ›

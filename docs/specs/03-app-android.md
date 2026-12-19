@@ -7,13 +7,15 @@
 Lo rápido en un toque: capturar, ver qué toca, anotar en una fecha,
 confirmar el día y que una alarma de verdad obligue a hacerlo.
 
-Todo se diseña para un teléfono y una mano: botones grandes, listas hacia
-abajo, nada que obligue a apuntar fino.
+Todo se diseña para un teléfono y una mano. **Cómo se ve cada pantalla está
+en [`04-diseno.md`](../04-diseno.md)** y en el prototipo aprobado por
+Jesús. Los dibujos de esta spec muestran qué contiene cada pantalla, no su
+aspecto final.
 
 ## Pantallas de esta spec
 
-Barra de abajo con dos pestañas: **Hoy · Inbox**. La tercera, **Semana**,
-llega en la spec 04. Debajo de todo, siempre visible, el campo
+Barra de abajo con tres pestañas: **Hoy · Inbox · Racha**. **Semana** entra
+entre Inbox y Racha en la spec 04. Debajo de todo, siempre visible, el campo
 **"¿Qué tienes en la cabeza?"**.
 
 ### Hoy (la que abre)
@@ -35,7 +37,7 @@ llega en la spec 04. Debajo de todo, siempre visible, el campo
 - La barra de color a la izquierda es el área.
 - Tocar el círculo completa la tarea (animación corta y vibración). Aparece
   "Deshacer" unos segundos. La siguiente pendiente pasa a ser lo primero.
-- Mantener presionada una tarea: **Hoy no** (vuelve al Inbox) u **Otro día**.
+- Mantener presionada una tarea: **Al Inbox** u **Otro día**.
 - "2 más anotadas para hoy" abre el día de hoy.
 - "Mañana sin planificar" abre el día de mañana. Cuando está confirmado
   dice "Mañana listo ✓".
@@ -91,6 +93,15 @@ la alarma y, en la spec 04, tocando un día en Semana.
 - El campo de abajo aquí anota directo en ese día, no en el Inbox.
 - Cada tarea tiene **Otro día** al mantenerla presionada.
 
+### Racha
+
+- El número grande y "días juntos".
+- Para mañana: una fila por persona. "Jesús confirmó su plan · 9:42 pm",
+  "Julio pendiente · hasta las 11:59 pm".
+- Últimos siete días, con la hora de cada uno o "Racha reiniciada".
+- Se actualiza al abrir la app y al entrar a la pestaña.
+- No tiene campo de captura. No muestra tareas.
+
 ## Capturar
 
 - Escribir y enviar. La tarea aparece al instante y el campo queda listo
@@ -109,6 +120,8 @@ necesitan conexión: si no hay, la app lo dice y no finge que funcionó.
 - Diaria, a la hora que elija Jesús (por defecto 9:30 pm). Antes de sonar
   pregunta al servicio si mañana ya está confirmado; si lo está, no suena.
 - Botones: **Planificar ahora** y **En 30 minutos**.
+- Si el otro ya confirmó, la pantalla lo dice: "Julio ya confirmó". Viene
+  en la misma consulta; sin conexión no se muestra.
 - La pantalla dice **"La racha vence a las 11:59 pm"**. Desde las 11:30 pm
   ya no ofrece posponer.
 - La alarma recuerda **qué fecha** tocaba planificar. Si se ignora y cruza
@@ -137,7 +150,7 @@ ordenar, acceso directo en el ícono, widget, sonidos propios, tablets.
 | Día | Se puede probar en el teléfono |
 |---|---|
 | 3 (parte A) | Entrar, capturar con y sin internet, ver Hoy, completar y deshacer, Inbox con Hoy, Mañana y Otro día, meter un imprevisto con el plan lleno |
-| 4 (parte B) | Abrir un día, elegir y confirmar hoy o mañana, anotar algo en una fecha, racha visible, alarma de planificar, "Listo por hoy" |
+| 4 (parte B) | Abrir un día, elegir y confirmar hoy o mañana, anotar algo en una fecha, pestaña Racha, alarma de planificar, "Listo por hoy" |
 
 ## Cómo se prueba
 

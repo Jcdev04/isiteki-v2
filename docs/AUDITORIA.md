@@ -84,7 +84,36 @@ Jesús pidió que fuera "dopamínico"; cuesta poco. Sin sonidos propios.
 - **Costo:** el plan pasa de 5 días de construcción y 2 de uso a 6 y 1.
 - **Estos tres cambios no han sido auditados por Codex.**
 
-## Respuesta completa de Codex
+## Segunda ronda: diseño
+
+- **Fecha:** 2026-12-19. Mismo revisor y modelo, solo lectura.
+- **Qué revisó:** el borrador de `04-diseno.md`, después de que Jesús dijo
+  que las pantallas del primer boceto no le gustaban.
+- **Veredicto de Codex:** aprueba la dirección, con correcciones. Su aviso:
+  "el mayor riesgo es que las pantallas sigan pareciendo listas de tareas
+  con mejores colores".
+
+| Tema | Decisión acordada |
+|---|---|
+| Referencia visual | Mezcla: grises de shadcn, tipografía Geist y organización de Tindivo, blanco y negro del Isiteki anterior |
+| Blanco y negro frente a color | Interfaz sin color; el color es solo de las áreas, como barra de 4 dp |
+| Legibilidad | Texto tenue claro pasa a `#6B6B6B`; contorno propio para controles; tramos de la barra semanal separados; mínimo 14 sp; todo control toca en 48 × 48 dp |
+| Íconos | Tabler como trazos, sin librería. Misión es estrella, no bandera. "Hoy no" pasa a llamarse "Al Inbox" |
+| Racha | Pestaña propia. Número grande, dos filas de confirmación y siete fechas. Sin mejor racha ni puntos. En un día perdido no se dice quién falló |
+| Pestañas | Cuatro. Sin campo de captura en Racha; la barra se oculta con el teclado |
+| Cómo evitar que no guste otra vez | Una sola tarjeta protagonista en Hoy; columna fija de fecha en Semana; número de 64 sp en Racha |
+| Entregable | Prototipo en HTML antes de Android |
+
+**Error de Claude que Codex corrigió:** el borrador decía que Tindivo usa
+íconos Tabler. Usa íconos de Material. Lo que sí se toma de Tindivo es su
+forma de incluir íconos como trazos sin librería. Se mantiene Tabler como
+familia.
+
+Todo lo de esta ronda quedó aceptado. Los cambios de Jesús sobre Misiones,
+Semana y fechas siguen sin una auditoría propia; Codex los leyó como
+contexto de esta ronda y no los objetó.
+
+## Respuesta completa de Codex · primera ronda
 
 
 ### 1. Veredicto
@@ -488,5 +517,135 @@ Sobre el descanso, aceptaría que ambos puedan marcarlo libremente. No construir
 **Mi conclusión:** Claude entendió bien el problema de fondo. La decisión de empezar de cero está justificada y las exclusiones son sensatas. Mi principal objeción es que todavía se le está pidiendo a Jesús demasiado trabajo al final del día.
 
 La primera versión habrá cumplido su propósito si, después de una semana, Jesús sigue capturando cosas, sabe por dónde empezar cada mañana y continúa planificando incluso las noches en que llega cansado.
+
+No edité ningún archivo.
+
+## Respuesta completa de Codex · diseño
+
+### 1. Veredicto
+
+**Apruebo la dirección visual del borrador, con correcciones antes de encargar el prototipo.** La combinación de blanco y negro, Geist y áreas de color encaja con lo que pide Jesús.  
+El mayor riesgo es que las pantallas sigan pareciendo listas de tareas con mejores colores. Hace falta diseñar la jerarquía de cada pantalla.
+
+### 2. Decisiones A–H
+
+#### A. Referencia visual
+
+**Elijo la mezcla propuesta.** shadcn neutral para la apariencia, Tindivo para la tipografía y la organización del código. De Isiteki anterior conservaría únicamente la identidad monocromática.
+
+Comprobé los seis archivos de Tindivo y el tema de Isiteki anterior.
+
+| Pieza de Tindivo | Qué reutilizar |
+|---|---|
+| `TindivoType.kt` | Geist variable, pesos 400–700. El archivo existe, pesa 71.888 bytes y tiene licencia OFL. |
+| `TindivoIcons.kt` | El mecanismo `ImageVector` y `addPathNodes`. **Los íconos son Material, no Tabler.** |
+| `TindivoTheme.kt` | Espaciados y organización del tema. Hay que añadir el modo oscuro. |
+| `TindivoButtons.kt` | El manejo de carga y la prevención de doble toque. Cambiar colores y forma. |
+| `TindivoCard.kt` | Poco. Tiene dos sombras y esquinas de 20 dp. Es más sencillo usar una tarjeta estándar. |
+| `TindivoColors.kt` | La organización de los colores. Descartar la paleta de marca. |
+
+No copiaría el módulo completo. Isiteki anterior tiene tema oscuro fijo, brillos y dos familias tipográficas.
+
+#### B. Blanco y negro frente a color de áreas
+
+**Sí, es la lectura correcta.** Cumple R6 y el pedido posterior. La llama, los botones y los estados permanecen monocromáticos.
+
+Mantendría una barra de área de **4 dp** en las tareas. El ícono del área aparece al elegirla y en la leyenda semanal. Evitaría poner círculo, barra, ícono de área y estrella juntos en cada fila.
+
+#### C. Legibilidad
+
+Calculé los contrastes con la fórmula de luminancia de [WCAG para texto](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) y [elementos gráficos](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Cada celda indica **fondo general / superficie de tarjeta**, en ratios de contraste.
+
+| Elemento | Claro | Oscuro |
+|---|---:|---:|
+| Texto principal | 19,80 / 18,16 | 18,97 / 17,18 |
+| Texto secundario | 7,81 / 7,17 | 7,85 / 7,11 |
+| Texto tenue | 4,74 / **4,35** | 5,89 / 5,33 |
+| Borde | **1,26 / 1,16** | **1,31 / 1,18** |
+| Trabajo | 5,17 / 4,74 | 7,79 / 7,05 |
+| Tindivo | 3,56 / 3,26 | 8,75 / 7,92 |
+| Finanzas | 3,30 / 3,02 | 11,36 / 10,29 |
+| Personal | 5,70 / 5,23 | 7,27 / 6,59 |
+| Sin área | 4,74 / 4,35 | 5,89 / 5,33 |
+
+El botón principal pasa en ambos modos, con 19,80 y 18,97 respectivamente.
+
+- **Texto tenue claro:** cambiar `#737373` por `#6B6B6B`. Queda en 5,33 / 4,89.
+- **Bordes:** conservar los actuales para decoración. Para círculos pendientes, campos y controles cuyo contorno permita reconocerlos, usar `#737373` en claro y `#8C8C8C` en oscuro.
+- **Áreas:** todas pasan como marcas gráficas. Mantener los nombres en texto neutro. Si se colorean, Tindivo necesita `#C2410C`, Finanzas `#15803D` y Sin área `#6B6B6B` en claro.
+- **Barra semanal:** los colores contiguos apenas alcanzan entre 1,07 y 1,93 entre sí. Separarlos con 2 dp del color de fondo.
+- **Pestaña activa:** el negro literal sobre fondo oscuro da 1,06. Usar el color de texto principal de cada tema.
+
+La escala tipográfica es buena. Subiría las pestañas de 13 a **14 sp**. Tareas 16/24 sp, secundario 14/20, foco 24/32. Mantener 64 sp para la racha.
+
+Filas de 56 dp y botón principal de 52 dp están bien como mínimos. Todo control individual necesita **48 × 48 dp**, incluido el círculo de completar, aunque el dibujo mida 24 dp.
+
+#### D. Íconos
+
+**Tabler es viable sin dependencia adicional.** Incorporar únicamente las rutas SVG necesarias, con trazo de 2, extremos redondos y sin relleno. [Tabler](https://github.com/tabler/tabler-icons) y [Compose](https://developer.android.com/reference/kotlin/androidx/compose/ui/graphics/vector/ImageVector.Builder) permiten hacerlo.
+
+Cambiaría tres cosas.
+- Misión → **estrella**, vacía o llena. La bandera contradice la spec 04.
+- Hoy no → bandeja con la etiqueta **«Al Inbox»**. La flecha parece deshacer.
+- Pestaña activa → texto seminegrita e indicador de 3 dp. Así evitamos preparar cuatro versiones rellenas adicionales.
+
+#### E. Apartado Racha
+
+**Sí a la pestaña propia.** Es uno de los dos motivos que hacen volver a Jesús. Le daría un protagonismo que el boceto anterior no tenía.
+
+La primera versión mostraría el número grande, la fecha que se está planificando y dos filas.
+
+> ✓ Jesús confirmó su plan · 9:42 pm  
+> ○ Julio pendiente · hasta las 11:59 pm
+
+Quitaría la mejor racha, los 14 puntos y el historial extenso. Dejaría **las últimas siete fechas** con las horas de confirmación. En un día perdido diría «Racha reiniciada», evitando señalar al culpable. El compromiso ya existe sin acumular reproches.
+
+Hay una diferencia de alcance importante. `day_plans` ya guarda la primera confirmación, pero `streak()` solo promete estados y cantidad. La spec 02 excluye expresamente el historial. Hay que ampliarla para devolver fecha y hora de esas siete jornadas, siempre sin tareas.
+
+«Julio ya confirmó» en la alarma me parece una buena idea si viene en la misma consulta. Si falla la conexión, omitirlo. No sustituye al push cuando Jesús ya confirmó y su alarma no suena. Basta con actualizar Racha al abrir la app.
+
+#### F. Cuatro pestañas
+
+**Mantendría las cuatro.** En 360 dp de ancho hay 90 dp por pestaña. Caben bien.
+
+El problema es vertical. Usaría navegación de 64 dp y captura de 52 dp. Ocultaría la captura en Racha y la navegación mientras esté abierto el teclado. En un día concreto, la captura debe indicar la fecha de destino.
+
+#### G. Tres cambios que harán que las pantallas se sientan distintas
+
+| Pantalla | Decisión visual |
+|---|---|
+| **Hoy** | Resumen compacto de racha arriba. Misión de hoy si corresponde. Una única tarjeta protagonista con «Lo primero» a 24 sp, 20 dp interiores y dos tareas normales debajo. Sin tarjetas repetidas. |
+| **Semana** | Barra de 12 dp con leyenda y cantidades. Fecha en una columna de 64 dp, tareas alineadas a la derecha, 16 dp entre días. Resaltar hoy con superficie neutra. Máximo tres tareas y «+2». |
+| **Racha** | Número de 64 sp centrado, «días juntos» a 18 sp, 24 dp de separación y dos filas de confirmación de 56 dp. Registro debajo. Eliminar adornos y estadísticas duplicadas. |
+
+#### H. Entregable
+
+**HTML navegable primero.** Es la decisión más económica mientras faltan Java, SDK y la cuenta de Supabase de Julio. Permite corregir la apariencia con Jesús desde su teléfono antes de invertir en Compose.
+
+El HTML será una referencia visual desechable. Las alarmas, el teclado y el comportamiento nativo requerirán validación posterior en Android.
+
+### 3. Correcciones concretas a `docs/04-diseno.md`
+
+- Corregir la atribución de Tabler a Tindivo y aplicar los ajustes de contraste de C.
+- Unificar estrella de misión, pestaña activa y acción «Al Inbox».
+- Añadir espacios de 4, 8 y 12 dp a los actuales de 16 y 24.
+- Especificar la composición de Hoy y Semana con el mismo detalle que Racha.
+- Sustituir «quién falló» por un registro neutral. Reducirlo a siete fechas.
+- Corregir el ejemplo de Racha. Muestra seis días consecutivos pese a un reinicio hace dos días.
+- Eliminar la promesa de que push será lo primero en construirse después de la semana.
+- Alinear `02-producto.md` y las specs 02, 03 y 04 con las cuatro pestañas y el registro antes de implementar.
+
+### 4. Encargo para la sesión del prototipo
+
+1. Crear un HTML navegable, adaptable a 360–430 px de ancho, que Jesús pueda probar desde su teléfono. Sin servicio real.
+2. Usar Geist, Tabler, los colores corregidos y un interruptor claro/oscuro. Sin emojis como sustitutos de íconos.
+3. Diseñar primero **Hoy, Semana y Racha** con la jerarquía indicada en G. Validar esas tres antes de completar las demás.
+4. Incluir Inbox, detalle de día, elegir fecha, crear y abrir misión, alarma, entrada y ajustes.
+5. Usar datos coherentes de Jesús y Julio. Simular confirmación individual, conjunta, vencimiento a medianoche de Lima y reinicio.
+6. Permitir capturar, completar, deshacer, cambiar de día, reemplazar una elegida y confirmar mañana con dos tareas.
+7. Probar contenido largo, letra ampliada, Inbox vacío, veinte pendientes, día lleno, misión vencida y ausencia de conexión.
+8. **Prueba de aprobación:** Jesús debe identificar qué hacer primero en tres segundos y dejar mañana confirmado en menos de un minuto, sin limpiar todo el Inbox.
+
+**Mi recomendación final:** invertir el esfuerzo visual en Hoy y Racha. Son las dos pantallas que tienen que darle ganas de volver mañana.
 
 No edité ningún archivo.

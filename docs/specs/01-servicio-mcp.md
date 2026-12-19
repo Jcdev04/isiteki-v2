@@ -77,8 +77,8 @@ Racha, Julio, misiones, vista de semana, contexto, alarmas, app.
 
 ## Pasos
 
-1. Resolver dónde vive el servicio (decisión 5) y crear el proyecto con el
-   sí de Jesús al costo.
+1. Recibir de Jesús la cuenta de Supabase que dará Julio (decisión 5) y
+   crear ahí el proyecto.
 2. **Prueba técnica primero:** un conector mínimo, con una sola herramienta,
    conectado desde Claude con la clave. Si esto falla, se sabe en la
    primera hora.
@@ -101,4 +101,5 @@ Racha, Julio, misiones, vista de semana, contexto, alarmas, app.
 
 ## Preguntas abiertas
 
-1. Decisión 5 de `02-producto.md`: dónde vive el servicio.
+1. ¿Cuándo entrega Julio la cuenta de Supabase? Sin ella esta spec no
+   empieza.
