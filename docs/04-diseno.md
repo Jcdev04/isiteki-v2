@@ -148,7 +148,7 @@ agregar una librería. Nunca emojis.
     `#DDE2EA` y texto gris.
   - **Secundario:** fondo gris claro, sin borde, alto 44 a 48, esquinas de
     14. Solo texto; lleva ícono solo si sin él no se entiende.
-  - **Discreto:** solo texto ("Ver 5 más", "Sacar", "Para después, sin
+  - **Discreto:** solo texto ("Ver 7 más", "Sacar", "Para después, sin
     fecha"). En rojo si elimina.
 - **Menú de tres puntos:** para lo que se usa poco en una fila (cambiar
   texto, Para después, eliminar).
@@ -188,7 +188,7 @@ Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
 
 ## Las pantallas
 
-Son 23. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
+Son 26. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
 una está en las specs; aquí va solo qué manda.
 
 | Pantalla | Qué manda | Spec |
@@ -197,11 +197,14 @@ una está en las specs; aquí va solo qué manda.
 | Hoy, por horas | Lo primero, fijo arriba; debajo, el día | 07 |
 | Hoy: listo por hoy / sin plan / sin conexión | El mensaje | 03 |
 | Inbox | La primera tarjeta por decidir | 03 |
+| Inbox: menú de una tarea | Las cuatro acciones | 03 |
 | Hoja ¿Cuándo?, solo el día | Los días | 03 |
 | Hoja ¿Cuándo?, con hora | La hora | 03 |
 | Plan lleno: ¿qué tarea reemplazas? | Las tres elegidas | 03 |
 | Para después | La lista | 03 |
-| Planificar un día | "Tu plan" y el botón de confirmar | 03 |
+| Planificar mañana | "Tu plan" y el botón de confirmar | 03 |
+| Planificar hoy | Lo mismo, con "Confirmar hoy" | 03 |
+| Confirmar sin conexión | El aviso y "Reintentar" | 03 |
 | Semana | El día de hoy | 04 |
 | Misión | La fecha y cuánto falta | 04 |
 | Hábitos | Los círculos para marcar hoy | 06 |
@@ -227,6 +230,11 @@ una está en las specs; aquí va solo qué manda.
 | Al Inbox | Volver al Inbox |
 | Sin confirmar | Sin confirmar todavía |
 | Libre | Nada anotado |
+| Pendiente de hoy / del martes | Quedó de hoy |
+| Otras tareas | Puedes sumar una más |
+| Por horas desde | Vista por horas desde |
+| Vista inicial de Hoy | Hoy se abre en |
+| 9:00 – 10:30 am (en un bloque) | Hasta las 10:30 am |
 
 ### Avisar al otro
 
@@ -254,14 +262,18 @@ animaciones decorativas, rojo para lo atrasado.
   solo en claro.
 - Probar con la letra del sistema agrandada y con 20 cosas en el Inbox.
 - Tonos de texto y suave para rosa y turquesa.
-- Dibujar los estados que faltan: Racha con Julio pendiente y vencida,
-  misión el día que toca y vencida, código equivocado, Hábitos e Inbox
+- Dibujar los estados que faltan: Hoy por horas con tareas cortas y dos a
+  la misma hora, Hoy con seis hábitos, un hábito el día que no toca, Racha
+  cuando Jesús ya confirmó y falta Julio, misión el día que toca y
+  vencida, código equivocado, confirmar eliminar un área, Hábitos e Inbox
   vacíos.
+- **Zonas de toque.** Los dibujos muestran el tamaño que se ve. Al
+  programar, todo lo que se toca acepta el dedo en 48 × 48 como mínimo,
+  aunque el dibujo mida 28 (casillas) o 38 (hábitos).
 
-A 360 de ancho (teléfono angosto) se probó la versión anterior a la
-simplificación: no se cortaba ni se montaba ningún texto. **La versión
-simplificada todavía no se volvió a probar a 360.** En pantallas más bajas,
-Semana y Racha son más largas que la pantalla y se desplazan.
+A 360 de ancho (teléfono angosto) se probaron las 26 pantallas actuales:
+no se corta ni se monta ningún texto. En pantallas más bajas, Semana y
+Racha son más largas que la pantalla y se desplazan.
 
 ## Prueba de aprobación
 

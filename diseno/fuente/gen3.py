@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tercera ronda: simplifica las pantallas con la segunda revisión de Codex (quitar, juntar, decir menos)."""
+"""Rondas tercera y cuarta: simplifica las pantallas con la segunda revisión de Codex y corrige con la tercera (pantalla por pantalla)."""
 import json, os, re
 import gen, gen2
 from gen import *  # noqa: F401,F403
@@ -79,10 +79,10 @@ def habits_row():
             st = f'background: {W}; color: {ar["text"]}; box-sizing: border-box; border: 2px solid {ar["strong"]}'
             badge = ''
         items += (f'<button aria-label="{"Deshacer" if done else "Marcar hecho"}: {name}" aria-pressed="{"true" if done else "false"}" '
-                  f'style="flex: none; display: grid; place-items: center; width: 44px; height: 44px">'
+                  f'style="flex: none; display: grid; place-items: center; width: 48px; height: 48px">'
                   f'<span style="position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; {st}">'
                   f'{ic(icon, 18)}{badge}</span></button>')
-    return (f'<div style="display: flex; align-items: center; gap: 2px; min-height: 56px; margin: 0 16px; padding: 0 8px 0 16px; '
+    return (f'<div style="display: flex; align-items: center; gap: 0; min-height: 56px; margin: 0 16px; padding: 0 6px 0 16px; '
             f'border-radius: 22px; background: {W}; box-shadow: {SH}">'
             f'<a href="Habitos.dc.html" style="flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 48px">'
             f'<span style="font-size: 15px; line-height: 20px; font-weight: 700">Hábitos</span>'
@@ -104,6 +104,13 @@ def first_card():
 <div style="font-size: 25px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance">Probar el bot con datos reales</div>
 <button style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 18px; background: {a['strong']}; color: {W}; font-size: 17px; font-weight: 700">{ic('check', 22, 2.4)}Hecha</button>
 </div>'''
+
+
+def plain_row(title, area, time=None):
+    """Fila que solo informa: sin casilla, para que no parezca que se elige o se completa aquí."""
+    return (f'<div style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 12px 0 16px">'
+            f'<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
+            f'<span style="font-size: 16px; line-height: 22px; font-weight: 700">{title}</span>{meta(area, time)}</div>{tile(area)}</div>')
 
 
 def more_btn(text):
@@ -135,7 +142,18 @@ def sin_conexion():
     banner = (f'<div role="status" style="flex: none; display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 16px 8px; '
               f'padding: 0 14px; border-radius: 12px; background: {INK}; color: {W}; font-size: 14px; line-height: 18px; font-weight: 600">'
               f'{ic("wifi-off", 18, 2.2)}<span>Sin conexión. Puedes seguir anotando.</span></div>\n')
-    return hoy_lista(banner).replace('<title>Hoy · lista</title>', '<title>Hoy · sin conexión</title>')
+    html = hoy_lista(banner).replace('<title>Hoy · lista</title>', '<title>Hoy · sin conexión</title>')
+    a = AREAS['trabajo']
+    old = f"height: 52px; border-radius: 18px; background: {a['strong']}; color: {W}; font-size: 17px; font-weight: 700"
+    assert html.count(old) == 1
+    html = html.replace(old, f"height: 52px; border-radius: 18px; background: {LINE}; color: {T2}; font-size: 17px; font-weight: 700")
+    html = html.replace('<button style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 18px; background: ' + LINE,
+                        '<button aria-disabled="true" style="display: flex; align-items: center; justify-content: center; gap: 8px; height: 52px; border-radius: 18px; background: ' + LINE)
+    html, n = re.subn(r'(<button aria-label="Marcar hecha: [^"]*" style=")', r'\1opacity: 0.35; ', html)
+    assert n == 2, n
+    html, n = re.subn(r'(<button aria-label="(?:Deshacer|Marcar hecho): [^"]*" aria-pressed="(?:true|false)" style=")', r'\1opacity: 0.4; ', html)
+    assert n == 4, n
+    return html
 
 
 def hoy_horas():
@@ -176,8 +194,8 @@ def hoy_horas():
     blocks = (habit(7, 'Tomar agua al despertar', 'personal', True)
               + block(8, 8.5, 'Responder correos', 'trabajo', done=True)
               + block(8.5, 9, 'Pagar el internet', 'finanzas', done=True)
-              + block(9, 10.5, 'Probar el bot con datos reales', 'trabajo', 'Hasta las 10:30 am')
-              + block(11, 12, 'Avanzar login de Tindivo', 'tindivo', 'Hasta las 12:00 pm')
+              + block(9, 10.5, 'Probar el bot con datos reales', 'trabajo', '9:00 – 10:30 am')
+              + block(11, 12, 'Avanzar login de Tindivo', 'tindivo', '11:00 am – 12:00 pm')
               + block(15, 15.5, 'Revisar métricas de la semana', 'trabajo')
               + habit(16, 'Caminar 20 minutos', 'personal')
               + habit(21.5, 'Leer 20 minutos', 'personal'))
@@ -224,9 +242,9 @@ def hoy_listo():
 <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0 16px; padding: 26px 20px; border-radius: 28px; background: #D3F5DE; color: #14532D; text-align: center">
 <span style="display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #15803D; color: {W}">{ic('check', 34, 3)}</span>
 <h2 style="margin: 6px 0 0; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -0.02em">Listo por hoy</h2>
-<div style="font-size: 15px; line-height: 22px; font-weight: 500">Hiciste tus 3 tareas. Lo demás puede esperar.</div>
+<div style="font-size: 15px; line-height: 22px; font-weight: 500">Terminaste lo que elegiste. Lo demás puede esperar.</div>
 </div>
-{more_btn('Ver 3 tareas hechas')}
+{more_btn('Ver 5 hechas y 2 anotadas')}
 {habits_row()}
 {gap(6)}
 {mission_line()}
@@ -243,23 +261,25 @@ def hoy_sin_plan():
 {head}
 <div style="display: flex; flex-direction: column; gap: 8px; margin: 0 16px; padding: 22px 20px 20px; border-radius: 28px; background: {W}; box-shadow: {SH2}">
 <h2 style="margin: 0; font-size: 25px; line-height: 30px; font-weight: 800; letter-spacing: -0.02em">Elige por dónde empezar</h2>
-<div style="font-size: 15px; line-height: 22px; font-weight: 500; color: {T2}">Hoy todavía no tiene plan. Elige 2 o 3 tareas.</div>
-{primary('Planificar hoy', None, href='Dia', h=54, margin='8px 0 0')}
+<div style="font-size: 15px; line-height: 22px; font-weight: 500; color: {T2}">Tienes 2 tareas anotadas para hoy. Confirma con cuál empiezas.</div>
+{primary('Planificar hoy', None, href='Dia-hoy', h=54, margin='8px 0 0')}
 </div>
 {label('Anotadas para hoy')}
-{card([trow('Revisar métricas de la semana', 'trabajo', '3:00 pm'), trow('Ordenar el escritorio', 'personal')])}
+{card([plain_row('Revisar métricas de la semana', 'trabajo', '3:00 pm'), plain_row('Ordenar el escritorio', 'personal')])}
 {gap(12)}
 {habits_row()}
-<div style="margin: 12px 32px 0; font-size: 14px; line-height: 20px; font-weight: 500; color: {T2}">Esta noche puedes empezar otra racha con Julio.</div>
+{gap(6)}
+{mission_line()}
+{tomorrow_line()}
 {capture()}
 {nav('Hoy')}"""
     return page('Hoy · sin plan', body)
 
 
-def inbox():
+def inbox(extra='', title='Inbox'):
     def b(text, href=None):
         stl = (f'flex: 1; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 14px; '
-               f'background: {G}; font-size: 14px; font-weight: 700')
+               f'background: {G}; font-size: 14px; font-weight: 600')
         return f'<a href="{href}.dc.html" style="{stl}">{text}</a>' if href else f'<button style="{stl}">{text}</button>'
     cards = ''
     for title, area in [('Cotizar pasajes para enero', 'none'), ('Pedir factura del hosting', 'finanzas'),
@@ -273,7 +293,7 @@ def inbox():
 <span style="font-size: 16px; line-height: 22px; font-weight: 700">{title}</span>
 <span style="font-size: 13px; line-height: 18px; font-weight: 600; color: {ar['text']}">{ar['name']}</span>
 </span>
-<button aria-label="Más: editar, para después o eliminar" style="flex: none; display: grid; place-items: center; width: 44px; height: 44px; color: {T2}">{ic('dots', 22, 2.4)}</button>
+<a href="Inbox-menu.dc.html" aria-label="Más: cambiar texto, cambiar área, para después o eliminar" style="flex: none; display: grid; place-items: center; width: 48px; height: 48px; color: {T2}">{ic('dots', 22, 2.4)}</a>
 </div>
 <div style="display: flex; gap: 6px">{hoy}{b('Mañana')}{b('Otro día', 'Cuando')}</div>
 </div>
@@ -285,8 +305,8 @@ def inbox():
 {gap(6)}
 {line_link('Para-despues', 'calendar-time', f'<span style="font-weight: 700; color: {INK}">Para después</span> · 3 sin fecha', icolor=INK)}
 {capture()}
-{nav('Inbox')}"""
-    return page('Inbox', body)
+{nav('Inbox')}{extra}"""
+    return page(title, body)
 
 
 def sheet(inner, back_title='Inbox', back_sub='4 por decidir'):
@@ -341,7 +361,7 @@ def cuando():
 
 def cuando_hora():
     switch = (f'<button role="switch" aria-checked="false" aria-label="Sonar una alarma a esa hora" style="flex: none; display: flex; align-items: center; '
-              f'width: 52px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 15px; background: #C2C9D6">'
+              f'width: 52px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 15px; background: #8A94A6">'
               f'<span style="width: 24px; height: 24px; border-radius: 50%; background: {W}"></span></button>')
     inner = f'''
 {sheet_title('¿Cuándo?', 'Revisar contrato de alquiler')}
@@ -371,15 +391,15 @@ def cual_sale():
                 f'<span style="flex: none; display: flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 18px; background: {W}; '
                 f'font-size: 14px; font-weight: 700">Sacar</span></button>')
     inner = f'''
-{sheet_title('¿Qué tarea reemplazas?', f'Entra <span style="font-weight: 700; color: {INK}">Responder a Víctor</span>.')}
+{sheet_title('¿Qué tarea reemplazas?', f'Entra <span style="font-weight: 700; color: {INK}">“Responder a Víctor”</span>.')}
 <div style="display: flex; flex-direction: column; gap: 8px">
 {opt(1, 'Probar el bot con datos reales', 'trabajo', '9:00 am')}
 {opt(2, 'Avanzar login de Tindivo', 'tindivo', '11:00 am')}
 {opt(3, 'Llamar al banco', 'finanzas', None)}
 </div>
-<div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
-<div style="{SEC}; font-size: 14px">La que saques seguirá anotada para hoy.</div>
-{text_btn('Solo anotar para hoy', 'Inbox', INK)}
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="{SEC}; font-size: 14px; text-align: center">La que saques seguirá anotada para hoy.</div>
+<a href="Inbox.dc.html" style="display: flex; align-items: center; justify-content: center; height: 48px; border-radius: 14px; box-sizing: border-box; border: 2px solid {LINE}; font-size: 15px; font-weight: 700">Solo anotar para hoy</a>
 </div>'''
     return page('Plan lleno · qué reemplazas', sheet(inner))
 
@@ -410,10 +430,14 @@ def para_despues():
     return page('Para después', body)
 
 
-def dia():
+def dia(mode='manana'):
+    """Planificar un día. mode: 'manana' (lo normal), 'hoy' (no se planificó anoche) o 'sin_conexion' (falló confirmar)."""
+    hoy = mode == 'hoy'
+    off = mode == 'sin_conexion'
+
     def small(text, href=None, icon=None):
-        stl = (f'display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border-radius: 18px; background: {G}; '
-               f'font-size: 14px; font-weight: 600')
+        stl = (f'display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 14px; background: {G}; '
+               f'font-size: 14px; font-weight: 600; white-space: nowrap')
         inner = (ic(icon, 16, 2.2) if icon else '') + text
         return f'<a href="{href}.dc.html" style="{stl}">{inner}</a>' if href else f'<button style="{stl}">{inner}</button>'
 
@@ -423,44 +447,97 @@ def dia():
         acts = small(time, 'Cuando-hora', 'clock') if time else small('Poner hora', 'Cuando-hora', 'clock-plus')
         if not firstone:
             acts += small('Poner primera')
-        return (f'<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 6px 12px 12px">'
+        return (f'<div style="display: flex; flex-direction: column; gap: 6px; padding: 8px 6px 10px 12px">'
                 f'<div style="display: flex; align-items: center; gap: 10px">'
                 f'<span style="flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; '
                 f'background: {INK}; color: {W}; font-size: 14px; font-weight: 800">{n}</span>'
                 f'<div style="flex: 1; min-width: 0; display: flex; flex-direction: column">{top}'
                 f'<span style="font-size: 16px; line-height: 22px; font-weight: 700">{title}</span>'
                 f'<span style="font-size: 13px; line-height: 18px; font-weight: 600; color: {ar["text"]}">{ar["name"]}</span></div>'
-                f'<button style="flex: none; display: flex; align-items: center; height: 44px; padding: 0 8px; font-size: 14px; font-weight: 600; '
+                f'<button style="flex: none; display: flex; align-items: center; height: 48px; padding: 0 10px; font-size: 14px; font-weight: 600; '
                 f'color: {T2}">Sacar</button></div>'
                 f'<div style="display: flex; gap: 6px; padding-left: 38px">{acts}</div></div>')
 
     def cand(title, area, src):
-        ar = AREAS[area]
-        btn = (f'<button style="flex: none; display: flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; '
+        btn = (f'<button style="flex: none; display: flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 14px; '
                f'background: {G}; font-size: 14px; font-weight: 700">Elegir</button>')
         return (f'<div style="display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 10px 0 10px">{tile(area, 36, 12, 20)}'
                 f'<span style="flex: 1; min-width: 0; display: flex; flex-direction: column">'
                 f'<span style="font-size: 15px; line-height: 20px; font-weight: 700">{title}</span>'
                 f'<span style="{SEC}">{src}</span></span>{btn}</div>')
 
-    body = f'''
-{back_header('Jueves 24', 'Mañana', 'Hoy-lista')}
-{label('Tu plan · 2 elegidas').replace('padding: 14px 20px 8px', 'padding: 4px 20px 8px')}
-{card([chosen(1, 'Preparar la demo', 'trabajo', '9:00 am', True), chosen(2, 'Comprar regalo de Juan', 'personal', None, False)])}
-{label('Puedes sumar una más')}
-{card([cand('Responder a Víctor', 'trabajo', 'Inbox'), cand('Renovar el dominio de Tindivo', 'tindivo', 'Quedó del martes'), cand('Ordenar el escritorio', 'personal', 'Quedó de hoy')])}
-{more_btn('Ver 5 más')}
+    if hoy:
+        head = back_header('Miércoles 23', 'Hoy', 'Hoy-sin-plan')
+        plan = [chosen(1, 'Revisar métricas de la semana', 'trabajo', '3:00 pm', True), chosen(2, 'Ordenar el escritorio', 'personal', None, False)]
+        cands = [cand('Responder a Víctor', 'trabajo', 'Inbox'), cand('Renovar el dominio de Tindivo', 'tindivo', 'Pendiente del martes'),
+                 cand('Pedir factura del hosting', 'finanzas', 'Inbox')]
+        more, ph, aria, btn_text, btn_href, btn_icon = 'Ver 2 más', 'Para hoy', 'Anotar para hoy', 'Confirmar hoy', 'Hoy-lista', 'check'
+    else:
+        head = back_header('Jueves 24', 'Mañana', 'Hoy-lista')
+        plan = [chosen(1, 'Preparar la demo', 'trabajo', '9:00 am', True), chosen(2, 'Comprar regalo de Juan', 'personal', None, False)]
+        cands = [cand('Responder a Víctor', 'trabajo', 'Inbox'), cand('Renovar el dominio de Tindivo', 'tindivo', 'Pendiente del martes'),
+                 cand('Ordenar el escritorio', 'personal', 'Pendiente de hoy')]
+        more, ph, aria, btn_text, btn_href, btn_icon = 'Ver 7 más', 'Para el jueves', 'Anotar para el jueves 24', 'Confirmar mañana', 'Racha-lista', 'check'
+    banner = notice = ''
+    if hoy:
+        notice = (f'<div style="font-size: 14px; line-height: 20px; font-weight: 500; color: {T2}; text-align: center">'
+                  f'La racha se gana planificando mañana.</div>')
+    if off:
+        cands, more = cands[:2], 'Ver 8 más'
+        banner = (f'<div role="status" style="flex: none; display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 0 16px 8px; '
+                  f'padding: 0 14px; border-radius: 12px; background: {INK}; color: {W}; font-size: 14px; line-height: 18px; font-weight: 600">'
+                  f'{ic("wifi-off", 18, 2.2)}<span>Sin conexión.</span></div>\n')
+        notice = (f'<div role="alert" style="display: flex; gap: 10px; padding: 10px 14px; border-radius: 16px; background: #FDE3E0; color: #7A1A12; '
+                  f'font-size: 14px; line-height: 20px; font-weight: 600"><span style="flex: none; display: flex; padding-top: 1px">{ic("wifi-off", 20, 2.2)}</span>'
+                  f'<span>No se confirmó. Para la racha, conéctate antes de las 11:59 pm.</span></div>')
+        btn_text, btn_href, btn_icon = 'Reintentar', 'Racha-lista', None
+
+    body = f"""
+{head}
+{banner}{label(f'Tu plan · {len(plan)} elegidas').replace('padding: 14px 20px 8px', 'padding: 4px 20px 8px')}
+{card(plan)}
+{label('Otras tareas')}
+{card(cands)}
+{more_btn(more)}
 <div style="flex: none; margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 16px 16px">
 <div style="display: flex; gap: 8px">
 <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px 0 8px; border-radius: 26px; background: {W}; box-shadow: {SH}">
 <span style="flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: {INK}; color: {W}">{ic('plus', 20, 2.4)}</span>
-<input type="text" placeholder="Anotar para el jueves" aria-label="Anotar para el jueves 24" style="flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; font-weight: 500">
+<input type="text" placeholder="{ph}" aria-label="{aria}" style="flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; font-weight: 500">
 </label>
 <a href="Mision.dc.html" style="flex: none; display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 16px; border-radius: 26px; background: {W}; box-shadow: {SH}; font-size: 14px; font-weight: 700">{ic('star', 18, 2.2)}Misión</a>
 </div>
-{primary('Confirmar mañana', 'check', href='Racha-lista', h=56)}
-</div>'''
-    return page('Planificar mañana', body)
+{notice}
+{primary(btn_text, btn_icon, href=btn_href, h=56)}
+</div>"""
+    return page({'manana': 'Planificar mañana', 'hoy': 'Planificar hoy', 'sin_conexion': 'Confirmar sin conexión'}[mode], body)
+
+
+def inbox_menu():
+    def item(icon, text, color=INK, sub_text=''):
+        extra = f'<span style="font-size: 14px; font-weight: 500; color: {T2}">{sub_text}</span>' if sub_text else ''
+        return (f'<a href="Inbox.dc.html" style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 6px; '
+                f'font-size: 16px; line-height: 22px; font-weight: 700; color: {color}">'
+                f'<span style="flex: none; display: flex">{ic(icon, 22)}</span><span style="flex: 1">{text}</span>{extra}</a>')
+    sep = f'<div style="height: 1px; background: {G}"></div>'
+    inner = f"""
+<h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -0.02em">Responder a Víctor</h2>
+<div style="display: flex; flex-direction: column">
+{item('pencil', 'Cambiar texto')}{sep}
+{item('briefcase', 'Cambiar área', sub_text='Trabajo')}{sep}
+{item('calendar-time', 'Para después, sin fecha')}{sep}
+{item('trash', 'Eliminar', RED)}
+</div>"""
+    return inbox(sheet_over(inner), 'Inbox · menú de una tarea')
+
+
+def sheet_over(inner):
+    """Hoja inferior para poner encima de una pantalla ya dibujada."""
+    over = (f'<div style="position: absolute; inset: 0; background: rgba(17, 24, 39, 0.5)"></div>\n'
+            f'<div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 12px; padding: 10px 20px 16px; '
+            f'border-radius: 28px 28px 0 0; background: {W}">'
+            f'<span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: {LINE}"></span>{inner}</div>')
+    return over
 
 
 def semana():
@@ -475,10 +552,10 @@ def semana():
                 f'<span style="font-size: 19px; line-height: 24px; font-weight: 800">{num}</span></span>')
 
     def t(title, area, time=''):
-        return (f'<span style="display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; font-weight: 600">'
-                f'<span style="flex: none; width: 10px; height: 10px; border-radius: 50%; background: {AREAS[area]["strong"]}"></span>'
-                f'<span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{title}</span>'
-                f'<span style="flex: none; {SEC}">{time}</span></span>')
+        return (f'<span style="display: flex; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 21px; font-weight: 600">'
+                f'<span style="flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: {AREAS[area]["strong"]}"></span>'
+                f'<span style="flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{title}</span>'
+                f'<span style="flex: none; width: 62px; text-align: right; white-space: nowrap; {SEC}; line-height: 21px">{time}</span></span>')
 
     def m(title, area):
         return (f'<span style="display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 22px; font-weight: 700">'
@@ -510,14 +587,17 @@ def semana():
 <div style="display: flex; flex-wrap: wrap; gap: 2px 12px; {SEC}">{legend}</div>
 </div>
 {gap(8)}
-{card(rows)}
-{capture()}
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 4px">{card(rows)}</div>
+<div style="flex: none; display: flex; padding-top: 8px">{capture().replace('margin: auto 16px 10px', 'flex: 1; margin: 0 16px 10px')}</div>
 {nav('Semana')}'''
     return page('Semana', body)
 
 
 def racha(done=False):
     html = gen2.racha(done)
+    a = '<span>Días planificados</span>'
+    assert html.count(a) == 1
+    html = html.replace(a, a + '<span style="font-size: 13px; font-weight: 500">Confirmado la noche antes</span>')
     old = '<div style="font-size: 14px; line-height: 20px; font-weight: 600">Sube cuando los dos confirman su mañana. Tienen hasta las 11:59 pm.</div>\n'
     assert html.count(old) == 1
     if done:
@@ -528,7 +608,10 @@ def racha(done=False):
         html, n = re.subn(r'<div style="display: flex; align-items: center; gap: 10px; min-height: 54px; margin: 12px 16px 0;[^>]*>.*?Los dos confirmaron\.</div>', '', html, flags=re.S)
         assert n == 1
     else:
-        html = html.replace(old, old.replace(' Tienen hasta las 11:59 pm.', ''))
+        html = html.replace(old, old.replace('Sube cuando los dos confirman su mañana. Tienen hasta las 11:59 pm.', 'Sube cuando los dos confirman el plan de mañana.'))
+        a = 'height: 54px; margin: 12px 16px 0; border-radius: 18px'
+        assert html.count(a) == 1
+        html = html.replace(a, 'flex: none; height: 54px; margin: 12px 16px 0; border-radius: 18px')
     return html
 
 
@@ -541,7 +624,7 @@ def habitos():
 
 def habito_nuevo():
     html = gen2.habito_nuevo()
-    for old, new in [('Algo que quieres repetir', 'Se repite solo los días que toca'),
+    for old, new in [('Algo que quieres repetir', ''),
                      ('Aparece en Hoy los días que toca. No cuenta en tus 3 tareas.', '')]:
         assert html.count(old) == 1, old
         html = html.replace(old, new)
@@ -549,6 +632,9 @@ def habito_nuevo():
     if n != 1:
         assert html.count('No es obligatoria') == 1
         html = html.replace('No es obligatoria', 'Opcional')
+    a = 'font-weight: 700">Área<span style="font-weight: 500; color: ' + T2 + '"></span></div>\n<div style="display: flex; flex-wrap: wrap; gap: 6px">'
+    assert html.count(a) == 1, 'area'
+    html = html.replace(a, a.replace('"></span>', '">Opcional</span>') + chip('Sin área', False, 'tag'))
     icons = ''
     for icn in ['book', 'droplet', 'walk', 'run', 'bed', 'target']:
         on = icn == 'book'
@@ -568,11 +654,21 @@ def mision():
     html = gen.mision()
     html, n = re.subn(r'<span style="flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;[^>]*>\s*<svg.*?</svg></span>(?=</div>)', '', html, count=1, flags=re.S)
     assert n == 1
-    html, n = re.subn(r'<div style="flex: none; margin-top: auto; padding: 12px 16px 16px">\s*<button.*?Marcar misión cumplida</button>\s*</div>',
-                      f'<div style="flex: none; margin-top: auto; padding: 12px 24px 20px; font-size: 14px; line-height: 20px; font-weight: 500; color: {T2}; text-align: center">El viernes vas a poder marcarla cumplida.</div>', html, flags=re.S)
+    html, n = re.subn(r'<div style="flex: none; margin-top: auto; padding: 12px 16px 16px">\s*<button.*?Marcar misión cumplida</button>\s*</div>', '', html, flags=re.S)
     assert n == 1
-    html, n = re.subn(r'(<span style="display: inline-flex; align-items: center; gap: 4px; color: [^"]*">)<svg.*?</svg>', r'\1', html, flags=re.S)
-    assert n == 3
+    a = '1 de 3 pasos hechos</div>'
+    assert html.count(a) == 1
+    html = html.replace(a, '1 de 3 pasos hechos · podrás marcarla cumplida el viernes</div>')
+    ar = AREAS['trabajo']
+    a = f'background: {AMB}; color: {AMB_T}; font-size: 14px; font-weight: 700">En 2 días'
+    assert html.count(a) == 1
+    html = html.replace(a, f'background: {ar["tint"]}; color: {ar["text"]}; font-size: 14px; font-weight: 700">En 2 días')
+    steps = card([trow('Definir las respuestas del bot', 'trabajo', 'Lun 21', done=True),
+                  trow('Probar el bot con datos reales', 'trabajo', 'Hoy · 9:00 am'),
+                  trow('Preparar la demo', 'trabajo', 'Mañana · 9:00 am')])
+    html, n = re.subn(r'(<span>Pasos</span></div>\n)<div style="display: flex; flex-direction: column; gap: 8px; margin: 0 16px">.*?</div>\n(<label)',
+                      lambda m: m.group(1) + steps + '\n' + m.group(2), html, flags=re.S)
+    assert n == 1
     return html
 
 
@@ -588,14 +684,14 @@ def perfil():
 {avatar(56, 'J', None)}
 <span style="flex: 1; min-width: 0; display: flex; flex-direction: column">
 <span style="font-size: 19px; line-height: 26px; font-weight: 800">Jesús</span>
-<span style="font-size: 14px; line-height: 20px; font-weight: 500; color: {T2}">jesus@ejemplo.com</span>
+<span style="font-size: 14px; line-height: 20px; font-weight: 500; color: {T2}; overflow-wrap: anywhere">jesus@ejemplo.com</span>
 </span>
-<button style="flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 22px; background: {G}; font-size: 14px; font-weight: 700">{ic('pencil', 18)}Editar</button>
+<button aria-label="Cambiar nombre" style="flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: {G}">{ic('pencil', 20)}</button>
 </div>
 {gap(16)}
 {group(row('palette', 'Áreas', '4', 'Areas') + info('users', 'Racha con', 'Julio'))}
 {gap(16)}
-{group(row('alarm', 'Alarma para planificar', '9:30 pm') + row('clock', 'Vista por horas desde', '7:00 am') + row('layout-list', 'Hoy se abre en', 'Lista', last=True))}
+{group(row('alarm', 'Alarma para planificar', '9:30 pm') + row('clock', 'Por horas desde', '7:00 am') + row('layout-list', 'Vista inicial de Hoy', 'Lista', last=True))}
 {gap(16)}
 {group(row('logout', 'Cerrar sesión', '', 'Entrar', color=RED, last=True))}
 '''
@@ -663,6 +759,9 @@ def alarma():
 def entrar_codigo():
     html = gen2.entrar_codigo()
     html = html.replace(sub('Paso 2 de 2'), '')
+    a = '¿No llegó? Puedes pedir otro en 0:42'
+    assert html.count(a) == 1
+    html = html.replace(a, '¿No llegó? Podrás pedir otro código en 0:42')
     assert 'Paso 2 de 2' not in html
     old = f'height: 56px; margin: 0; border-radius: 18px; background: {INK}; color: {W}'
     assert html.count(old) == 1
@@ -678,9 +777,12 @@ TITLES = {'Cual-sale': 'Plan lleno · qué reemplazas', 'Cuando': 'Cuándo · so
 POS = {'Hoy-lista': (0, 0), 'Hoy-horas': (0, 1), 'Inbox': (0, 2), 'Cuando': (0, 3), 'Cuando-hora': (0, 4), 'Dia': (0, 5), 'Para-despues': (0, 6),
        'Semana': (1, 0), 'Racha': (1, 1), 'Racha-lista': (1, 2), 'Habitos': (1, 3), 'Habito-nuevo': (1, 4), 'Mision': (1, 5),
        'Perfil': (2, 0), 'Areas': (2, 1), 'Area-editar': (2, 2), 'Alarma': (2, 3), 'Entrar': (2, 4), 'Entrar-codigo': (2, 5),
-       'Cual-sale': (3, 0), 'Hoy-listo': (3, 1), 'Hoy-sin-plan': (3, 2), 'Sin-conexion': (3, 3)}
+       'Cual-sale': (3, 0), 'Hoy-listo': (3, 1), 'Hoy-sin-plan': (3, 2), 'Dia-hoy': (3, 3), 'Sin-conexion': (3, 4),
+       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6)}
 SCREENS3 = [(f, TITLES.get(f, t), NEW.get(f, fn)) for f, t, fn, r, c in gen2.SCREENS2]
-SCREENS3 += [('Cuando-hora', 'Cuándo · con hora', cuando_hora), ('Area-editar', 'Áreas · editar', area_editar)]
+SCREENS3 += [('Cuando-hora', 'Cuándo · con hora', cuando_hora), ('Area-editar', 'Áreas · editar', area_editar),
+             ('Dia-hoy', 'Planificar hoy', lambda: dia('hoy')), ('Dia-sin-conexion', 'Confirmar sin conexión', lambda: dia('sin_conexion')),
+             ('Inbox-menu', 'Inbox · menú de una tarea', inbox_menu)]
 
 
 def lighten(html):

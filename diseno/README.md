@@ -6,18 +6,22 @@ https://claude.ai/artifact/JkugCCsFjWuDvyPNtwy9u8
 Esta carpeta guarda una copia de cómo quedó el 19 de diciembre de 2026.
 La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 
-- `capturas/`: una imagen por pantalla (23) y cuatro hojas `fila1` a
-  `fila4` con varias juntas. Son de la **última versión**, la simplificada.
-- `auditorias/`: tres informes, en orden.
+- `capturas/`: una imagen por pantalla (26) y cinco hojas `fila1` a
+  `fila5` con varias juntas. Son de la **última versión**, ya corregida
+  con la auditoría pantalla por pantalla.
+- `auditorias/`: cuatro informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
   - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
-    simplificarlas. De ahí salió la versión actual.
-  - El resumen de las tres y qué se hizo con cada cosa está en
+    simplificarlas.
+  - `auditoria-codex-3.md`: auditoría completa, pantalla por pantalla, de
+    las 23 simplificadas. Trae una nota del 1 al 10 para cada una. De ahí
+    salió la versión actual, de 26.
+  - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son tres capas:
   `gen.py` (la base), `gen2.py` (correcciones de las primeras auditorías) y
-  `gen3.py` (la simplificación). Para generarlas todas: `python3 gen3.py`.
+  `gen3.py` (la simplificación y las correcciones de la última auditoría). Para generarlas todas: `python3 gen3.py`.
   Escribe en una carpeta `canvas/` al lado de `fuente/`. `shots3.sh` saca
   las capturas con Chrome.
 

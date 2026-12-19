@@ -69,11 +69,19 @@ siempre visible, el campo **"¿Qué tienes en la cabeza?"**.
   confirmó, se vuelve tarjeta amarilla: "Planificar mañana · Julio ya
   confirmó. Tienes hasta las 11:59 pm". Confirmado dice "Mañana listo".
 - **Listo por hoy:** con todo lo elegido hecho, la tarjeta grande se
-  reemplaza por "Listo por hoy · Hiciste tus 3 tareas. Lo demás puede
-  esperar." Las hechas quedan plegadas en "Ver 3 tareas hechas".
+  reemplaza por "Listo por hoy · Terminaste lo que elegiste. Lo demás
+  puede esperar." Una sola línea plegada guarda lo demás: "Ver 5 hechas y
+  2 anotadas". El número de hechas es el real del día, no solo las
+  elegidas. Las anotadas siguen ahí, sin parecer obligación.
 - **Hoy sin plan:** si hoy no está confirmado, una tarjeta que dice "Elige
-  por dónde empezar" con un solo botón, "Planificar hoy", y debajo lo
-  anotado para hoy.
+  por dónde empezar · Tienes 2 tareas anotadas para hoy. Confirma con cuál
+  empiezas." con un solo botón, "Planificar hoy". Debajo, lo anotado para
+  hoy **sin casillas** (para que no parezca que ahí se elige), los
+  hábitos, la próxima misión y "Planificar mañana".
+- **Planificar hoy** abre Un día con "Miércoles 23 · Hoy": lo anotado ya
+  viene elegido, una sola línea recuerda "La racha se gana planificando
+  mañana." y el botón dice "Confirmar hoy". Al confirmar vuelve a Hoy, con
+  lo primero a la vista.
 
 El botón "Por horas", la fila de hábitos y la línea de la próxima misión
 no existen todavía: llegan con las specs 07, 06 y 04.
@@ -83,14 +91,16 @@ no existen todavía: llegan con las specs 07, 06 y 04.
 - Lo más nuevo arriba. Arriba dice cuántas hay: "4 por decidir".
 - Cada tarea es una tarjeta con el ícono de su área y tres botones de
   solo texto: **Hoy · Mañana · Otro día**.
-- A la derecha del título, un menú de tres puntos: **Cambiar texto**,
-  **Para después** y **Eliminar**. Eliminar muestra "Deshacer" unos
-  segundos. Deslizar la tarjeta también elimina.
+- A la derecha del título, un menú de tres puntos. Abre una hoja con el
+  nombre de la tarea y cuatro filas: **Cambiar texto**, **Cambiar área**,
+  **Para después, sin fecha** y **Eliminar** (en rojo). Eliminar muestra
+  "Deshacer" unos segundos. Deslizar la tarjeta también elimina.
 - **Otro día** abre la hoja **¿Cuándo?** (abajo).
 - **Hoy con el plan lleno:** abre la hoja **"¿Qué tarea reemplazas?"**.
-  Dice "Entra Responder a Víctor." y muestra las tres elegidas, cada una
-  con "Sacar". Debajo: "La que saques seguirá anotada para hoy." y la
-  salida "Solo anotar para hoy". Los dos cambios se envían juntos y
+  Dice 'Entra "Responder a Víctor".' y muestra las tres elegidas, cada
+  una con "Sacar". Debajo: "La que saques seguirá anotada para hoy." y la
+  salida "Solo anotar para hoy", un botón de ancho completo. La que entra
+  ocupa el lugar de la que sale. Los dos cambios se envían juntos y
   después aparece "Responder a Víctor está en tu plan · Deshacer".
 - Tocar el ícono del área la cambia: salen las de la persona, un toque.
 - **Al final, la fila "Para después · 3 sin fecha".** Abre la lista de lo
@@ -159,11 +169,11 @@ la alarma y, en la spec 04, tocando un día en Semana.
  │     [ Poner hora ][ Poner primera ]  │
  └──────────────────────────────────────┘
 
- Puedes sumar una más
+ Otras tareas
  Responder a Víctor · Inbox          [Elegir]
- Renovar el dominio · Quedó del martes [Elegir]
- Ordenar el escritorio · Quedó de hoy [Elegir]
- Ver 5 más ⌄
+ Renovar el dominio · Pendiente del martes [Elegir]
+ Ordenar el escritorio · Pendiente de hoy [Elegir]
+ Ver 7 más ⌄
 
  [ + Anotar para el jueves ] [ ☆ Misión ]
  [ ✓ Confirmar mañana ]
@@ -177,15 +187,17 @@ la alarma y, en la spec 04, tocando un día en Semana.
 - Tocar la hora (o "Poner hora") abre ¿Cuándo? en la parte de la hora.
 - Lo que ya estaba anotado para ese día sale primero y ya elegido, hasta
   tres. Si no hay nada que cambiar, confirmar es un toque.
-- **Las candidatas** dicen de dónde vienen: "Inbox", "Quedó del martes",
-  "Quedó de hoy". Se muestran tres y "Ver más". En día laboral salen
+- **Las candidatas** van bajo "Otras tareas" y dicen de dónde vienen:
+  "Inbox", "Pendiente del martes", "Pendiente de hoy". Se muestran tres y
+  "Ver 7 más", con el número real. En día laboral salen
   primero las de Trabajo: es el caso real de Jesús, que tenía trabajo
   pendiente y eligió otra cosa. Con tres elegidas, el título dice "Tu plan
   está completo" y no se ofrecen más.
 - El botón dice qué día confirma: **Confirmar mañana** o **Confirmar
   hoy**. Aparece solo para esos dos días, activo con 2 o 3 elegidas. Con
-  menos dice "Elige 2 para confirmar". Al confirmar lleva a Racha, que ya
-  muestra el resultado.
+  menos dice "Elige 2 para confirmar". **Confirmar mañana** lleva a Racha,
+  que ya muestra el resultado. **Confirmar hoy** vuelve a Hoy.
+- "Poner hora", "Poner primera" y "Elegir" miden 44 de alto.
 - Los hábitos no aparecen aquí: no se eligen.
 - En cualquier otra fecha no hay plan ni confirmar: es solo la lista de lo
   anotado, para ver y ajustar.
@@ -195,7 +207,9 @@ la alarma y, en la spec 04, tocando un día en Semana.
 ### Racha
 
 - La tarjeta amarilla con el número grande y "días juntos". Debajo: "Sube
-  cuando los dos confirman su mañana. Tienen hasta las 11:59 pm."
+  cuando los dos confirman el plan de mañana." La hora límite se dice una
+  sola vez, en la fila de quien falta. Sobre el historial, a la derecha:
+  "Confirmado la noche antes"
 - Para mañana, una fila por persona: "Tú · Pendiente · tienes hasta las
   11:59 pm", "Julio · Confirmó a las 8:55 pm".
 - Si a Jesús le falta: el botón "Planificar mañana".
@@ -222,10 +236,19 @@ anotando." Se puede ver la última copia y capturar. Completar, mover y
 confirmar necesitan conexión: si no hay, la app lo dice y no finge que
 funcionó.
 
+- **Lo que necesita conexión se ve apagado:** el botón "Hecha" en gris,
+  las casillas y los círculos de hábitos atenuados. Al tocarlos sale una
+  línea: "Necesitas conexión para marcarla como hecha."
+- Al anotar sin conexión: "Guardada en este teléfono. Se enviará al volver
+  la conexión." Con varias: "3 anotaciones pendientes de enviar".
+- Al volver la conexión, el aviso se va y todo se actualiza.
+
 **Confirmar sin conexión no cuenta para la racha.** Si Jesús confirma a las
-11:55 pm sin internet, la app dice: "No se pudo confirmar. Para la racha
-necesitas conexión antes de las 11:59 pm." Nunca muestra "Mañana listo" si
-el servicio no respondió.
+11:55 pm sin internet, sobre el botón aparece un aviso rojo suave: "No se
+confirmó. Para la racha, conéctate antes de las 11:59 pm." y el botón pasa
+a decir "Reintentar". Nunca muestra "Mañana listo" si el servicio no
+respondió. Tampoco dice que el plan quedó guardado en el teléfono: solo
+las anotaciones se guardan ahí.
 
 ## Alarma de planificar
 
@@ -255,19 +278,20 @@ Dos pasos, una sola vez:
    números. No hay contraseña."
 2. "Revisa tu correo": seis casillas y "Entrar", que se activa al
    completar las seis. Se puede pegar el código entero. Debajo, "¿No
-   llegó? Puedes pedir otro en 0:42" y "Usar otro correo". Con un código
+   llegó? Podrás pedir otro código en 0:42" y "Usar otro correo". Con un código
    equivocado: "Ese código no es. Revísalo o pide otro."
 
 ## Perfil
 
 Se abre desde el círculo con la inicial, en Hoy. En esta spec tiene:
 
-- Nombre y correo. El nombre se puede cambiar.
+- Nombre y correo. Un lápiz al lado cambia el nombre; el correo no se
+  cambia. Un correo largo baja a dos líneas.
 - **Racha con:** dice "Julio". Solo informa; no lleva flecha.
 - **Alarma para planificar:** la hora.
 - **Cerrar sesión.**
 
-"Áreas", "Vista por horas desde" y "Hoy se abre en" entran con la spec 07.
+"Áreas", "Por horas desde" y "Vista inicial de Hoy" entran con la spec 07.
 
 ## Fuera de esta spec
 

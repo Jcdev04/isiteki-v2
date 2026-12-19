@@ -92,7 +92,9 @@ Si hoy no toca ningún hábito, la fila de Hoy no aparece.
 
 Un solo formulario para las dos cosas: **¿Qué quieres repetir?** (texto),
 **Se repite**, **Hora** ("Sin hora", una sugerida u "Otra hora"),
-**Área** e **Ícono**. Solo el texto es obligatorio. Botón "Guardar
+**Área** e **Ícono**. Solo el texto es obligatorio: Hora, Área e Ícono
+dicen "Opcional" al lado, y entre las áreas está "Sin área". Al abrir
+viene con "Todos los días" y "Sin hora". Botón "Guardar
 hábito". Al cambiar uno existente aparece abajo
 "Dejar de repetir".
 

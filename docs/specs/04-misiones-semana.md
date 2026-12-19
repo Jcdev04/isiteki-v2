@@ -63,7 +63,8 @@ Se abre tocando una misión en cualquier lugar.
 
  ┌ Viernes 25 de diciembre     En 2 días ┐
  │ ▇▇▇▇▇▇▇  ░░░░░░░  ░░░░░░░             │
- └ 1 de 3 pasos hechos ──────────────────┘
+ │ 1 de 3 pasos hechos · podrás marcarla │
+ └ cumplida el viernes ──────────────────┘
 
  Pasos
  ☑ Definir las respuestas del bot
@@ -74,14 +75,16 @@ Se abre tocando una misión en cualquier lugar.
    Mañana · 9:00 am · Trabajo
 
  [ + Agregar un paso                 ]
-
- El viernes vas a poder marcarla cumplida.
 ```
 
 - La barra dice cuántos pasos van hechos. Es información: llenarla no
   cierra la misión.
 - **"Marcar misión cumplida" aparece el día de la misión,** no antes.
-  Hasta entonces hay una línea que lo dice.
+  Hasta entonces lo dice la misma línea del avance.
+- "En 2 días" va con el color suave del área, no en amarillo: el amarillo
+  es solo de la racha.
+- Los pasos van juntos en una sola tarjeta, con la misma fila de tarea del
+  resto de la app.
 - Tocar la fecha de un paso abre la hoja ¿Cuándo? de la spec 03.
 - Un paso nuevo escrito aquí se anota en el día anterior a la misión; se
   cambia con un toque.
@@ -142,6 +145,10 @@ Pestaña entre Inbox y Racha. Su aspecto está en
   se mueve y, si es hoy o mañana, se confirma.
 - No hay vista de mes ni vista por horas de la semana. La hora se lee al
   lado de cada tarea.
+
+- En Semana, el título de una tarea puede ocupar dos líneas; la hora va en
+  una columna fija a la derecha. Tocar una misión abre la misión; tocar el
+  resto de la fila abre el día.
 
 ## Conector
 

@@ -257,6 +257,96 @@ quitar."
   cerrar tranquilo) solo se pueden medir con la app en el teléfono.
 - Volver a probar a 360 de ancho la versión simplificada.
 
+## Quinta ronda: auditoría completa, pantalla por pantalla
+
+- **Fecha:** 2026-12-19. Codex, `gpt-6.3-astra`, esfuerzo alto, solo
+  lectura. Recibió las 23 capturas de la versión simplificada y todos los
+  documentos.
+- **Por qué:** Jesús pidió "una auditoría completa por cada pantalla".
+- **Informe completo** (11 apartados iguales por pantalla, casi 3000
+  líneas):
+  [`diseno/auditorias/auditoria-codex-3.md`](../diseno/auditorias/auditoria-codex-3.md).
+
+**Veredicto de Codex:** "El estilo ya está conseguido. No abriría otra
+ronda de búsqueda de estilos." Y: "Isiteki ya tiene suficientes funciones
+para demostrar si le sirve."
+
+### Notas
+
+| Pantalla | Nota | Estado según Codex |
+|---|---:|---|
+| Entrar | 9,7 | Lista |
+| Áreas | 9,6 | Lista |
+| Racha · mañana listo | 9,6 | Lista |
+| ¿Cuándo? · solo el día | 9,5 | Lista |
+| Para después | 9,5 | Lista |
+| Alarma para planificar | 9,5 | Lista |
+| Hoy en lista | 9,2 | Lista con retoques |
+| ¿Qué tarea reemplazas? | 9,0 | Lista con retoques |
+| Entrar con código | 9,0 | Lista con retoques |
+| Perfil | 8,9 | Lista con retoques |
+| Racha · falta Jesús | 8,8 | Lista con retoques |
+| Editar área | 8,8 | Lista con retoques |
+| Hoy · listo por hoy | 8,8 | Lista con retoques |
+| Planificar mañana | 8,7 | Lista con retoques |
+| Inbox | 8,5 | Lista con retoques |
+| ¿Cuándo? · con hora | 8,4 | Lista con retoques |
+| Hábitos | 8,3 | Lista con retoques |
+| Semana | 8,0 | Lista con retoques |
+| Misión | 8,0 | Lista con retoques |
+| Nuevo hábito | 7,8 | Lista con retoques |
+| Hoy sin plan | 7,5 | Hay que rehacer algo |
+| Hoy sin conexión | 7,5 | Hay que rehacer algo |
+| Hoy por horas | 7,0 | Hay que rehacer algo |
+
+Las notas son de antes de corregir. Nadie volvió a calificar después.
+
+### Qué se corrigió
+
+| Pantalla | Cambio |
+|---|---|
+| Hoy sin plan | Se dibujó **"Planificar hoy"** (pantalla nueva): lo anotado ya viene elegido y el botón dice "Confirmar hoy". Las anotadas ya no llevan casilla. El texto dice cuántas hay. Vuelven la misión y "Planificar mañana" |
+| Hoy sin conexión | "Hecha", las casillas y los hábitos se ven apagados. Se dibujó **confirmar sin conexión** (pantalla nueva): aviso rojo suave y "Reintentar" |
+| Inbox | Se dibujó **el menú de tres puntos** (pantalla nueva), con "Cambiar área". Botones de fecha con menos peso |
+| Hoy por horas | Los bloques dicen de cuándo a cuándo ("9:00 – 10:30 am") |
+| Planificar mañana | Botones de 44 de alto. "Otras tareas". "Pendiente de hoy". "Ver 7 más", que es el número real |
+| ¿Qué tarea reemplazas? | Comillas en el nombre que entra. "Solo anotar para hoy" es un botón de ancho completo |
+| Semana | Los títulos pueden ocupar dos líneas. La hora va en una columna fija |
+| Racha | "Sube cuando los dos confirman el plan de mañana." Sobre el historial: "Confirmado la noche antes" |
+| Nuevo hábito | Sin subtítulo. "Área · Opcional" y la opción "Sin área" |
+| Misión | "En 2 días" ya no es amarillo. Los pasos van en una tarjeta. La nota de cuándo se marca cumplida subió a la tarjeta del avance |
+| Perfil | Un lápiz al lado del nombre en vez de "Editar". "Por horas desde". "Vista inicial de Hoy" |
+| ¿Cuándo? con hora | El interruptor apagado se ve más |
+| Listo por hoy | "Terminaste lo que elegiste." Una sola línea: "Ver 5 hechas y 2 anotadas" |
+| Entrar con código | "Podrás pedir otro código en 0:42" |
+| Hoy | La zona de toque de cada hábito pasó a 48 |
+
+Además se probaron las 26 pantallas a 360 de ancho y se corrigieron cuatro
+fallos: el botón de Racha se aplastaba, el campo de Planificar se cortaba,
+el correo chocaba con "Editar" y la lista de Semana empujaba la barra.
+
+### Lo que pidió y no se hizo
+
+- **Hoy por horas con tareas cortas.** Un bloque de 30 minutos mide 33 de
+  alto y uno de 15 mide 15: poco para el dedo. La regla quedó escrita en la
+  spec 07 (zona de toque de 48; si dos se pisan, una lista corta), pero
+  **no está dibujada ni probada**. Es lo más flojo del diseño hoy.
+- Mostrar a qué misión pertenece cada tarea fuera de la pantalla de la
+  misión. Es agregar texto a cada fila; se deja para ver si hace falta.
+- Tocar el título de una tarea para abrir sus acciones (hoy es mantener
+  presionada).
+- Estados sin dibujar: Hoy con seis hábitos, un hábito el día que no toca,
+  Racha cuando falta Julio, misión el día que toca y vencida, código
+  equivocado, confirmar eliminar un área, Planificar con cero, una o tres
+  elegidas.
+- Probar con la letra del sistema agrandada y con 20 cosas en el Inbox.
+
+### Una regla que cambió
+
+"Confirmar hoy" ahora vuelve a Hoy. Antes, todo confirmar llevaba a Racha.
+"Confirmar mañana" sigue llevando a Racha. Lo propuso Codex; nadie más lo
+revisó.
+
 ## Respuesta completa de Codex · primera ronda
 
 

@@ -40,7 +40,7 @@ Poner hora a una tarea ya existe desde las specs 01 y 03 (la hoja
         ✓ Pagar el internet
   9 am  ┌──────────────────────────────┐
         │ Probar el bot con datos      │
- 10 am ●│ Hasta las 10:30 am           │     ← línea roja: ahora
+ 10 am ●│ 9:00 – 10:30 am              │     ← línea roja: ahora
         └──────────────────────────────┘
  11 am  ┌ Avanzar login de Tindivo ────┐
 ```
@@ -52,23 +52,30 @@ Poner hora a una tarea ya existe desde las specs 01 y 03 (la hoja
   tarjeta, primero las elegidas. Cada una dice si es "Elegida" o "Anotada"
   y tiene un botón redondo con un reloj, que abre la hoja ¿Cuándo? directo
   en la hora. El título "Sin hora · 2" pliega la lista para ver más
-  agenda.
+  agenda. Se muestran dos como máximo; con más, "Ver 3 más".
 - **La agenda** va desde la hora de inicio (7 am, se cambia en Perfil)
   hasta las 11 pm y se desplaza. Al abrir, queda a la vista la hora actual.
 - Cada tarea con hora es un bloque con el color suave de su área. Su alto
-  es su duración. Un bloque nunca mide menos que una fila que se pueda
-  tocar, aunque dure 15 minutos.
+  es su duración. Si cabe, debajo del título dice de cuándo a cuándo:
+  "9:00 – 10:30 am".
+- **Bloques cortos:** una tarea de 15 o 30 minutos se dibuja pequeña, pero
+  la zona que acepta el toque mide 48 de alto. Si dos zonas se pisan, el
+  toque abre una lista corta con las tareas de ese rato. **Esto todavía no
+  está dibujado.**
 - Tocar un bloque abre la tarea: marcarla hecha, cambiar la hora, moverla.
 - Las hechas quedan tachadas y delgadas.
 - Dos tareas a la misma hora se dibujan una al lado de la otra. Con tres o
   más, las dos primeras y "+1".
 - Los hábitos con hora salen como una línea delgada con su check.
-- Una línea roja con un punto marca la hora actual.
+- Una línea roja con un punto marca la hora actual. Pasa por detrás del
+  texto de los bloques, nunca lo tapa.
+- De noche, la tarjeta amarilla "Planificar mañana" aparece también en
+  esta vista, sobre el campo de anotar.
 - **No se arrastra nada.** No se crean tareas tocando un hueco. Para eso
   está el campo de abajo.
 - Si una tarea ya pasó de hora y no está hecha, se queda en su sitio, sin
   rojo.
-- "Hoy se abre en" (Lista o Por horas) se elige en Perfil. Por defecto,
+- "Vista inicial de Hoy" (Lista o Por horas) se elige en Perfil. Por defecto,
   Lista.
 
 Solo Hoy tiene vista por horas. Los demás días muestran la hora al lado de
