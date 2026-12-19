@@ -113,6 +113,150 @@ Todo lo de esta ronda quedó aceptado. Los cambios de Jesús sobre Misiones,
 Semana y fechas siguen sin una auditoría propia; Codex los leyó como
 contexto de esta ronda y no los objetó.
 
+## Tercera ronda: las pantallas en Claude Design
+
+- **Fecha:** 2026-12-19.
+- **Qué pasó antes:** Jesús vio el prototipo en HTML, hecho con la guía en
+  blanco y negro de la segunda ronda, y dijo: "no me gusta para nada.
+  Hazlo con Claude Design". Se dibujaron tres estilos de Hoy en un lienzo.
+- **Qué eligió Jesús:** el tercero, **"Tarjetas suaves"**, con la barra de
+  abajo plana del segundo. Esto deja sin efecto las decisiones de la
+  segunda ronda sobre color, sombras, tipografía Geist y "el color es solo
+  de las áreas".
+- **Qué pidió además:** hora en las tareas, hábitos, vista por bloques de
+  tiempo, editar áreas, perfil y ajustes (R13 a R16).
+- **Qué revierte:** tres cosas que Codex había pedido dejar fuera y Claude
+  había aceptado: bloques de tiempo, tareas que se repiten (ahora hábitos)
+  y crear o cambiar áreas. Jesús lo decidió sabiendo el costo.
+- **Costo:** el plan pasa de 7 días a 9. A cambio, la app se usa a diario
+  desde el día 4 y lo nuevo se construye después.
+
+### Quién revisó y qué dijeron
+
+Dos revisores, cada uno con sus propias capturas de las 14 pantallas de la
+primera versión: **Codex** (`gpt-6.3-astra`, esfuerzo alto, solo lectura) y
+**un Claude aparte**, que leyó todos los documentos. Los informes completos
+están en [`diseno/auditorias/`](../diseno/auditorias/).
+
+- **Codex:** aprueba el estilo. Todavía no aprobaba todas las pantallas
+  para programar. "Hoy en lista" es la mejor. El riesgo: que horas y
+  hábitos conviertan Isiteki en una agenda que hay que administrar.
+- **Claude:** "Hoy en lista" y el camino de confirmar mañana están bien.
+  Lo nuevo estaba "a medio pensar". No lo daba por aprobado.
+
+### Qué se corrigió en las pantallas
+
+| Hallazgo | Qué se hizo |
+|---|---|
+| En Hoy por horas se perdía qué va primero | "Lo primero" queda fijo arriba, con su botón "Hecha" |
+| La agenda iba de 8 a 5 y escondía lo de las 7 am y las 9:30 pm | Va de 7 am a 11 pm y se desplaza |
+| Los hábitos no se podían marcar desde Hoy | Cada círculo de la fila es un botón |
+| En Planificar mañana no se podía anotar ni crear una misión | Campo "Anotar para el jueves" y botón "Misión" |
+| No estaba claro cómo poner una primera ni qué hace "Quitar" | El número es un botón y un texto lo explica |
+| No existía el caso "plan lleno" | Hoja "Tu plan de hoy está lleno" |
+| Al confirmar se llegaba a una Racha que no había cambiado | Estado "Mañana listo. Los dos confirmaron." |
+| La alarma no decía la hora límite | "Tienes hasta las 11:59 pm" |
+| Poner hora parecía poner alarma | Interruptor aparte, apagado |
+| El historial de la racha no cuadraba con el número | Seis días completos y el reinicio |
+| Faltaban estados | Listo por hoy, Hoy sin plan, sin conexión, código para entrar, Para después |
+| Botones chicos para el dedo | Los del Inbox pasan a 48; los demás, 44 como mínimo |
+
+### Donde no coincidieron, y qué decidió Jesús
+
+| Tema | Codex | Claude | Decisión |
+|---|---|---|---|
+| ¿Hábitos es pestaña? | Dejarla y ver si se usa | Cuatro pestañas; entrar desde Hoy | **Jesús: se queda, por ahora** |
+| ¿Se pregunta la duración? | Sí, 30 minutos por defecto | No; una hora y se cambia después | **Jesús: sí se pregunta.** Viene marcada 1 hora |
+| "Sin fecha", ¿a dónde va? | No lo definió | Fila "Para después" en el Inbox | **Jesús: sí, Para después** |
+| ¿Cabe en 7 días? | No. Revisar el compromiso | No. Rehacer la tabla | **Jesús: adaptar el plan** |
+| Modo oscuro | Falta | Falta | **Jesús: por ahora no** |
+
+### Lo que los dos recomendaron igual y quedó como propuesta
+
+Está dibujado así y escrito como regla en `02-producto.md`. Falta que Jesús
+lo confirme (decisiones 14 a 20):
+
+- La hora no suena sola; suena solo con el interruptor.
+- Lo primero es la que Jesús eligió, no la de hora más temprana.
+- Una tarea con hora conserva la hora al cambiar de día.
+- Dos tareas pueden coincidir; nada se mueve solo.
+- Los hábitos no cuentan en el plan, la racha, "Listo por hoy" ni Semana.
+- Hasta 6 hábitos y 6 áreas.
+- Claude pone hora solo si Jesús la dice. Los hábitos se crean en la app.
+
+### Una decisión de Claude al escribir los documentos
+
+La alarma de una tarea dejó de ser un dato aparte (`alarm_at`). Ahora una
+tarea suena **a su propia hora** si se prende el interruptor. Es un solo
+concepto en vez de dos y coincide con lo dibujado. Lo que se pierde: poner
+una alarma a una tarea que está en el Inbox, sin día. **No lo ha revisado
+Codex.**
+
+### Lo que sigue abierto
+
+- No se probó con letra del sistema agrandada ni con 20 cosas en el Inbox.
+- En la vista por horas, un bloque de 30 minutos queda bajo para el dedo.
+  La spec 07 pide un alto mínimo.
+- Faltan dibujar: Racha con Julio pendiente y vencida, misión el día que
+  toca y misión vencida, código equivocado, Hábitos e Inbox vacíos.
+- Los documentos nuevos (specs 06 y 07 y los cambios de esta ronda) no han
+  pasado por una auditoría de specs de Codex.
+
+## Cuarta ronda: Codex mira las pantallas para simplificarlas
+
+- **Fecha:** 2026-12-19. Codex, `gpt-6.3-astra`, esfuerzo alto, solo
+  lectura. Recibió las 21 capturas ya corregidas y todo el contexto.
+- **Por qué:** Jesús pidió otro punto de vista, "y sobre todo mejoras.
+  Priorizar simplicidad, minimalismo también y que sea fácil".
+- **Informe completo:**
+  [`diseno/auditorias/auditoria-codex-2.md`](../diseno/auditorias/auditoria-codex-2.md).
+
+**Veredicto de Codex:** "La app se siente fácil al empezar, pero todavía
+algo cargada al organizar." Aprueba el estilo y pidió una última ronda de
+simplificación. Su frase más útil: "Claude ha resuelto casi todos los
+problemas anteriores añadiendo cosas. Ahora toca revisar cuáles podemos
+quitar."
+
+### Qué se aplicó
+
+| Pantalla | Cambio |
+|---|---|
+| ¿Cuándo? | Aparece por partes: primero solo el día; hora, duración y alarma salen al tocar "Poner hora" |
+| Planificar mañana | Sin párrafo de instrucciones ni fila de hábitos. "Lo primero" marcado, "Poner primera" en las demás, "Sacar", "Confirmar mañana". Las candidatas de Trabajo salen primero |
+| Inbox | Botones de solo texto, tarjetas más bajas y un menú de tres puntos para cambiar texto, Para después y eliminar |
+| Hoy | Las otras dos elegidas en una sola tarjeta. "Planificar mañana" es una línea de día y tarjeta amarilla de noche |
+| Hoy por horas | Las tareas sin hora, juntas y plegables, con un reloj chico. Bloques más altos. Los hábitos, como línea y no como bloque |
+| Plan lleno | "¿Qué tarea reemplazas?", "Sacar", "Solo anotar para hoy" |
+| Hábitos | El ícono se queda al marcar, con un check chico. Ícono opcional al crear. Una sola frase de ayuda |
+| Semana | Sin puntos en los días pasados. Los siete días en una tarjeta. "Libre" |
+| Racha lista | La tarjeta amarilla celebra ("Mañana listo") en vez de repetir la regla |
+| Sin conexión | "Sin conexión. Puedes seguir anotando." y la regla: sin conexión no cuenta para la racha |
+| Misión | Sin estrella decorativa ni relojes de más. "Marcar cumplida" aparece el día que toca |
+| Perfil | Sin "Tema" ni flechas en lo que no se edita |
+| Áreas | Editar pasó a una hoja. Sin conteos ni aviso permanente |
+| Listo por hoy, Hoy sin plan, Alarma, Código | Menos texto y menos adornos |
+| Todas | Mismas palabras para lo mismo, tres formas de botón, menos letra gruesa |
+
+### Donde Codex y Claude no coinciden
+
+| Tema | Codex | Qué quedó |
+|---|---|---|
+| Color del botón "Hecha" | Siempre oscuro, igual en toda la app | **Del color del área**, como en el estilo que Jesús eligió. Queda como decisión 21 para él |
+| Casilla en cada bloque de la vista por horas | No: tocar el bloque abre la tarea | Se hizo como dice Codex |
+| Guardar al tocar un día | No: se pierde la opción de poner hora | Se hizo como dice Codex: un solo botón de guardar |
+| Ícono de cada hábito | Propio, no solo el del área | Se hizo como dice Codex, opcional |
+| Amarillo permanente en Hoy | Solo cuando sirve | Se hizo como dice Codex |
+| Cuántas candidatas mostrar | Tres, con Trabajo primero | Se hizo como dice Codex |
+
+### Lo que Codex pidió y no se hizo todavía
+
+- Dibujar "Planificar hoy" (solo está la variante de mañana).
+- Probar la fila de hábitos con seis y dos tareas a la misma hora.
+- Sus cinco pruebas de uso real (anotar en 5 segundos, saber qué hacer en
+  3, confirmar a las 11:45 pm en un minuto, reemplazar con el plan lleno,
+  cerrar tranquilo) solo se pueden medir con la app en el teléfono.
+- Volver a probar a 360 de ancho la versión simplificada.
+
 ## Respuesta completa de Codex · primera ronda
 
 

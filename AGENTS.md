@@ -16,7 +16,8 @@
 
 ## Cómo se trabaja
 
-1. Se construye una spec a la vez, en el orden de `docs/specs/`.
+1. Se construye una spec a la vez, en el orden de la tabla "Orden de
+   construcción" de `docs/02-producto.md` (no siempre es el del número).
 2. No se implementa una spec hasta que Jesús la apruebe.
 3. Cada spec termina con algo que Jesús puede probar en su teléfono o en un
    chat de Claude, y con un resumen de 5 líneas.

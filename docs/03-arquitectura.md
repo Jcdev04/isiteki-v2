@@ -1,7 +1,8 @@
 # 3. Arquitectura
 
-Versión 3. Incluye la auditoría de Codex (ver `AUDITORIA.md`) y, desde el
-2026-12-19, Misiones y tareas anotadas en cualquier fecha.
+Versión 4 (2026-12-19). Incluye la auditoría de Codex (ver `AUDITORIA.md`),
+Misiones, tareas anotadas en cualquier fecha y lo que Jesús pidió al ver el
+diseño: hora en las tareas, hábitos y áreas que se pueden cambiar.
 
 ## Piezas
 
@@ -29,9 +30,11 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 | Tabla | Qué guarda |
 |---|---|
 | `profiles` | Una fila por persona: nombre, zona horaria, texto de contexto |
-| `areas` | Áreas de cada persona: nombre y color |
+| `areas` | Áreas de cada persona: nombre, color, ícono y orden. Hasta 6 |
 | `tasks` | Las tareas |
 | `missions` | Las misiones: título, fecha fija, área y cuándo se cumplió |
+| `habits` | Los hábitos: título, área, ícono opcional, qué días se repite, hora opcional, orden y desde cuándo dejó de repetirse. Hasta 6 activos |
+| `habit_checks` | Una fila por hábito y por día en que se marcó hecho |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día |
 | `duos` | La pareja de la racha (Jesús y Julio) y desde qué día existe |
 | `mcp_tokens` | Claves del conector, guardadas solo como huella (hash) |
@@ -45,23 +48,47 @@ Campos de una tarea:
 | `place` | `inbox`, `day` o `later` |
 | `day` | Fecha en que está anotada, cuando `place = day`. Cualquier fecha |
 | `position` | Vacío si solo está anotada. 1, 2 o 3 si es una elegida del plan |
+| `start_time` | Hora del día a la que va, opcional. Solo cuando `place = day` |
+| `duration_min` | Cuánto dura, en minutos. Solo si hay `start_time`. Por defecto 60 |
+| `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto no |
 | `mission_id` | Misión de la que es un paso, opcional |
-| `alarm_at` | Fecha y hora de la alarma, opcional |
 | `completed_at` | Cuándo se hizo |
 | `client_id` | Identificador que pone quien la crea, para no duplicarla |
 
 Combinaciones válidas (la base de datos rechaza las demás):
 
-| Lugar | `day` | `position` |
-|---|---|---|
-| Inbox | vacío | vacío |
-| Día | lleno | vacío (anotada) o 1 a 3 (elegida) |
-| Después | vacío | vacío |
+| Lugar | `day` | `position` | Hora, duración y alarma |
+|---|---|---|---|
+| Inbox | vacío | vacío | vacías |
+| Día | lleno | vacío (anotada) o 1 a 3 (elegida) | opcionales |
+| Para después (`later`) | vacío | vacío | vacías |
 
 - Una tarea hecha conserva su día. Replanificar no la mueve.
 - El foco no se guarda: es la elegida pendiente con la posición más baja.
-- Al mover o eliminar una tarea se borra su alarma si ya no corresponde.
+  **La hora no cambia el orden.**
+- **La alarma de una tarea ya no es un campo aparte.** Antes había
+  `alarm_at`, una fecha y hora sueltas. Ahora una tarea suena a su propia
+  hora si `rings` está prendido. Es un solo concepto en vez de dos, y la
+  alarma se mueve sola cuando la tarea cambia de día.
+- Mover una tarea a otro día conserva su hora, duración y `rings`. Sacarla
+  al Inbox o a Para después los borra.
+- Dos tareas pueden tener la misma hora. La base no lo impide y nadie
+  reacomoda nada.
 - Eliminar una misión no borra sus pasos: quedan como tareas sueltas.
+- Eliminar un área deja sus tareas, hábitos y misiones con el área vacía
+  ("Sin área"). No borra nada más.
+
+Hábitos:
+
+- `habits.days` guarda los días de la semana en que toca (de lunes a
+  domingo). "Todos los días" son los siete.
+- Un hábito está hecho en un día si hay una fila en `habit_checks`.
+  Desmarcar borra la fila.
+- No hay filas para los días no hechos ni contador de racha: lo que se ve
+  en pantalla se calcula con `days` y las marcas.
+- "Dejar de repetir" no borra: guarda la fecha en `archived_at` y conserva
+  las marcas anteriores.
+- Los hábitos no tocan `tasks`, `day_plans` ni la racha.
 
 Con `day` para cualquier fecha ya no hace falta un campo aparte para "que
 vuelva a aparecer tal día": anotar una tarea en el jueves **es** eso.
@@ -73,19 +100,27 @@ una persona lea o cambie filas de otra (RLS).
 
 | Función | Qué hace |
 |---|---|
-| `capture(items[])` | Crea tareas. Cada una con título, área opcional, día opcional y `client_id`. Sin día va al Inbox. No duplica un `client_id` repetido |
-| `organize(changes[])` | Cambia título, área, lugar, día o alarma; saca del plan; o elimina. Todos los cambios de una llamada se aplican juntos o ninguno |
+| `capture(items[])` | Crea tareas. Cada una con título, área opcional, día opcional, hora y duración opcionales (solo con día) y `client_id`. Sin día va al Inbox. No duplica un `client_id` repetido |
+| `organize(changes[])` | Cambia título, área, lugar, día, hora, duración o si suena; saca del plan; o elimina. Todos los cambios de una llamada se aplican juntos o ninguno |
 | `complete(id, done)` | Marca hecha o deshace |
 | `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Fija las elegidas en orden y confirma |
 | `candidates(day)` | Anotadas en ese día, pendientes de días anteriores, e Inbox |
 | `save_mission(...)` | Crea o cambia una misión y sus pasos; la marca cumplida; la elimina |
-| `week(start)` | Los siete días con sus tareas y misiones, y las hechas por área |
-| `summary()` | Hoy, mañana, cantidad en Inbox, próxima misión, racha y contexto |
+| `week(start)` | Los siete días con sus tareas (con hora si la tienen) y misiones, y las hechas por área |
+| `summary()` | Hoy, mañana, cantidad en Inbox y en Para después, próxima misión, hábitos de hoy, racha y contexto |
 | `streak()` | Días seguidos y si cada uno ya cumplió |
+| `save_habit(...)` | Crea o cambia un hábito, o lo deja de repetir. Rechaza el séptimo activo |
+| `check_habit(id, done)` | Marca o desmarca un hábito **para hoy**. No se marcan otros días |
+| `habits()` | Los hábitos activos con sus marcas de esta semana |
+| `save_area(...)` | Crea o cambia un área (nombre, color, ícono), o la elimina. Rechaza la séptima |
 
 - El límite de 3 cuenta solo **elegidas pendientes** del día. Las anotadas
   no tienen límite.
 - El mínimo de 2 se exige solo al confirmar, no en cada reajuste.
+- Las tareas de un día se devuelven en el orden del plan (elegidas 1 a 3) y
+  después las anotadas, primero las que tienen hora, por hora.
+- Los colores y los íconos de las áreas salen de dos listas fijas de seis.
+  No se guarda un color libre.
 - Toda función comprueba que las tareas y misiones que recibe son de quien
   llama.
 - El "día de hoy" y la semana (lunes a domingo) los calcula el servidor con
@@ -112,14 +147,22 @@ una persona lea o cambie filas de otra (RLS).
 - Kotlin y Jetpack Compose con componentes estándar, un solo módulo.
 - Habla con Supabase por HTTP. Inicia sesión con un código que llega al
   correo.
-- **Guarda en el teléfono solo dos cosas:** la última copia de lo que se ve
-  (para abrir al instante) y una cola de capturas pendientes.
+- **Guarda en el teléfono solo tres cosas:** la última copia de lo que se
+  ve (para abrir al instante), una cola de capturas pendientes y las
+  preferencias de esta pantalla: hora de la alarma de planificar, desde qué
+  hora empieza la vista por horas y en qué vista se abre Hoy. Esas
+  preferencias no van al servicio.
 - **Sin internet se puede leer y capturar.** Las demás acciones necesitan
   conexión y no muestran éxito hasta que el servicio responde. No hay cola
   para otras operaciones ni sincronización en dos sentidos.
 - **Alarmas:** se programan en el teléfono con `AlarmManager`. Se parte del
   código de alarmas de la app anterior, pero hay que adaptarlo: depende de
-  hábitos, repositorios y estilos de esa app.
+  los hábitos, repositorios y estilos de esa app, que no son los de esta.
+- Hay dos alarmas: la diaria de planificar y la de cada tarea con `rings`
+  prendido. La app las vuelve a programar cada vez que recibe datos nuevos.
+  **Límite conocido:** si Claude cambia la hora de una tarea, el teléfono
+  se entera recién al abrir la app.
+- Marcar un hábito necesita conexión, igual que completar una tarea.
 - Antes de sonar, la alarma de planificar pregunta al servicio si el día ya
   está confirmado (por si se confirmó desde Claude). Sin respuesta en unos
   segundos, suena.
@@ -140,8 +183,9 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 - **Reglas:** pruebas en SQL para cada función. Es donde está el riesgo.
 - **Conector:** una prueba de punta a punta por herramienta, y las pruebas
   cruzadas de privacidad.
-- **App:** pruebas solo de la cola de capturas y de cuándo suena una
-  alarma. Lo demás se prueba en el teléfono de Jesús.
+- **App:** pruebas solo de la cola de capturas, de cuándo suena una
+  alarma y de dónde cae cada bloque en la vista por horas. Lo demás se
+  prueba en el teléfono de Jesús.
 
 ## Riesgos y cosas por resolver
 

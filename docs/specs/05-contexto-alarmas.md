@@ -1,20 +1,21 @@
-# Spec 05 · Contexto para Claude y alarma de tarea
+# Spec 05 · Contexto para Claude y alarma de una tarea
 
-**Rama:** `spec/05-contexto` · **Día 6** · **Cubre:** R8 y completa R2
+**Rama:** `spec/05-contexto` · **Día 8** · **Cubre:** R8 y completa R2
 
 ## Objetivo
 
 Que Claude sepa lo suficiente de la vida de Jesús para cuestionarlo, y que
-una tarea pueda sonar como alarma de verdad.
+una tarea con hora pueda sonar como alarma de verdad.
 
-Es la spec que se corre si algo anterior se atrasa.
+Es la primera spec que se corre si algo anterior se atrasa.
 
 ## Qué puede hacer Jesús al terminar
 
 1. Le cuenta a Claude sus proyectos y qué es lo más importante este mes.
    Claude lo guarda. En otro chat, otro día, Claude ya lo sabe y pregunta:
    "esto no es de Tindivo ni del trabajo, ¿seguro que va mañana?".
-2. Le pone una alarma a una tarea desde la app y suena a su hora.
+2. En la hoja ¿Cuándo? prende "Sonar una alarma a esa hora" y la tarea
+   suena a su hora.
 
 ## Contexto
 
@@ -28,25 +29,43 @@ Es la spec que se corre si algo anterior se atrasa.
 - Instrucción para Claude: antes de planificar o de revisar la semana, mira
   el contexto y haz una pregunta si algo no calza con las prioridades.
 
+## Hora y alarma no son lo mismo
+
+| | Qué es | Qué hace |
+|---|---|---|
+| **Hora** | A qué hora pienso hacer la tarea | Se ve en la tarea y la dibuja en la vista por horas. No suena |
+| **Alarma** | Un interruptor de la tarea con hora | Suena a esa hora, a pantalla completa |
+
+La hora ordena. La alarma empuja. Por eso el interruptor viene apagado: si
+cada tarea con hora sonara, Jesús dejaría de poner horas.
+
 ## Alarma de una tarea
 
-- Se pone al editar la tarea, esté donde esté: en un día, en el Inbox o en
-  Después.
+- Se prende en la hoja ¿Cuándo?, con el interruptor "Sonar una alarma a
+  esa hora". Solo aparece activo cuando la tarea tiene día y hora.
+- **No hay una hora de alarma distinta de la hora de la tarea.** Para un
+  recordatorio simple ("llamar al banco a las 3"), se anota la tarea a las
+  3 y se prende el interruptor.
 - Suena como la de planificar: pantalla completa, hasta 3 minutos, y vuelve
   a los 10 si no se responde.
 - Botones: **Hecha** y **En 10 minutos**.
-- Sirve para el recordatorio simple que Jesús pidió: una tarea con alarma
-  que avisa y queda.
+- Si la tarea cambia de día o de hora, la alarma se mueve con ella. Si
+  vuelve al Inbox, va a Para después, se completa o se elimina, la alarma
+  se quita.
+- Una tarea con alarma se reconoce por un despertador junto a su hora.
 - Se construye solo si la alarma de planificar ya funciona bien en su
   teléfono. Si no, este día se usa para arreglar esa.
 
 ## Fuera de esta spec
 
-Alarmas creadas desde Claude, que la app edite el contexto, historial del
-contexto, metas por horas.
+Alarmas prendidas desde Claude, alarma de un hábito, avisar minutos antes,
+que la app edite el contexto, historial del contexto, metas por horas.
 
 ## Cómo se prueba
 
-- Pruebas SQL: `guardar_contexto` respeta el máximo.
+- Pruebas SQL: `guardar_contexto` respeta el máximo; `rings` sin hora se
+  rechaza; sacar la tarea del día apaga `rings`.
+- Prueba automática en la app: qué alarmas quedan programadas después de
+  mover, completar y eliminar una tarea.
 - Prueba final: en un chat nuevo, Claude conoce las prioridades de Jesús.
   Una tarea con alarma suena a su hora con el teléfono bloqueado.

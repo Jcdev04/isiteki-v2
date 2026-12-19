@@ -14,14 +14,19 @@ cuál empezar. Se hace de cero: la versión anterior
 | 1 | [docs/01-requisitos.md](docs/01-requisitos.md) | Qué necesita, sin soluciones |
 | 2 | [docs/02-producto.md](docs/02-producto.md) | Qué es el producto y qué queda fuera |
 | 3 | [docs/03-arquitectura.md](docs/03-arquitectura.md) | Piezas técnicas y datos |
-| 4 | [docs/04-diseno.md](docs/04-diseno.md) | Cómo se ve: colores, letra, íconos y el apartado Racha |
-| 5 | [docs/specs/](docs/specs/) | Cinco specs, una por etapa, en orden de construcción |
-| 6 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisiones de Codex y qué se cambió |
+| 4 | [docs/04-diseno.md](docs/04-diseno.md) | Cómo se ve: el estilo "Tarjetas suaves", colores, letra, íconos y piezas |
+| 5 | [docs/specs/](docs/specs/) | Siete specs, una por etapa. El orden de construcción está en `02-producto.md` |
+| 6 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisiones de Codex y de Claude, y qué se cambió |
+| 7 | [diseno/](diseno/README.md) | Las pantallas dibujadas, sus capturas y las auditorías de diseño |
 
 ## Estado
 
 Solo hay documentos. No hay código de la app todavía: se empieza cuando
 Jesús apruebe las specs.
 
-En [`prototipo/`](prototipo/README.md) está el prototipo de diseño en HTML,
-con datos de ejemplo, para aprobar cómo se ve antes de programar Android.
+El diseño está en [`diseno/`](diseno/README.md): 23 pantallas en el estilo
+que eligió Jesús, "Tarjetas suaves", dibujadas en un lienzo de Claude
+Design. Eligió el estilo; las pantallas todavía se están afinando.
+
+En [`prototipo/`](prototipo/README.md) queda el primer prototipo en HTML,
+en blanco y negro. **Jesús lo descartó;** se conserva solo como historial.

@@ -3,22 +3,26 @@
 El diseño vive en un lienzo de Claude Design, privado de Jesús:
 https://claude.ai/artifact/JkugCCsFjWuDvyPNtwy9u8
 
-Esta carpeta guarda una copia de lo que salió el 19 de diciembre de 2026.
+Esta carpeta guarda una copia de cómo quedó el 19 de diciembre de 2026.
+La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 
-- `capturas/`: una imagen por pantalla (20) y cuatro hojas `fila1` a `fila4`
-  con varias juntas. Son del diseño ya corregido.
-- `auditorias/`: los informes de Codex y de Claude. Los dos revisaron la
-  **primera versión** de 14 pantallas; varias cosas que señalan ya están
-  corregidas en las capturas.
-- `fuente/`: el programa que dibuja las pantallas (`gen.py` es la base y
-  `gen2.py` las correcciones) y los íconos. Para volver a generarlas:
-  `python3 gen.py && python3 gen2.py`. Escribe en una carpeta `canvas/` al
-  lado de `fuente/`.
+- `capturas/`: una imagen por pantalla (23) y cuatro hojas `fila1` a
+  `fila4` con varias juntas. Son de la **última versión**, la simplificada.
+- `auditorias/`: tres informes, en orden.
+  - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
+    versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
+  - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
+    simplificarlas. De ahí salió la versión actual.
+  - El resumen de las tres y qué se hizo con cada cosa está en
+    [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
+- `fuente/`: el programa que dibuja las pantallas. Son tres capas:
+  `gen.py` (la base), `gen2.py` (correcciones de las primeras auditorías) y
+  `gen3.py` (la simplificación). Para generarlas todas: `python3 gen3.py`.
+  Escribe en una carpeta `canvas/` al lado de `fuente/`. `shots3.sh` saca
+  las capturas con Chrome.
 
 Estilo elegido por Jesús: "Tarjetas suaves" (fondo gris claro, tarjetas
-blancas redondeadas, color por área, letra Plus Jakarta Sans) con barra de
-abajo plana. Pidió además hora en las tareas, hábitos, vista por horas,
-editar áreas y perfil. **Eso cambia decisiones escritas en `docs/`, que
-todavía no se han puesto al día.**
+blancas redondeadas, color e ícono por área, letra Plus Jakarta Sans) con
+barra de abajo plana. Solo modo claro por ahora.
 
-El prototipo anterior (`prototipo/`) quedó descartado en lo visual.
+El prototipo anterior (`prototipo/`) quedó descartado.

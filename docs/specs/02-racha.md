@@ -33,6 +33,8 @@ no planifica, Julio pierde su racha, y al revés.
 - La racha es la cantidad de días resueltos seguidos en que los dos
   cumplieron, contando hacia atrás. Un día todavía sin resolver no la rompe.
 - Completar o no las tareas no afecta la racha. La racha premia planificar.
+- **Los hábitos y las horas no cuentan.** Un hábito no sirve como una de
+  las 2 tareas, y marcarlos o no marcarlos no cambia la racha.
 - No hay escudos, ni recuperar días, ni pausas.
 
 ### Casos
@@ -59,6 +61,9 @@ mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 - Función `streak()`: días de racha, si cada uno cumplió hoy y mañana con
   su hora de confirmación, y las últimas siete fechas con la hora de cada
   uno o "reiniciada". Nunca devuelve tareas ni dice quién falló.
+- **Qué fecha es cada fila:** el día que se planificó, no la noche en que
+  se confirmó. "Mié 23 · Tú 9:42 pm" quiere decir que el plan del miércoles
+  23 se confirmó el martes a las 9:42 pm.
 - La racha se **calcula** leyendo `day_plans`. No hay contador guardado ni
   proceso nocturno.
 - Herramienta `ver_racha`. La vista `resumen` también la incluye.
@@ -69,8 +74,8 @@ mide planificar, no ejecutar. Vigilar la ejecución complicaría todo.
 ## Fuera de esta spec
 
 Ver la racha en la app (spec 03), aviso push cuando el otro cumple,
-historial de más de siete días, mejor racha, más de una pareja, que Julio
-cambie sus áreas.
+historial de más de siete días, mejor racha, más de una pareja, cambiar de
+compañero desde la app. Julio cambia sus áreas en la app (spec 07).
 
 ## Cómo se prueba
 

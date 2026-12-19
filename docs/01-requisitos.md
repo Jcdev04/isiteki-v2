@@ -80,6 +80,26 @@ Dijo que esto es lo que más le importa ahora:
 - **R12 · Ver a qué le dedico mi semana.** El avance semanal por categoría:
    qué voy haciendo y a qué le estoy dando más de mi vida.
 
+## Agregados por Jesús el 2026-12-19, al ver el diseño
+
+Los dijo mirando las primeras pantallas. Cambian cosas que antes estaban
+fuera (horas del día, tareas que se repiten, hábitos, cambiar áreas).
+
+- **R13 · Hora en las tareas.** "No hay hora." Quiero poder decir a qué
+   hora va una tarea y cuánto dura. No es obligatorio: una tarea puede
+   seguir sin hora.
+- **R14 · Hábitos.** "Tareas repetitivas que van durante todos los días o
+   algo así", y "poder definir" cuáles son. No quiero volver a anotarlas
+   cada día.
+- **R15 · Ver el día por bloques de tiempo.** "Tal vez tener ahí la vista
+   por bloque de tiempo como Google Calendar. Los que no tienen hora
+   debería considerarse." Sale de R6: me gustan los bloques, sin abrumar.
+- **R16 · Lo básico de una cuenta.** "Faltaría donde editar categorías,
+   algún tipo de perfil, settings. Cosas básicas."
+
+Ponerle hora a una tarea no es contar horas trabajadas. R12 se sigue
+midiendo en tareas hechas.
+
 Sobre Google Calendar: no se integra. Jesús le pedirá a su asistente (lo
 llamó "Duet") que cada mañana lea Isiteki y lo pase a su calendario. Lo
 único que Isiteki debe permitir es que se pueda leer desde fuera.

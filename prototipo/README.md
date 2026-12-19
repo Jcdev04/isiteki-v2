@@ -1,5 +1,9 @@
 # Prototipo de diseño · Isiteki v2
 
+> **Descartado (2026-12-19).** Jesús vio este prototipo y no le gustó. El
+> diseño vigente está en [`../diseno/`](../diseno/README.md) y la guía en
+> [`../docs/04-diseno.md`](../docs/04-diseno.md). Esto queda como historial.
+
 Sirve para una sola cosa: que Jesús apruebe **cómo se ve** la app antes de
 programarla en Android. Es HTML, CSS y JavaScript con datos de ejemplo. No
 hay servidor ni cuenta: nada sale de tu navegador. Es desechable, no es el

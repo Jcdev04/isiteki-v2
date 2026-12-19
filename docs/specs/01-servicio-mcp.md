@@ -14,11 +14,13 @@ esta spec. Sin app todavía.
    comprar pasajes y avanzar el login de Tindivo". Aparecen cuatro tareas en
    su Inbox, cada una con el área que Claude propuso.
 2. Dice "lo de los pasajes ponlo el jueves". Queda anotada en el jueves.
+   Dice "y la llamada con el banco mañana a las 3". Queda anotada mañana a
+   las 3:00 pm, con una hora de duración.
 3. Dice "planifica mañana". Claude le muestra primero lo que ya estaba
    anotado para mañana, propone dos o tres, pregunta cuál va primero y
    confirma. **Funciona aunque el Inbox tenga 20 cosas.**
 4. Dice "limpiemos mi inbox" cuando tiene ganas. Claude recorre lo que hay
-   y deja cada cosa en un día, en Después o eliminada.
+   y deja cada cosa en un día, en Para después o eliminada.
 5. A la mañana siguiente pregunta "¿qué me toca?" y ve lo primero arriba.
 6. Dice "ya terminé el PR" y queda hecha. Si se equivocó, "no, todavía no".
 
@@ -27,8 +29,9 @@ esta spec. Sin app todavía.
 ### Base de datos
 
 - Tablas `profiles`, `areas`, `tasks`, `day_plans`, `mcp_tokens` con las
-  combinaciones válidas de `03-arquitectura.md`. `missions` llega en la
-  spec 04; la columna `mission_id` se agrega ahí.
+  combinaciones válidas de `03-arquitectura.md`. Las tareas ya nacen con
+  `start_time`, `duration_min` y `rings`. `missions` llega en la spec 04
+  (ahí se agrega `mission_id`) y los hábitos en la spec 06.
 - RLS en todas.
 - Las áreas de cada persona se cargan al crear su cuenta. Para Jesús:
   Trabajo, Tindivo, Finanzas, Personal.
@@ -37,18 +40,18 @@ esta spec. Sin app todavía.
 
 | Función | Reglas que aplica |
 |---|---|
-| `capture(items[])` | Título de 1 a 200 caracteres, área opcional, día opcional. Sin día va al Inbox. Máximo 30 por llamada. No duplica un `client_id` repetido |
-| `organize(changes[])` | Por tarea: título, área, lugar, día, sacar del plan, o eliminar. Todo junto o nada. Anotar en un día no tiene límite |
+| `capture(items[])` | Título de 1 a 200 caracteres, área opcional, día opcional, hora opcional (solo con día) y duración (por defecto 60 minutos). Sin día va al Inbox. Máximo 30 por llamada. No duplica un `client_id` repetido |
+| `organize(changes[])` | Por tarea: título, área, lugar, día, hora, duración, si suena, sacar del plan, o eliminar. Todo junto o nada. Anotar en un día no tiene límite. Cambiar de día conserva la hora; salir al Inbox o a Para después la borra |
 | `complete(id, done)` | Marca o deshace |
 | `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Mínimo 2 tareas distintas y pendientes, máximo 3. Las anota en ese día con posición 1 a 3. Las que eran elegidas y no vinieron quedan anotadas, sin posición; las hechas no se tocan. Guarda la primera confirmación en `day_plans` |
 | `candidates(day)` | Anotadas en ese día, pendientes de días anteriores, Inbox. En ese orden |
-| `summary()` | Hoy, mañana, cantidad en Inbox |
+| `summary()` | Hoy, mañana, cantidad en Inbox y en Para después |
 
 ### Herramientas del conector
 
 | Herramienta | Llama a | Notas |
 |---|---|---|
-| `agregar_tareas` | `capture` | Recibe una lista. Claude parte lo dictado en tareas, propone área y pone día solo si Jesús lo dijo |
+| `agregar_tareas` | `capture` | Recibe una lista. Claude parte lo dictado en tareas, propone área y pone día y hora solo si Jesús los dijo |
 | `listar_tareas` | lectura | `vista`: `resumen`, `inbox`, `dia` (con fecha), `despues`, `candidatas` (con fecha) |
 | `organizar_tareas` | `organize` | Varias tareas en una llamada |
 | `completar_tarea` | `complete` | Sirve también para deshacer |
@@ -56,7 +59,11 @@ esta spec. Sin app todavía.
 
 Cinco herramientas. Las instrucciones del conector le piden a Claude:
 
-- No inventar fechas. Solo anotar en un día cuando Jesús dice el día.
+- No inventar fechas ni horas. Solo anotar en un día cuando Jesús dice el
+  día, y solo poner hora cuando Jesús dice la hora.
+- Las tareas se muestran en el orden del plan. La hora no cambia cuál es lo
+  primero.
+- Claude no prende la alarma de una tarea. Eso se hace en la app.
 - Al planificar, proponer dos o tres y preguntar cuál va primero. No exigir
   limpiar el Inbox antes.
 - **En día laboral, si hay pendientes de Trabajo, preguntar si alguno va
@@ -73,7 +80,8 @@ Cinco herramientas. Las instrucciones del conector le piden a Claude:
 
 ## Fuera de esta spec
 
-Racha, Julio, misiones, vista de semana, contexto, alarmas, app.
+Racha, Julio, misiones, vista de semana, hábitos, crear o cambiar áreas,
+contexto, alarmas, app.
 
 ## Pasos
 
@@ -91,7 +99,9 @@ Racha, Julio, misiones, vista de semana, contexto, alarmas, app.
 
 ## Cómo se prueba
 
-- Pruebas SQL: máximo de 3 elegidas pendientes, anotadas sin límite, mínimo
+- Pruebas SQL: una hora sin día se rechaza, cambiar de día conserva la
+  hora, volver al Inbox la borra, dos tareas a la misma hora se aceptan,
+  máximo de 3 elegidas pendientes, anotadas sin límite, mínimo
   de 2 al confirmar, tareas repetidas o ya hechas rechazadas al confirmar,
   `plan_day` no mueve las hechas, `organize` aplica todo o nada, captura
   repetida no duplica, combinaciones inválidas de campos rechazadas, orden
