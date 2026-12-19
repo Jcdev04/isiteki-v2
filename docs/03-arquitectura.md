@@ -1,6 +1,7 @@
 # 3. Arquitectura
 
-Versión 2, corregida con la auditoría de Codex (ver `AUDITORIA.md`).
+Versión 3. Incluye la auditoría de Codex (ver `AUDITORIA.md`) y, desde el
+2026-12-19, Misiones y tareas anotadas en cualquier fecha.
 
 ## Piezas
 
@@ -30,6 +31,7 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 | `profiles` | Una fila por persona: nombre, zona horaria, texto de contexto |
 | `areas` | Áreas de cada persona: nombre y color |
 | `tasks` | Las tareas |
+| `missions` | Las misiones: título, fecha fija, área y cuándo se cumplió |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día |
 | `duos` | La pareja de la racha (Jesús y Julio) y desde qué día existe |
 | `mcp_tokens` | Claves del conector, guardadas solo como huella (hash) |
@@ -41,24 +43,28 @@ Campos de una tarea:
 | `title` | El texto, tal como se soltó |
 | `area_id` | Área, puede estar vacía |
 | `place` | `inbox`, `day` o `later` |
-| `day` | Fecha, cuando `place = day` |
-| `position` | Orden dentro del día |
-| `show_on` | Fecha opcional en que una tarea de Después vuelve a aparecer |
+| `day` | Fecha en que está anotada, cuando `place = day`. Cualquier fecha |
+| `position` | Vacío si solo está anotada. 1, 2 o 3 si es una elegida del plan |
+| `mission_id` | Misión de la que es un paso, opcional |
 | `alarm_at` | Fecha y hora de la alarma, opcional |
 | `completed_at` | Cuándo se hizo |
 | `client_id` | Identificador que pone quien la crea, para no duplicarla |
 
 Combinaciones válidas (la base de datos rechaza las demás):
 
-| Lugar | `day` y `position` | `show_on` |
+| Lugar | `day` | `position` |
 |---|---|---|
-| Inbox | vacíos | vacío |
-| Día | los dos llenos | vacío |
-| Después | vacíos | opcional |
+| Inbox | vacío | vacío |
+| Día | lleno | vacío (anotada) o 1 a 3 (elegida) |
+| Después | vacío | vacío |
 
 - Una tarea hecha conserva su día. Replanificar no la mueve.
-- El foco no se guarda: es la primera tarea pendiente del día.
+- El foco no se guarda: es la elegida pendiente con la posición más baja.
 - Al mover o eliminar una tarea se borra su alarma si ya no corresponde.
+- Eliminar una misión no borra sus pasos: quedan como tareas sueltas.
+
+Con `day` para cualquier fecha ya no hace falta un campo aparte para "que
+vuelva a aparecer tal día": anotar una tarea en el jueves **es** eso.
 
 Cada fila pertenece a una persona. La base de datos impide por sí misma que
 una persona lea o cambie filas de otra (RLS).
@@ -67,19 +73,23 @@ una persona lea o cambie filas de otra (RLS).
 
 | Función | Qué hace |
 |---|---|
-| `capture(items[])` | Crea tareas en el Inbox. Cada una con título, área opcional y `client_id`. Si el `client_id` ya existe, no la crea otra vez |
-| `organize(changes[])` | Cambia título, área, lugar, fecha o alarma; o elimina. Todos los cambios de una llamada se aplican juntos o ninguno |
+| `capture(items[])` | Crea tareas. Cada una con título, área opcional, día opcional y `client_id`. Sin día va al Inbox. No duplica un `client_id` repetido |
+| `organize(changes[])` | Cambia título, área, lugar, día o alarma; saca del plan; o elimina. Todos los cambios de una llamada se aplican juntos o ninguno |
 | `complete(id, done)` | Marca hecha o deshace |
-| `plan_day(day, task_ids[], rest)` | Fija las tareas del día en orden y confirma |
-| `candidates(day)` | Pendientes de días anteriores, Después con `show_on` ya cumplido, e Inbox |
-| `summary()` | Hoy, mañana, cantidad en Inbox, racha y contexto |
+| `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Fija las elegidas en orden y confirma |
+| `candidates(day)` | Anotadas en ese día, pendientes de días anteriores, e Inbox |
+| `save_mission(...)` | Crea o cambia una misión y sus pasos; la marca cumplida; la elimina |
+| `week(start)` | Los siete días con sus tareas y misiones, y las hechas por área |
+| `summary()` | Hoy, mañana, cantidad en Inbox, próxima misión, racha y contexto |
 | `streak()` | Días seguidos y si cada uno ya cumplió |
 
-- El límite de 3 cuenta solo tareas **pendientes** del día.
+- El límite de 3 cuenta solo **elegidas pendientes** del día. Las anotadas
+  no tienen límite.
 - El mínimo de 2 se exige solo al confirmar, no en cada reajuste.
-- Toda función comprueba que las tareas que recibe son de quien llama.
-- El "día de hoy" lo calcula el servidor con la zona horaria de la persona
-  (America/Lima). El teléfono no decide qué día es.
+- Toda función comprueba que las tareas y misiones que recibe son de quien
+  llama.
+- El "día de hoy" y la semana (lunes a domingo) los calcula el servidor con
+  la zona horaria de la persona (America/Lima).
 
 ## Conector MCP
 

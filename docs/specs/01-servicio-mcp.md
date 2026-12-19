@@ -1,30 +1,34 @@
 # Spec 01 · Servicio y conector de Claude
 
-**Rama:** `spec/01-servicio` · **Día 1** · **Cubre:** R1, R3, R4 y parte de R8
+**Rama:** `spec/01-servicio` · **Día 1** · **Cubre:** R1, R3, R4, R10 y parte de R8
 
 ## Objetivo
 
-Que Jesús pueda soltar, organizar y planificar desde un chat de Claude en
-su teléfono, la misma noche en que se termina esta spec. Sin app todavía.
+Que Jesús pueda soltar, organizar, anotar en cualquier fecha y planificar
+desde un chat de Claude en su teléfono, la misma noche en que se termina
+esta spec. Sin app todavía.
 
 ## Qué puede hacer Jesús al terminar
 
 1. Le dicta a Claude: "tengo que pagar el recibo, revisar el PR de Víctor,
    comprar pasajes y avanzar el login de Tindivo". Aparecen cuatro tareas en
    su Inbox, cada una con el área que Claude propuso.
-2. Dice "planifica mañana". Claude le propone dos o tres, le pregunta cuál
-   va primero y confirma. **Esto funciona aunque el Inbox tenga 20 cosas.**
-3. Dice "limpiemos mi inbox" cuando tiene ganas. Claude recorre lo que hay
+2. Dice "lo de los pasajes ponlo el jueves". Queda anotada en el jueves.
+3. Dice "planifica mañana". Claude le muestra primero lo que ya estaba
+   anotado para mañana, propone dos o tres, pregunta cuál va primero y
+   confirma. **Funciona aunque el Inbox tenga 20 cosas.**
+4. Dice "limpiemos mi inbox" cuando tiene ganas. Claude recorre lo que hay
    y deja cada cosa en un día, en Después o eliminada.
-4. A la mañana siguiente pregunta "¿qué me toca?" y ve lo primero arriba.
-5. Dice "ya terminé el PR" y queda hecha. Si se equivocó, "no, todavía no".
+5. A la mañana siguiente pregunta "¿qué me toca?" y ve lo primero arriba.
+6. Dice "ya terminé el PR" y queda hecha. Si se equivocó, "no, todavía no".
 
 ## Alcance
 
 ### Base de datos
 
 - Tablas `profiles`, `areas`, `tasks`, `day_plans`, `mcp_tokens` con las
-  combinaciones válidas de `03-arquitectura.md`.
+  combinaciones válidas de `03-arquitectura.md`. `missions` llega en la
+  spec 04; la columna `mission_id` se agrega ahí.
 - RLS en todas.
 - Las áreas de cada persona se cargan al crear su cuenta. Para Jesús:
   Trabajo, Tindivo, Finanzas, Personal.
@@ -33,26 +37,26 @@ su teléfono, la misma noche en que se termina esta spec. Sin app todavía.
 
 | Función | Reglas que aplica |
 |---|---|
-| `capture(items[])` | Crea en Inbox. Título de 1 a 200 caracteres, área opcional. Máximo 30 por llamada. No duplica un `client_id` repetido |
-| `organize(changes[])` | Por tarea: título, área, lugar, fecha, o eliminar. Todo junto o nada. Si un día quedaría con más de 3 pendientes, rechaza y dice por qué |
+| `capture(items[])` | Título de 1 a 200 caracteres, área opcional, día opcional. Sin día va al Inbox. Máximo 30 por llamada. No duplica un `client_id` repetido |
+| `organize(changes[])` | Por tarea: título, área, lugar, día, sacar del plan, o eliminar. Todo junto o nada. Anotar en un día no tiene límite |
 | `complete(id, done)` | Marca o deshace |
-| `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Mínimo 2 tareas distintas y pendientes, máximo 3. Las pone en orden. Las pendientes que estaban en ese día y no vinieron vuelven al Inbox; las hechas no se tocan. Guarda la primera confirmación en `day_plans` |
-| `candidates(day)` | Pendientes de días anteriores, Después con fecha cumplida, Inbox |
+| `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Mínimo 2 tareas distintas y pendientes, máximo 3. Las anota en ese día con posición 1 a 3. Las que eran elegidas y no vinieron quedan anotadas, sin posición; las hechas no se tocan. Guarda la primera confirmación en `day_plans` |
+| `candidates(day)` | Anotadas en ese día, pendientes de días anteriores, Inbox. En ese orden |
 | `summary()` | Hoy, mañana, cantidad en Inbox |
 
 ### Herramientas del conector
 
 | Herramienta | Llama a | Notas |
 |---|---|---|
-| `agregar_tareas` | `capture` | Recibe una lista. Claude parte lo dictado en tareas y propone área |
-| `listar_tareas` | lectura | `vista`: `resumen`, `inbox`, `hoy`, `manana`, `despues`, `candidatas` |
+| `agregar_tareas` | `capture` | Recibe una lista. Claude parte lo dictado en tareas, propone área y pone día solo si Jesús lo dijo |
+| `listar_tareas` | lectura | `vista`: `resumen`, `inbox`, `dia` (con fecha), `despues`, `candidatas` (con fecha) |
 | `organizar_tareas` | `organize` | Varias tareas en una llamada |
 | `completar_tarea` | `complete` | Sirve también para deshacer |
 | `planificar_dia` | `plan_day` | |
 
 Cinco herramientas. Las instrucciones del conector le piden a Claude:
 
-- No inventar fechas.
+- No inventar fechas. Solo anotar en un día cuando Jesús dice el día.
 - Al planificar, proponer dos o tres y preguntar cuál va primero. No exigir
   limpiar el Inbox antes.
 - **En día laboral, si hay pendientes de Trabajo, preguntar si alguno va
@@ -69,7 +73,7 @@ Cinco herramientas. Las instrucciones del conector le piden a Claude:
 
 ## Fuera de esta spec
 
-Racha, Julio, contexto, alarmas, app.
+Racha, Julio, misiones, vista de semana, contexto, alarmas, app.
 
 ## Pasos
 
@@ -81,18 +85,19 @@ Racha, Julio, contexto, alarmas, app.
 3. Migración con tablas, restricciones y RLS.
 4. Funciones SQL y sus pruebas.
 5. Las cinco herramientas.
-6. Jesús hace los cinco puntos de arriba desde su teléfono.
+6. Jesús hace los seis puntos de arriba desde su teléfono.
 7. Jesús pone una alarma en el reloj del teléfono, 9:30 pm, "Planifica
    mañana". Es temporal, hasta la spec 03.
 
 ## Cómo se prueba
 
-- Pruebas SQL: máximo de 3 pendientes, mínimo de 2 al confirmar, tareas
-  repetidas o ya hechas rechazadas al confirmar, `plan_day` no mueve las
-  hechas, `organize` aplica todo o nada, captura repetida no duplica,
-  combinaciones inválidas de campos rechazadas.
+- Pruebas SQL: máximo de 3 elegidas pendientes, anotadas sin límite, mínimo
+  de 2 al confirmar, tareas repetidas o ya hechas rechazadas al confirmar,
+  `plan_day` no mueve las hechas, `organize` aplica todo o nada, captura
+  repetida no duplica, combinaciones inválidas de campos rechazadas, orden
+  de las candidatas.
 - Prueba de punta a punta de cada herramienta contra el proyecto real.
-- Prueba final: los cinco puntos, hechos por Jesús.
+- Prueba final: los seis puntos, hechos por Jesús.
 
 ## Preguntas abiertas
 

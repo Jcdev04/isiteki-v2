@@ -53,14 +53,36 @@ Capturar, limpiar y decidir son un solo hábito, no tres.
 
 ## Requisitos importantes, después de lo esencial
 
-- **R6 · Ver poco y claro.** Pocas cosas a la vista, con color por área de mi
-   vida. Me gustan los bloques de tiempo, pero sin abrumar.
-- **R7 · Entregas con fecha.** Un examen o una entrega debe aparecer en mi
-   semana como preparación de a pocos, no avisarme recién el mismo día.
+- **R6 · Ver poco y claro, por categorías.** Pocas cosas a la vista, con
+   color por área de mi vida. Las categorías son importantes para mí: quiero
+   algo organizado y visual. Me gustan los bloques de tiempo, pero sin
+   abrumar.
+- **R7 · Misiones.** Algo con fecha fija que no se mueve (el cumpleaños de
+   Juan, entregar un bot, un examen) y las tareas que tengo que hacer antes
+   para llegar listo (comprar el regalo; tarea 1, 2 y 3). Debe aparecer en mi
+   semana como preparación de a pocos, no avisarme recién el mismo día. A
+   veces no tiene pasos: solo quiero que quede anotado y me avise.
 - **R8 · Que la IA conozca mi contexto.** Que me cuestione y me ayude a
    priorizar entre tantos proyectos.
 - **R9 · Descansar sin culpa.** Saber que ya cumplí lo de hoy para tener ocio
    tranquilo, y trabajar enfocado para llegar ahí.
+
+## Agregados por Jesús el 2026-12-19
+
+Dijo que esto es lo que más le importa ahora:
+
+- **R10 · Planificar otras fechas.** No solo mañana: escoger un día
+   cualquiera, poner ahí una tarea y verlo. Tiene que ser muy fácil en el
+   teléfono, que es donde lo voy a usar.
+- **R11 · Revisar la semana.** Ver todo por fecha para mentalizarme de lo
+   que viene y no aceptar compromisos de más. No es solo planificar, es
+   también revisar.
+- **R12 · Ver a qué le dedico mi semana.** El avance semanal por categoría:
+   qué voy haciendo y a qué le estoy dando más de mi vida.
+
+Sobre Google Calendar: no se integra. Jesús le pedirá a su asistente (lo
+llamó "Duet") que cada mañana lea Isiteki y lo pase a su calendario. Lo
+único que Isiteki debe permitir es que se pueda leer desde fuera.
 
 ## También mencionado
 

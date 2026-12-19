@@ -30,7 +30,7 @@ está justificado y las exclusiones son sensatas.
 | 9 | Claude interpretó de más el descanso y dejó débil la prioridad del trabajo | Media | **Aceptado.** Se corrigió lo entendido y Claude pregunta primero por el trabajo desde el día 1 | `00-problema` Parte C · spec 01 |
 | 10 | El modelo de tareas era ambiguo | Media | **Aceptado.** Combinaciones válidas, el límite cuenta solo pendientes, cambios juntos o ninguno | `03-arquitectura`, Datos y Funciones |
 | 11 | La cola sin internet podía duplicar capturas | Media | **Aceptado.** Identificador único por captura; lo demás exige conexión | spec 03, Capturar y Sin internet |
-| 12 | Las entregas se resuelven con menos código | Media | **Aceptado.** Sin tabla de entregas: tareas normales con fecha y un paso final explícito | spec 04 |
+| 12 | Las entregas se resuelven con menos código | Media | **Aceptado, y luego revertido por Jesús** (ver "Cambios de Jesús"): vuelven como Misiones | spec 04 |
 | 13 | Promesas que las herramientas no cumplían | Baja | **Aceptado**, con un matiz: `agregar_tareas` sí recibe área opcional, para que dictar y clasificar sea una sola llamada | spec 01 |
 
 ## Recortes aceptados
@@ -68,6 +68,21 @@ Jesús pidió que fuera "dopamínico"; cuesta poco. Sin sonidos propios.
   que a medianoche se acaba. Cambiado en `01-requisitos`, `02-producto`,
   spec 02 y spec 03. En la respuesta de Codex de abajo todavía se lee
   "10:00 am": es el registro de lo que dijo, no la regla vigente.
+
+- **2026-12-19 · Vuelven las entregas, ahora como Misiones.** Codex había
+  propuesto quitar la tabla de entregas (hallazgo 12) y Claude lo aceptó.
+  Jesús dijo que es lo que más le importa ahora, así que vuelve como objeto
+  propio: `missions`, con fecha fija y pasos. Se conserva lo que Codex
+  señaló: el paso final no cierra la misión; se marca cumplida a mano.
+- **2026-12-19 · Entra la vista de Semana y planificar cualquier fecha.**
+  Estaban en "Fuera por ahora". Entran como lista de siete días, sin vista
+  de mes ni horas. Las tareas se anotan en cualquier fecha; el campo
+  `show_on` desaparece porque `day` ya lo cubre.
+- **2026-12-19 · Avance por área, sin horas.** Jesús preguntó por horas
+  dedicadas. Claude decidió contar tareas hechas por área: no pide
+  registrar nada.
+- **Costo:** el plan pasa de 5 días de construcción y 2 de uso a 6 y 1.
+- **Estos tres cambios no han sido auditados por Codex.**
 
 ## Respuesta completa de Codex
 

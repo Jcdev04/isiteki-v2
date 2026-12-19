@@ -1,16 +1,20 @@
 # Spec 03 · App Android
 
-**Rama:** `spec/03-app` · **Días 3 y 4** · **Cubre:** R1, R2, R3, R5, R6, R9
+**Rama:** `spec/03-app` · **Días 3 y 4** · **Cubre:** R1, R2, R3, R5, R6, R9, R10
 
 ## Objetivo
 
-Lo rápido en un toque: capturar, ver qué toca, planificar y que una alarma
-de verdad obligue a hacerlo.
+Lo rápido en un toque: capturar, ver qué toca, anotar en una fecha,
+confirmar el día y que una alarma de verdad obligue a hacerlo.
 
-## Las tres pantallas
+Todo se diseña para un teléfono y una mano: botones grandes, listas hacia
+abajo, nada que obligue a apuntar fino.
 
-Barra de abajo con tres pestañas: **Hoy · Inbox · Planificar**. Debajo de
-todo, siempre visible, el campo **"¿Qué tienes en la cabeza?"**.
+## Pantallas de esta spec
+
+Barra de abajo con dos pestañas: **Hoy · Inbox**. La tercera, **Semana**,
+llega en la spec 04. Debajo de todo, siempre visible, el campo
+**"¿Qué tienes en la cabeza?"**.
 
 ### Hoy (la que abre)
 
@@ -21,46 +25,76 @@ todo, siempre visible, el campo **"¿Qué tienes en la cabeza?"**.
  ▌ Pagar el recibo de luz
  ▌ Avanzar login de Tindivo
 
+ 2 más anotadas para hoy ›
+
+ Mañana sin planificar ›
+
  [ ¿Qué tienes en la cabeza?        ]
 ```
 
 - La barra de color a la izquierda es el área.
 - Tocar el círculo completa la tarea (animación corta y vibración). Aparece
   "Deshacer" unos segundos. La siguiente pendiente pasa a ser lo primero.
-- Mantener presionada una tarea: **Hoy no** (vuelve al Inbox).
-- Con todo lo planificado hecho: **"Listo por hoy"**.
-- Si hoy no está planificado: un solo botón, **"Planificar hoy"**, que abre
-  la pantalla Planificar con la fecha de hoy.
+- Mantener presionada una tarea: **Hoy no** (vuelve al Inbox) u **Otro día**.
+- "2 más anotadas para hoy" abre el día de hoy.
+- "Mañana sin planificar" abre el día de mañana. Cuando está confirmado
+  dice "Mañana listo ✓".
+- Con todo lo elegido hecho: **"Listo por hoy"**.
+- Si hoy no está confirmado: un solo botón, **"Planificar hoy"**.
 
 ### Inbox
 
 - Lo más nuevo arriba.
-- Cada tarea tiene tres botones a la vista: **Hoy · Mañana · Después**.
+- Cada tarea tiene tres botones a la vista: **Hoy · Mañana · Otro día**.
   Deslizar la elimina, con "Deshacer".
-- **Hoy con el día lleno:** sale la lista de las tres de hoy y se toca la
-  que sale. Los dos cambios se envían juntos.
+- **Otro día** abre una hoja desde abajo con los próximos siete días como
+  botones grandes (`Lun 21`, `Mar 22`…), "Elegir fecha" (el calendario del
+  sistema) y "Sin fecha" (va a Después).
+- **Hoy con el plan lleno:** sale la lista de las tres elegidas y se toca
+  la que sale. Los dos cambios se envían juntos.
 - Tocar el punto de color cambia el área: salen las de la persona, un toque.
 - Tocar el texto lo edita.
 - Con el Inbox vacío: "Nada pendiente de decidir".
 
-### Planificar
+### Un día
 
-Una sola pantalla que sirve para cualquier fecha. Abre con mañana; desde
-"Planificar hoy" abre con hoy.
+Una sola pantalla que sirve para cualquier fecha. Se llega desde Hoy, desde
+la alarma y, en la spec 04, tocando un día en Semana.
 
-- Arriba, lo elegido para ese día.
-- Abajo, las candidatas en este orden: lo que quedó pendiente, lo de
-  Después cuya fecha ya llegó, y el Inbox.
-- Tocar una candidata la sube. Tocar una elegida la marca como **lo
-  primero**. No hay que arrastrar.
-- Botón **Confirmar mi día**, activo con 2 o 3 tareas. Al confirmar se
-  actualiza la racha.
-- No pide limpiar nada antes. Con dos toques y confirmar alcanza.
+```
+ ‹  Jueves 24
+
+ Elegidas
+ ▌ 1  Probar el bot con datos reales
+ ▌ 2  Comprar regalo de Juan
+
+ Anotadas
+ ▌ Llamar al banco                     [Elegir]
+
+ Pendientes e Inbox
+ ▌ Renovar el dominio                  [Elegir]
+ ▌ Cotizar pasajes                     [Elegir]
+
+ [ Confirmar mi día ]
+
+ [ Anotar algo para el jueves 24     ]
+```
+
+- Tocar **Elegir** sube la tarea a las elegidas. Tocar una elegida la marca
+  como la número 1. No hay que arrastrar.
+- Lo que ya estaba anotado para ese día sale primero y ya elegido, hasta
+  tres. Si no hay nada que cambiar, confirmar es un toque.
+- **Confirmar mi día** aparece solo para hoy y mañana, activo con 2 o 3
+  elegidas. Al confirmar se actualiza la racha.
+- En cualquier otra fecha no hay elegidas ni confirmar: es solo la lista de
+  lo anotado, para ver y ajustar.
+- El campo de abajo aquí anota directo en ese día, no en el Inbox.
+- Cada tarea tiene **Otro día** al mantenerla presionada.
 
 ## Capturar
 
-- Escribir y enviar. La tarea aparece en el Inbox al instante y el campo
-  queda listo para la siguiente. No pregunta nada.
+- Escribir y enviar. La tarea aparece al instante y el campo queda listo
+  para la siguiente. No pregunta nada.
 - Sin internet se guarda en el teléfono y se envía sola cuando vuelve. Cada
   captura lleva un identificador único para que un reintento no la duplique.
 - Para dictar se usa el micrófono del teclado.
@@ -70,27 +104,22 @@ Una sola pantalla que sirve para cualquier fecha. Abre con mañana; desde
 Se puede ver la última copia y capturar. Completar, mover y confirmar
 necesitan conexión: si no hay, la app lo dice y no finge que funcionó.
 
-## Alarmas
+## Alarma de planificar
 
-Se construye primero la de planificar y se prueba en el teléfono real. La
-de tareas entra el día 5, solo si la primera ya funciona bien.
-
-- **Alarma de planificar.** Diaria, a la hora que elija Jesús (por defecto
-  9:30 pm). Antes de sonar pregunta al servicio si mañana ya está
-  confirmado; si lo está, no suena. Botones: **Planificar ahora** y **En 30
-  minutos**.
-- La pantalla de la alarma dice **"La racha vence a las 11:59 pm"**. Desde
-  las 11:30 pm ya no ofrece posponer.
+- Diaria, a la hora que elija Jesús (por defecto 9:30 pm). Antes de sonar
+  pregunta al servicio si mañana ya está confirmado; si lo está, no suena.
+- Botones: **Planificar ahora** y **En 30 minutos**.
+- La pantalla dice **"La racha vence a las 11:59 pm"**. Desde las 11:30 pm
+  ya no ofrece posponer.
 - La alarma recuerda **qué fecha** tocaba planificar. Si se ignora y cruza
   la medianoche, sigue abriendo esa fecha, que ahora es hoy: la racha ya se
   perdió, pero el día todavía se puede ordenar.
 - Suena hasta 3 minutos. Sin respuesta, vuelve a sonar a los 30.
-- **Alarma de una tarea** (día 5). Se pone al editar la tarea, esté donde
-  esté. Sirve también para un recordatorio simple: una tarea en Después con
-  alarma. Botones: **Hecha** y **En 10 minutos**.
-- Las alarmas sobreviven a reiniciar el teléfono.
+- Sobrevive a reiniciar el teléfono.
 - Al instalar, la app pide los permisos de alarma exacta y de pantalla
   completa y explica para qué.
+
+La alarma de una tarea llega en la spec 05.
 
 ## Entrar y ajustes
 
@@ -99,16 +128,16 @@ de tareas entra el día 5, solo si la primera ya funciona bien.
 
 ## Fuera de esta spec
 
-Crear o cambiar áreas, buscar, ver tareas hechas, lista completa de
-Después, arrastrar para ordenar, acceso directo en el ícono, widget,
-generar claves, sonidos propios, tema a medida, tablets.
+Semana y misiones (spec 04), alarma de tarea (spec 05), crear o cambiar
+áreas, buscar, ver tareas hechas, lista completa de Después, arrastrar para
+ordenar, acceso directo en el ícono, widget, sonidos propios, tablets.
 
 ## Entregas parciales
 
 | Día | Se puede probar en el teléfono |
 |---|---|
-| 3 (parte A) | Entrar, capturar con y sin internet, ver Hoy, completar y deshacer, Inbox con sus botones, meter un imprevisto en Hoy con el día lleno |
-| 4 (parte B) | Planificar mañana y hoy, racha visible, alarma de planificar (incluido posponer pasada la medianoche), "Listo por hoy" |
+| 3 (parte A) | Entrar, capturar con y sin internet, ver Hoy, completar y deshacer, Inbox con Hoy, Mañana y Otro día, meter un imprevisto con el plan lleno |
+| 4 (parte B) | Abrir un día, elegir y confirmar hoy o mañana, anotar algo en una fecha, racha visible, alarma de planificar, "Listo por hoy" |
 
 ## Cómo se prueba
 
@@ -116,7 +145,7 @@ generar claves, sonidos propios, tema a medida, tablets.
 - **La prueba que más importa:** a las 11:30 pm, con muchas cosas en el
   Inbox, dejar listo mañana en menos de un minuto.
 - Pruebas automáticas solo para la cola de capturas y para el cálculo de
-  cuándo suena cada alarma.
+  cuándo suena la alarma.
 
 ## Preguntas abiertas
 
