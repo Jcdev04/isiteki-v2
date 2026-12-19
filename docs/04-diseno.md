@@ -79,7 +79,8 @@ maletín, moneda, corazón, casa y libro.
   suave, y por su nombre escrito en su color.
 - La casilla de una tarea lleva el borde del color fuerte de su área.
 - "Lo primero" y su botón "Hecha" toman el color del área de esa tarea. No
-  hay un azul propio de la app.
+  hay un azul propio de la app. Es la única excepción a "el botón principal
+  es oscuro"; Jesús la confirmó el 2026-12-19.
 
 ## Tipografía
 

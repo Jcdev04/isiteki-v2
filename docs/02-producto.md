@@ -374,7 +374,7 @@ Android en la Mac.
 | 19 | ¿Cuántos hábitos y áreas? | Propuesta: 6 y 6 |
 | 20 | ¿Claude pone horas y crea hábitos? | Propuesta: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app |
 
-| 21 | ¿El botón "Hecha" es del color del área o siempre oscuro? | Dibujado: del color del área, como en el estilo que eligió Jesús. Codex lo prefiere oscuro, igual en toda la app |
+| 21 | ¿El botón "Hecha" es del color del área o siempre oscuro? | **Decidido: del color del área.** Codex lo prefería oscuro |
 | 22 | ¿Cada hábito elige su ícono? | Propuesta: sí, opcional. Si no, usa el de su área |
 
 Las propuestas 14 a 20 son lo que recomendaron Codex y Claude al revisar

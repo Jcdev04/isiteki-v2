@@ -241,7 +241,7 @@ quitar."
 
 | Tema | Codex | Qué quedó |
 |---|---|---|
-| Color del botón "Hecha" | Siempre oscuro, igual en toda la app | **Del color del área**, como en el estilo que Jesús eligió. Queda como decisión 21 para él |
+| Color del botón "Hecha" | Siempre oscuro, igual en toda la app | **Jesús decidió (2026-12-19): del color del área** |
 | Casilla en cada bloque de la vista por horas | No: tocar el bloque abre la tarea | Se hizo como dice Codex |
 | Guardar al tocar un día | No: se pierde la opción de poner hora | Se hizo como dice Codex: un solo botón de guardar |
 | Ícono de cada hábito | Propio, no solo el del área | Se hizo como dice Codex, opcional |
