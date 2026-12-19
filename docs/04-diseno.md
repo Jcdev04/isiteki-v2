@@ -188,7 +188,7 @@ Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
 
 ## Las pantallas
 
-Son 28. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
+Son 29. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
 una está en las specs; aquí va solo qué manda.
 
 | Pantalla | Qué manda | Spec |
@@ -211,6 +211,7 @@ una está en las specs; aquí va solo qué manda.
 | Misión | La fecha y cuánto falta | 04 |
 | Hábitos | Los círculos para marcar hoy | 06 |
 | Hábito nuevo o cambiar | Qué quiero repetir | 06 |
+| Hábito de hoy (hoja) | Las cuatro acciones | 06 |
 | Racha (pendiente y confirmada) | El número | 03 |
 | Alarma para planificar | La hora y "Planificar ahora" | 03 |
 | Perfil | — | 03 y 07 |
@@ -272,7 +273,7 @@ animaciones decorativas, rojo para lo atrasado.
   programar, todo lo que se toca acepta el dedo en 48 × 48 como mínimo,
   aunque el dibujo mida 28 (casillas) o 38 (hábitos).
 
-A 360 de ancho (teléfono angosto) se probaron las 28 pantallas actuales:
+A 360 de ancho (teléfono angosto) se probaron las 29 pantallas actuales:
 no se corta ni se monta ningún texto. En pantallas más bajas, Semana y
 Racha son más largas que la pantalla y se desplazan.
 

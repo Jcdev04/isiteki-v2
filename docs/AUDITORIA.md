@@ -366,6 +366,25 @@ tareas hechas no ocupen, y que una tarea que se muda a un día donde
 su hora está ocupada llegue sin hora. Tampoco se puede probar el toque de
 un bloque de media hora (33 de alto) sin la app en el teléfono.
 
+### Después: el hábito es una tarea que se repite
+
+Jesús lo definió así: "el hábito sería como una tarea pero programada que
+se repite, lo podemos modificar el mismo día, acomodar". Cambios:
+
+- El hábito tiene duración, como una tarea. En la vista por horas es un
+  bloque igual, con el ícono de repetir (antes era una línea delgada).
+- El de hoy se acomoda: cambiar la hora solo por hoy, o "Hoy no". Hoja
+  nueva, "Hábito de hoy".
+- Sigue sin entrar en el plan de 3, la racha ni Semana.
+
+También pidió: "ayúdame a pensar, no me dejes todo a mí". Desde aquí las
+reglas que estaban como "propuesta" quedaron decididas por Claude, cada
+una con su motivo, en la tabla de `02-producto.md`. **Ninguna de estas
+decisiones la revisó Codex.**
+
+Quedó fuera a propósito: que un hábito suene con alarma. La alarma de
+planificar ya suena cada noche; se ve después de una semana de uso.
+
 ### Una regla que cambió
 
 "Confirmar hoy" ahora vuelve a Hoy. Antes, todo confirmar llevaba a Racha.

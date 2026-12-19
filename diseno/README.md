@@ -6,7 +6,7 @@ https://claude.ai/artifact/JkugCCsFjWuDvyPNtwy9u8
 Esta carpeta guarda una copia de cómo quedó el 19 de diciembre de 2026.
 La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 
-- `capturas/`: una imagen por pantalla (28) y cinco hojas `fila1` a
+- `capturas/`: una imagen por pantalla (29) y cinco hojas `fila1` a
   `fila5` con varias juntas. Son de la **última versión**, ya corregida
   con la auditoría pantalla por pantalla.
 - `auditorias/`: cuatro informes, en orden.
@@ -16,7 +16,7 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
     simplificarlas.
   - `auditoria-codex-3.md`: auditoría completa, pantalla por pantalla, de
     las 23 simplificadas. Trae una nota del 1 al 10 para cada una. De ahí
-    salió la versión actual, de 28.
+    salió la versión actual, de 29.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son tres capas:

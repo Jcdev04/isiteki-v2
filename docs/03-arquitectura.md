@@ -34,7 +34,7 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 | `tasks` | Las tareas |
 | `missions` | Las misiones: título, fecha fija, área y cuándo se cumplió |
 | `habits` | Los hábitos: título, área, ícono opcional, qué días se repite, hora opcional, orden y desde cuándo dejó de repetirse. Hasta 6 activos |
-| `habit_checks` | Una fila por hábito y por día en que se marcó hecho |
+| `habit_checks` | Una fila por hábito y por día en que pasó algo: se marcó hecho, se movió de hora solo ese día (`start_time`) o se saltó (`skipped`) |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día |
 | `duos` | La pareja de la racha (Jesús y Julio) y desde qué día existe |
 | `mcp_tokens` | Claves del conector, guardadas solo como huella (hash) |
@@ -78,8 +78,9 @@ Combinaciones válidas (la base de datos rechaza las demás):
   Claude. Si choca, rechaza el cambio y devuelve qué tarea ocupa ese rato y
   hasta qué hora. Nadie reacomoda nada. Las tareas hechas no ocupan.
   `duration_min` es múltiplo de 30, mínimo 30.
-- **Un hábito con hora ocupa 30 minutos** desde su hora, los días de
-  `habits.days`, salvo que ya esté marcado ese día. La comprobación de
+- **Un hábito con hora ocupa su rato** (su hora de ese día más
+  `duration_min`), los días de `habits.days`, salvo que ya esté marcado o
+  saltado ese día. La comprobación de
   arriba lo cuenta igual que a una tarea. `save_habit` hace la misma
   comprobación contra otros hábitos y contra las tareas pendientes de hoy
   en adelante, y rechaza diciendo qué lo ocupa.
@@ -93,7 +94,11 @@ Hábitos:
 
 - `habits.days` guarda los días de la semana en que toca (de lunes a
   domingo). "Todos los días" son los siete.
-- Un hábito está hecho en un día si hay una fila en `habit_checks`.
+- Un hábito está hecho en un día si su fila de `habit_checks` dice `done`.
+- **El hábito de un día es como una tarea de ese día.** Su hora es la de
+  `habit_checks.start_time` si existe y, si no, la de `habits.start_time`.
+  `habits.duration_min` dice cuánto dura (múltiplo de 30, por defecto 30).
+  Si la fila dice `skipped`, ese día no aparece ni ocupa su rato.
   Desmarcar borra la fila.
 - No hay filas para los días no hechos ni contador de racha: lo que se ve
   en pantalla se calcula con `days` y las marcas.
@@ -122,6 +127,7 @@ una persona lea o cambie filas de otra (RLS).
 | `streak()` | Días seguidos y si cada uno ya cumplió |
 | `save_habit(...)` | Crea o cambia un hábito, o lo deja de repetir. Rechaza el séptimo activo |
 | `check_habit(id, done)` | Marca o desmarca un hábito **para hoy**. No se marcan otros días |
+| `adjust_habit_today(id, start_time \| skipped)` | Mueve la hora del hábito solo por hoy, o lo salta hoy. Rechaza una hora ocupada diciendo qué la ocupa |
 | `habits()` | Los hábitos activos con sus marcas de esta semana |
 | `save_area(...)` | Crea o cambia un área (nombre, color, ícono), o la elimina. Rechaza la séptima |
 

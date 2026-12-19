@@ -173,7 +173,7 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
                   f'gap: 8px"><span style="flex: none; width: 46px; text-align: right; {SEC}">{lab}</span>'
                   f'<span style="flex: 1; height: 1px; background: {LINE}"></span></div>\n')
 
-    def block(t0, t1, title, area, note='', done=False):
+    def block(t0, t1, title, area, note='', done=False, icon=None, href=None):
         ar = AREAS[area]
         hgt = y(t1) - y(t0) - 3
         tall = hgt >= 50
@@ -181,25 +181,28 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
         extra_ = f'<span style="font-size: 13px; line-height: 18px; font-weight: 500; color: {ar["text"]}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{note}</span>' if note and tall else ''
         wrap = 'white-space: nowrap; overflow: hidden; text-overflow: ellipsis'
         pre = f'<span style="flex: none; display: flex; color: {T2}">{ic("check", 14, 3)}</span>' if done else ''
+        if icon and not done:
+            pre = f'<span style="flex: none; display: flex; color: {ar["text"]}">{ic(icon, 15, 2.4)}</span>'
         lay = 'flex-direction: column; justify-content: center; gap: 1px' if tall else 'align-items: center; gap: 6px'
+        if href:
+            return (f'<a href="{href}.dc.html" aria-label="Hábito: {title}. Abrir" style="position: absolute; left: 62px; right: 12px; top: {y(t0) + 1}px; '
+                    f'height: {hgt}px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; background: {ar["tint"]}; display: flex; {lay}; overflow: hidden">'
+                    f'{pre}<span style="font-size: 14px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{title}</span></a>\n')
         pos = 'left: 62px; right: 12px'
         return (f'<button aria-label="{title}{", hecha" if done else ""}. Abrir" style="position: absolute; {pos}; top: {y(t0) + 1}px; '
                 f'height: {hgt}px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; background: {G if done else ar["tint"]}; display: flex; {lay}; overflow: hidden">'
                 f'{pre}<span style="font-size: 14px; line-height: 20px; font-weight: 700; color: {T2 if done else INK}{deco}; '
                 f'{wrap}; max-width: 100%; text-align: left">{title}</span>{extra_}</button>\n')
 
-    def habit(t0, title, area, done=False):
-        ar = AREAS[area]
-        return (f'<button aria-label="Hábito: {title}{", hecho" if done else ""}" style="position: absolute; left: 62px; right: 12px; top: {y(t0) + 2}px; '
-                f'height: 30px; box-sizing: border-box; padding: 0 10px; display: flex; align-items: center; gap: 6px; '
-                f'border-left: 3px solid {ar["strong"]}; font-size: 13px; line-height: 18px; font-weight: 600; color: {T2}">'
-                f'{ic("check" if done else "repeat", 14, 2.6)}<span>{title}</span></button>\n')
+    def habit(t0, title, area, done=False, dur=0.5):
+        """Un hábito con hora es una tarea que se repite: mismo bloque, con el ícono de repetir."""
+        return block(t0, t0 + dur, title, area, done=done, icon='repeat', href=None if done else 'Habito-hoy')
 
     if busy:
         blocks = (habit(7, 'Tomar agua al despertar', 'personal', True)
                   + block(8, 8.5, 'Responder correos', 'trabajo', done=True)
                   + block(8.5, 9, 'Pagar el internet', 'finanzas', done=True)
-                  + block(9, 10.5, 'Probar el bot con datos reales', 'trabajo', '9:00 – 10:30 am')
+                  + block(9, 10.5, 'Probar el bot con datos reales', 'trabajo')
                   + block(10.5, 11, 'Llamar a Víctor', 'trabajo')
                   + block(11, 12, 'Avanzar login de Tindivo', 'tindivo', '11:00 am – 12:00 pm')
                   + block(12, 12.5, 'Llamar al banco', 'finanzas')
@@ -240,7 +243,7 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
                   f'font-size: 14px; line-height: 20px; font-weight: 700; color: {T2}">Sin hora · 2{ic("chevron-down", 18, 2.2)}</button>\n'
                   f'<div style="flex: none">{card([loose("Llamar al banco", "finanzas", "Elegida"), loose("Ordenar el escritorio", "personal", "Anotada")])}</div>')
         top_gap = 10
-    shift = y(8.5) - 4
+    shift = (y(10) if busy else y(8.5)) - 4
     body = f"""
 {hoy_header('horas')}
 <div style="flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; margin: 0 16px; padding: 8px 8px 8px 10px; box-sizing: border-box; border-radius: 20px; background: {W}; box-shadow: {SH2}">
@@ -260,6 +263,26 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
 <div style="flex: none; display: flex; padding-top: 10px">{capture().replace('margin: auto 16px 10px', 'flex: 1; margin: 0 16px 10px')}</div>
 {nav('Hoy')}{extra}"""
     return page(title, body)
+
+
+def habito_hoy():
+    """Tocar un hábito en la vista por horas: se acomoda solo por hoy, como una tarea."""
+    def item(icon, text, color=INK, href='Hoy-horas-llena'):
+        return (f'<a href="{href}.dc.html" style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 6px; '
+                f'font-size: 16px; line-height: 22px; font-weight: 700; color: {color}">'
+                f'<span style="flex: none; display: flex">{ic(icon, 22)}</span><span style="flex: 1">{text}</span></a>')
+    sep = f'<div style="height: 1px; background: {G}"></div>'
+    inner = f"""
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h2 style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -0.02em">Caminar 20 minutos</h2>
+<div style="font-size: 15px; line-height: 22px; font-weight: 500; color: {T2}">Hábito · hoy de 4:00 a 4:30 pm</div></div>
+<div style="display: flex; flex-direction: column">
+{item('check', 'Hecho')}{sep}
+{item('clock', 'Cambiar la hora, solo hoy', href='Cuando-ocupado')}{sep}
+{item('x', 'Hoy no')}{sep}
+{item('pencil', 'Cambiar el hábito', href='Habito-nuevo')}
+</div>"""
+    return hoy_horas(True, sheet_over(inner), 'Hábito de hoy')
 
 
 def hoy_listo():
@@ -688,6 +711,12 @@ def habito_nuevo():
     a = 'font-weight: 700">Área<span style="font-weight: 500; color: ' + T2 + '"></span></div>\n<div style="display: flex; flex-wrap: wrap; gap: 6px">'
     assert html.count(a) == 1, 'area'
     html = html.replace(a, a.replace('"></span>', '">Opcional</span>') + chip('Sin área', False, 'tag'))
+    a = '">Otra hora</button></div>\n</div>\n'
+    assert html.count(a) == 1, 'hora'
+    dur = (f'<div style="display: flex; flex-direction: column; gap: 8px">'
+           f'<div style="padding: 0 4px; font-size: 14px; line-height: 20px; font-weight: 700">Duración</div>'
+           f'<div style="display: flex; flex-wrap: wrap; gap: 6px">{chip("30 min", True)}{chip("1 hora")}{chip("Otra")}</div></div>\n')
+    html = html.replace(a, a + dur)
     icons = ''
     for icn in ['book', 'droplet', 'walk', 'run', 'bed', 'target']:
         on = icn == 'book'
@@ -831,13 +860,13 @@ POS = {'Hoy-lista': (0, 0), 'Hoy-horas': (0, 1), 'Inbox': (0, 2), 'Cuando': (0, 
        'Semana': (1, 0), 'Racha': (1, 1), 'Racha-lista': (1, 2), 'Habitos': (1, 3), 'Habito-nuevo': (1, 4), 'Mision': (1, 5),
        'Perfil': (2, 0), 'Areas': (2, 1), 'Area-editar': (2, 2), 'Alarma': (2, 3), 'Entrar': (2, 4), 'Entrar-codigo': (2, 5),
        'Cual-sale': (3, 0), 'Hoy-listo': (3, 1), 'Hoy-sin-plan': (3, 2), 'Dia-hoy': (3, 3), 'Sin-conexion': (3, 4),
-       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6), 'Hoy-horas-llena': (3, 7), 'Cuando-ocupado': (3, 8)}
+       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6), 'Hoy-horas-llena': (3, 7), 'Cuando-ocupado': (3, 8), 'Habito-hoy': (3, 9)}
 SCREENS3 = [(f, TITLES.get(f, t), NEW.get(f, fn)) for f, t, fn, r, c in gen2.SCREENS2]
 SCREENS3 += [('Cuando-hora', 'Cuándo · con hora', cuando_hora), ('Area-editar', 'Áreas · editar', area_editar),
              ('Dia-hoy', 'Planificar hoy', lambda: dia('hoy')), ('Dia-sin-conexion', 'Confirmar sin conexión', lambda: dia('sin_conexion')),
              ('Inbox-menu', 'Inbox · menú de una tarea', inbox_menu),
              ('Hoy-horas-llena', 'Hoy · por horas · día cargado', lambda: hoy_horas(True, title='Hoy · por horas · día cargado')),
-             ('Cuando-ocupado', 'Cuándo · hora ocupada', cuando_ocupado)]
+             ('Cuando-ocupado', 'Cuándo · hora ocupada', cuando_ocupado), ('Habito-hoy', 'Hábito de hoy', habito_hoy)]
 
 
 def lighten(html):

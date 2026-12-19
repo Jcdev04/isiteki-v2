@@ -46,7 +46,7 @@ Más adelante una web usa el mismo servicio.
 | **Hora** | A qué hora va una tarea anotada, y cuánto dura. Es opcional |
 | **Para después** | Lo que no es para ahora y no tiene día. Antes se llamaba "Después" |
 | **Misión** | Algo con fecha fija que no se mueve, con las tareas que hay que hacer antes |
-| **Hábito** | Algo que se repite solo los días que toca. No es una tarea |
+| **Hábito** | Una tarea programada que se repite sola los días que toca. No entra en el plan de 3 |
 | **Área** | La categoría de vida, con color e ícono: Trabajo, Tindivo, Finanzas, Personal |
 
 No hay prioridades, etiquetas ni subproyectos.
@@ -79,17 +79,26 @@ Una misión es **una fecha que no se mueve** y lo que hay que hacer antes.
 
 ## Hábitos
 
-Un hábito es algo que Jesús quiere repetir: tomar agua al despertar, caminar
-20 minutos, revisar los números de Tindivo.
+Un hábito es **una tarea programada que se repite** (palabras de Jesús):
+tomar agua al despertar, caminar 20 minutos, revisar los números de
+Tindivo.
 
 - Se define una vez: qué es, qué días se repite (todos los días, de lunes a
-  viernes, o los días que elija) y, si quiere, una hora, un área y un
-  ícono para reconocerlo.
+  viernes, o los días que elija) y, si quiere, una hora con su duración,
+  un área y un ícono para reconocerlo.
 - **Aparece solo en Hoy los días que toca.** No hay que volver a anotarlo.
 - Se marca con un toque, desde Hoy o desde la pestaña Hábitos.
-- **No es una tarea.** No ocupa ninguno de los 3 lugares del plan, no cuenta
-  para la racha con Julio, no cambia "Listo por hoy" y no entra en las
-  tareas hechas de la semana.
+- **El de hoy se acomoda como una tarea.** Si hoy no puedo caminar a las
+  4:00, lo muevo a otra hora **solo por hoy**, o digo "Hoy no". Mañana
+  vuelve a su hora de siempre. Para cambiarlo para siempre se edita el
+  hábito.
+- **Con hora, ocupa su rato** igual que una tarea (una cosa a la vez).
+- **No entra en el plan de 3.** No ocupa ninguno de los 3 lugares, no
+  cuenta para la racha con Julio, no cambia "Listo por hoy" y no entra en
+  las tareas hechas de la semana. Por qué: el plan es lo que elijo cada
+  noche, y un hábito no se elige, viene solo. Si contaran, cuatro hábitos
+  diarios llenarían los tres lugares todos los días y no quedaría sitio
+  para decidir nada.
 - **No se acumula.** Si ayer no lo hice, hoy aparece una sola vez. No hay
   deuda, ni rojo, ni racha propia del hábito.
 - Máximo 6 hábitos activos. Es lo que cabe en la fila de Hoy.
@@ -140,8 +149,9 @@ Un hábito es algo que Jesús quiere repetir: tomar agua al despertar, caminar
       hasta elegir otra hora. No mueve nada por su cuenta. Las tareas
       hechas no ocupan.
     - **Un hábito con hora también ocupa su rato** los días que toca (lo
-      decidió Jesús). Ocupa media hora desde su hora. No se le pregunta
-      duración, para que crear un hábito siga siendo igual de corto.
+      decidió Jesús). Tiene duración como una tarea; viene marcada media
+      hora. El de hoy se puede mover solo por hoy para hacerle sitio a
+      otra cosa.
     - Si pasa la hora y no la hice, no pasa nada: sigue en su sitio, sin
       rojo y sin la palabra "atrasada".
     - **La hora no suena sola.** Solo suena si prendo "Sonar una alarma a
@@ -180,7 +190,7 @@ Debajo, las tareas **sin hora** en una lista corta que se puede plegar,
 cada una con un reloj para ponerle hora. Y después el día dibujado de 7 am
 a 11 pm, abierto cerca de la hora actual, con cada tarea como un
 bloque del color de su área y una línea roja en la hora actual. Los hábitos
-con hora salen como una línea delgada. No se arrastra nada: tocar un bloque
+con hora salen como un bloque más, con el ícono de repetir. No se arrastra nada: tocar un bloque
 abre la tarea.
 
 Estados de Hoy: "Listo por hoy" cuando termino lo elegido; "Hoy no tiene
@@ -350,43 +360,48 @@ construye lo demás.
 Si algo se atrasa, se corren la spec 05 y después la 07, en ese orden. Las
 specs 01 a 04 no se recortan.
 
-El diseño ya está aprobado en su estilo (`04-diseno.md`). Falta que Jesús
-confirme las reglas marcadas como "Propuesta" en la tabla de abajo.
+El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
+están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están
+aplicadas, con su motivo, y Jesús las cambia cuando quiera.
 
 El día 1 no puede empezar hasta que Julio entregue la cuenta de Supabase
 (decisión 5). Antes de programar la app hay que tener listo el entorno de
 Android en la Mac.
 
-## Decisiones que necesita Jesús
+## Decisiones
+
+Jesús pidió no cargar él solo con cada decisión ("ayúdame a pensar, no me
+dejes todo a mí"). Por eso ya no quedan "propuestas" esperando: lo que no
+decidió él lo decidió Claude, y aquí dice por qué.
 
 | # | Decisión | Estado |
 |---|---|---|
-| 1 | ¿Máximo 3 elegidas por día, o 5? | Propuesta: 3 pendientes a la vez. Al terminar una entra otra |
+| 1 | ¿Máximo 3 elegidas por día, o 5? | Decidió Claude: 3 pendientes a la vez. Al terminar una entra otra. Por qué: el dolor de Jesús es no saber por cuál empezar; con 5 vuelve a ser una lista |
 | 2 | ¿Hora límite de la racha? | **Decidido: 11:59 pm de la noche anterior** |
-| 3 | ¿Hay días de descanso? | Propuesta: sí, "mañana descanso" cuenta como cumplido |
-| 4 | ¿Julio usa su propia cuenta de Claude? | Propuesta: sí, una gratis y separada |
+| 3 | ¿Hay días de descanso? | Decidió Claude: sí, "mañana descanso" cuenta como cumplido. Por qué: Jesús quiere poder descansar sin culpa y sin perder la racha |
+| 4 | ¿Julio usa su propia cuenta de Claude? | Decidió Claude: sí, una gratis y separada. Por qué: cada uno ve solo lo suyo. Falta decírselo a Julio |
 | 5 | ¿Dónde vive el servicio? | **Decidido: Supabase, en una cuenta que dará Julio.** Hasta que llegue, el servicio y el conector quedan en espera |
-| 6 | ¿Cuánta recompensa en la primera versión? | Ver `AUDITORIA.md`, "Para que Jesús decida" |
+| 6 | ¿Cuánta recompensa en la primera versión? | Decidió Claude: la mínima (animación corta del check, vibración y "Listo por hoy"). Por qué: Jesús la pidió "dopamínica" y cuesta poco. Sin sonidos propios |
 | 7 | ¿Nombre del objeto con fecha fija? | **Decidido: Misión** |
 | 8 | ¿Cómo se ve? | **Decidido: "Tarjetas suaves" con barra de abajo plana** |
 | 9 | ¿Hábitos es pestaña? | **Decidido: sí, por ahora.** Se revisa tras la primera semana |
 | 10 | ¿Se pregunta cuánto dura una tarea con hora? | **Decidido: sí.** Viene marcada 1 hora |
 | 11 | ¿A dónde va "sin fecha"? | **Decidido: a "Para después", una fila al final del Inbox** |
 | 12 | ¿Modo oscuro? | **Decidido: por ahora no** |
-| 13 | ¿Cabe en 7 días? | **Decidido: se adapta el plan.** Propuesta: 9 días, usando la app desde el día 4 |
-| 14 | ¿Poner hora hace sonar una alarma? | Propuesta: no. Solo si se prende el interruptor |
-| 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Propuesta: lo que elegí |
-| 16 | Si muevo de día una tarea con hora | Propuesta: conserva la hora. Si allá está ocupada, llega sin hora y avisa |
-| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Propuesta: un hábito ocupa media hora fija |
-| 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Propuesta: no cuentan en ninguno |
-| 19 | ¿Cuántos hábitos y áreas? | Propuesta: 6 y 6 |
-| 20 | ¿Claude pone horas y crea hábitos? | Propuesta: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app |
+| 13 | ¿Cabe en 7 días? | **Decidido: se adapta el plan.** Decidió Claude: 9 días, usando la app desde el día 4 |
+| 14 | ¿Poner hora hace sonar una alarma? | Decidió Claude: no. Solo si se prende el interruptor. Por qué: una alarma por cada hora puesta termina ignorada |
+| 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Decidió Claude: lo que elegí. Por qué: una reunión a las 8 am no es lo más importante del día solo por ser temprano |
+| 16 | Si muevo de día una tarea con hora | Decidió Claude: conserva la hora. Si allá está ocupada, llega sin hora y avisa. Por qué: no obliga a ponerla de nuevo y nunca deja dos cosas a la vez |
+| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto |
+| 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Decidió Claude: no. Son como tareas en el tiempo (hora, duración, se acomodan hoy), pero no entran en el plan de 3. Por qué: no se eligen cada noche; llenarían los tres lugares |
+| 19 | ¿Cuántos hábitos y áreas? | Decidió Claude: 6 y 6. Por qué: es lo que cabe en una fila sin desplazar, y obliga a elegir |
+| 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app. Por qué: una hora inventada es una promesa que Jesús no hizo |
 
 | 21 | ¿El botón "Hecha" es del color del área o siempre oscuro? | **Decidido: del color del área.** Codex lo prefería oscuro |
-| 22 | ¿Cada hábito elige su ícono? | Propuesta: sí, opcional. Si no, usa el de su área |
+| 22 | ¿Cada hábito elige su ícono? | Decidió Claude: sí, opcional. Si no, usa el de su área |
+| 23 | ¿Un hábito es otra cosa o es una tarea? | **Decidido por Jesús (2026-12-19): es una tarea programada que se repite.** El de hoy se puede mover de hora o saltar, solo por hoy |
 
-Las propuestas 14 a 20 son lo que recomendaron Codex y Claude al revisar
-las pantallas, y así están dibujadas.
+Todas están dibujadas así en el lienzo.
 
 ## Tres preguntas antes de construir
 
