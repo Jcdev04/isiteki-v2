@@ -327,10 +327,6 @@ el correo chocaba con "Editar" y la lista de Semana empujaba la barra.
 
 ### Lo que pidió y no se hizo
 
-- **Hoy por horas con tareas cortas.** Un bloque de 30 minutos mide 33 de
-  alto y uno de 15 mide 15: poco para el dedo. La regla quedó escrita en la
-  spec 07 (zona de toque de 48; si dos se pisan, una lista corta), pero
-  **no está dibujada ni probada**. Es lo más flojo del diseño hoy.
 - Mostrar a qué misión pertenece cada tarea fuera de la pantalla de la
   misión. Es agregar texto a cada fila; se deja para ver si hace falta.
 - Tocar el título de una tarea para abrir sus acciones (hoy es mantener
@@ -340,6 +336,21 @@ el correo chocaba con "Editar" y la lista de Semana empujaba la barra.
   equivocado, confirmar eliminar un área, Planificar con cero, una o tres
   elegidas.
 - Probar con la letra del sistema agrandada y con 20 cosas en el Inbox.
+
+### Después: la vista por horas con el día cargado
+
+Era lo más flojo según Codex (un bloque de 15 minutos medía 15 de alto).
+Jesús pidió dibujarlo. Quedaron dos pantallas nuevas y tres reglas en la
+spec 07:
+
+- Ningún bloque se dibuja con menos de 30 de alto; la zona de toque es 48.
+- Dos que chocan van lado a lado.
+- Con tres o más, dos y un "+1" que abre la lista de ese rato.
+
+En el día cargado, "Sin hora" sale plegada para dejar ver más agenda.
+**Esto no lo revisó Codex** y solo se puede probar de verdad con el dedo,
+en el teléfono. A 360 de ancho, dos tareas cortas lado a lado muestran el
+título cortado.
 
 ### Una regla que cambió
 

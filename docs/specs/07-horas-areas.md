@@ -52,20 +52,26 @@ Poner hora a una tarea ya existe desde las specs 01 y 03 (la hoja
   tarjeta, primero las elegidas. Cada una dice si es "Elegida" o "Anotada"
   y tiene un botón redondo con un reloj, que abre la hoja ¿Cuándo? directo
   en la hora. El título "Sin hora · 2" pliega la lista para ver más
-  agenda. Se muestran dos como máximo; con más, "Ver 3 más".
+  agenda. Se muestran dos como máximo; con más, "Ver 3 más". Plegada dice
+  solo "Sin hora · 3" con una flecha.
 - **La agenda** va desde la hora de inicio (7 am, se cambia en Perfil)
   hasta las 11 pm y se desplaza. Al abrir, queda a la vista la hora actual.
 - Cada tarea con hora es un bloque con el color suave de su área. Su alto
   es su duración. Si cabe, debajo del título dice de cuándo a cuándo:
   "9:00 – 10:30 am".
-- **Bloques cortos:** una tarea de 15 o 30 minutos se dibuja pequeña, pero
-  la zona que acepta el toque mide 48 de alto. Si dos zonas se pisan, el
-  toque abre una lista corta con las tareas de ese rato. **Esto todavía no
-  está dibujado.**
+- **Bloques cortos:** ningún bloque se dibuja con menos de 30 de alto, que
+  es una línea de texto. Una tarea de 15 minutos se ve igual que una de 25.
+  La zona que acepta el toque mide 48 de alto aunque el dibujo sea menor.
+- **Cuando dos bloques chocan** (misma hora, o tan seguidas que no caben
+  una debajo de otra) se dibujan lado a lado, a media columna. En media
+  columna, un título alto usa dos líneas y no muestra la hora; uno corto se
+  corta con puntos.
+- **Con tres o más que chocan** se dibujan las dos primeras y un botón
+  "+1" a la derecha. Tocarlo abre una hoja con la hora ("1:00 pm · 3 tareas
+  a esta hora") y la lista: cada tarea con su casilla, de cuándo a cuándo y
+  su área. Desde ahí se marca hecha o se abre.
 - Tocar un bloque abre la tarea: marcarla hecha, cambiar la hora, moverla.
 - Las hechas quedan tachadas y delgadas.
-- Dos tareas a la misma hora se dibujan una al lado de la otra. Con tres o
-  más, las dos primeras y "+1".
 - Los hábitos con hora salen como una línea delgada con su check.
 - Una línea roja con un punto marca la hora actual. Pasa por detrás del
   texto de los bloques, nunca lo tapa.

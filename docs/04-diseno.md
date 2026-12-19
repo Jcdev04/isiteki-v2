@@ -188,13 +188,14 @@ Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
 
 ## Las pantallas
 
-Son 26. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
+Son 28. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
 una está en las specs; aquí va solo qué manda.
 
 | Pantalla | Qué manda | Spec |
 |---|---|---|
 | Hoy, en lista | La tarjeta de lo primero | 03 |
 | Hoy, por horas | Lo primero, fijo arriba; debajo, el día | 07 |
+| Hoy, por horas: día cargado y tareas que coinciden | Lo mismo | 07 |
 | Hoy: listo por hoy / sin plan / sin conexión | El mensaje | 03 |
 | Inbox | La primera tarjeta por decidir | 03 |
 | Inbox: menú de una tarea | Las cuatro acciones | 03 |
@@ -262,8 +263,7 @@ animaciones decorativas, rojo para lo atrasado.
   solo en claro.
 - Probar con la letra del sistema agrandada y con 20 cosas en el Inbox.
 - Tonos de texto y suave para rosa y turquesa.
-- Dibujar los estados que faltan: Hoy por horas con tareas cortas y dos a
-  la misma hora, Hoy con seis hábitos, un hábito el día que no toca, Racha
+- Dibujar los estados que faltan: Hoy con seis hábitos, un hábito el día que no toca, Racha
   cuando Jesús ya confirmó y falta Julio, misión el día que toca y
   vencida, código equivocado, confirmar eliminar un área, Hábitos e Inbox
   vacíos.
@@ -271,8 +271,10 @@ animaciones decorativas, rojo para lo atrasado.
   programar, todo lo que se toca acepta el dedo en 48 × 48 como mínimo,
   aunque el dibujo mida 28 (casillas) o 38 (hábitos).
 
-A 360 de ancho (teléfono angosto) se probaron las 26 pantallas actuales:
-no se corta ni se monta ningún texto. En pantallas más bajas, Semana y
+A 360 de ancho (teléfono angosto) se probaron las 28 pantallas actuales:
+no se monta ningún texto. En la vista por horas, los títulos de dos tareas
+cortas lado a lado se cortan con puntos ("Enviar co…"); se leen completos
+al tocarlas. En pantallas más bajas, Semana y
 Racha son más largas que la pantalla y se desplazan.
 
 ## Prueba de aprobación
