@@ -109,7 +109,9 @@ elige una hora por su cuenta.
 - Pruebas SQL: una hora sin día se rechaza, cambiar de día conserva la
   hora, volver al Inbox la borra, dos tareas en el mismo rato se rechazan
   diciendo cuál lo ocupa (una que termina a las 11:00 y otra que empieza a
-  las 11:00 sí se aceptan), una duración de 45 minutos se rechaza,
+  las 11:00 sí se aceptan), una tarea sobre la media hora de un hábito con
+  hora se rechaza el día que toca y se acepta el día que no toca, una
+  duración de 45 minutos se rechaza,
   máximo de 3 elegidas pendientes, anotadas sin límite, mínimo
   de 2 al confirmar, tareas repetidas o ya hechas rechazadas al confirmar,
   `plan_day` no mueve las hechas, `organize` aplica todo o nada, captura

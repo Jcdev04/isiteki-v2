@@ -356,8 +356,13 @@ considero que no debería de haber cosas a la vez". Se rehízo así:
 
 En el día cargado, "Sin hora" sale plegada para dejar ver más agenda.
 
-**Sin revisar por nadie más:** que los hábitos con hora no ocupen el rato,
-que las tareas hechas tampoco, y que una tarea que se muda a un día donde
+Después Jesús decidió que **un hábito con hora también bloquea su rato.**
+Como los hábitos no tienen duración, se fijó en media hora. Los dibujos no
+cambiaron: en los ejemplos ningún hábito se cruza con una tarea.
+
+**Sin revisar por nadie más:** que el hábito ocupe media hora fija, que al
+guardar un hábito se compare con las tareas de hoy en adelante, que las
+tareas hechas no ocupen, y que una tarea que se muda a un día donde
 su hora está ocupada llegue sin hora. Tampoco se puede probar el toque de
 un bloque de media hora (33 de alto) sin la app en el teléfono.
 

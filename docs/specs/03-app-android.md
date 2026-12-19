@@ -134,7 +134,8 @@ día", desde "Poner hora" y desde la fecha de un paso de misión.
   viene marcada. La duración va de media hora en media hora.
 - **Hora ocupada:** dos tareas no pueden ir a la vez. Las dos horas
   sugeridas siempre están libres. Si con "Otra hora" o al alargar la
-  duración se pisa otra tarea, bajo las horas sale un aviso rojo suave: 'A
+  duración se pisa otra tarea o un hábito con hora (spec 06), bajo las
+  horas sale un aviso rojo suave: 'A
   las 11:00 am ya tienes "Avanzar login de Tindivo", hasta las 12:00 pm.'
   Al lado de la hora elegida aparece la siguiente libre, para arreglarlo
   con un toque. El botón de guardar se apaga y dice "Elige otra hora".

@@ -67,7 +67,8 @@ Poner hora a una tarea ya existe desde las specs 01 y 03 (la hoja
   para una línea de texto (33 de alto). No hay bloques más chicos.
 - Tocar un bloque abre la tarea: marcarla hecha, cambiar la hora, moverla.
 - Las hechas quedan tachadas y delgadas.
-- Los hábitos con hora salen como una línea delgada con su check.
+- Los hábitos con hora salen como una línea delgada con su check. Ocupan
+  su media hora: ahí no se dibuja ninguna tarea, porque no puede haberla.
 - Una línea roja con un punto marca la hora actual. Pasa por detrás del
   texto de los bloques, nunca lo tapa.
 - De noche, la tarjeta amarilla "Planificar mañana" aparece también en

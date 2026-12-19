@@ -29,6 +29,10 @@ Tiene un título, los días en que se repite y, opcionales, una hora, un
   círculos de los días solo aparecen con "Elegir días".
 - **Hora:** opcional. Sirve para ordenar la fila de Hoy y para dibujarlo en
   la vista por horas. No suena.
+- **Con hora, ocupa su rato.** Una cosa a la vez: los días que toca, un
+  hábito con hora ocupa media hora desde su hora, y ahí no entra una tarea
+  ni otro hábito. No se pregunta cuánto dura. Un hábito sin hora no ocupa
+  nada. Uno ya marcado hoy deja libre su rato de hoy.
 - **Ícono:** opcional, entre seis. Si no se elige, usa el de su área.
   Hace falta porque tres hábitos de Personal con el mismo corazón no se
   distinguirían en la fila de Hoy.
@@ -46,6 +50,11 @@ Tiene un título, los días en que se repite y, opcionales, una hora, un
   palabra "falló" y sin racha propia.
 - Se puede desmarcar tocando otra vez.
 - Cambiar un hábito vale desde hoy. Los días anteriores no se tocan.
+- **Al guardar un hábito con hora,** si ese rato ya lo ocupa otro hábito
+  (en algún día que compartan) o una tarea pendiente de hoy en adelante,
+  la app lo dice igual que con las tareas —'A las 9:00 am ya tienes
+  "Preparar la demo" el jueves 24, hasta las 10:00 am.'— y pide otra hora.
+  No mueve nada sola.
 - "Dejar de repetir" lo saca de Hoy y de la lista, y conserva sus marcas.
   No hay papelera ni lista de archivados por ahora.
 

@@ -76,8 +76,13 @@ Combinaciones válidas (la base de datos rechaza las demás):
   El rato va de `start_time` a `start_time` + `duration_min`. Lo comprueba
   el servicio al guardar, no solo la app, para que valga también para
   Claude. Si choca, rechaza el cambio y devuelve qué tarea ocupa ese rato y
-  hasta qué hora. Nadie reacomoda nada. Las hechas y los hábitos no
-  ocupan. `duration_min` es múltiplo de 30, mínimo 30.
+  hasta qué hora. Nadie reacomoda nada. Las tareas hechas no ocupan.
+  `duration_min` es múltiplo de 30, mínimo 30.
+- **Un hábito con hora ocupa 30 minutos** desde su hora, los días de
+  `habits.days`, salvo que ya esté marcado ese día. La comprobación de
+  arriba lo cuenta igual que a una tarea. `save_habit` hace la misma
+  comprobación contra otros hábitos y contra las tareas pendientes de hoy
+  en adelante, y rechaza diciendo qué lo ocupa.
 - Al cambiar de día una tarea con hora, si el rato está ocupado en el día
   nuevo, la tarea se mueve sin hora y la respuesta lo dice.
 - Eliminar una misión no borra sus pasos: quedan como tareas sueltas.

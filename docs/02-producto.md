@@ -138,7 +138,10 @@ Un hábito es algo que Jesús quiere repetir: tomar agua al despertar, caminar
       pidió Jesús ("una de las reglas es no hacer multitasking"). Si elijo
       una hora ocupada, la app dice qué tarea está ahí y no deja guardar
       hasta elegir otra hora. No mueve nada por su cuenta. Las tareas
-      hechas no ocupan; los hábitos tampoco, porque no tienen duración.
+      hechas no ocupan.
+    - **Un hábito con hora también ocupa su rato** los días que toca (lo
+      decidió Jesús). Ocupa media hora desde su hora. No se le pregunta
+      duración, para que crear un hábito siga siendo igual de corto.
     - Si pasa la hora y no la hice, no pasa nada: sigue en su sitio, sin
       rojo y sin la palabra "atrasada".
     - **La hora no suena sola.** Solo suena si prendo "Sonar una alarma a
@@ -374,7 +377,7 @@ Android en la Mac.
 | 14 | ¿Poner hora hace sonar una alarma? | Propuesta: no. Solo si se prende el interruptor |
 | 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Propuesta: lo que elegí |
 | 16 | Si muevo de día una tarea con hora | Propuesta: conserva la hora. Si allá está ocupada, llega sin hora y avisa |
-| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. Queda como propuesta que los hábitos con hora no ocupan |
+| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Propuesta: un hábito ocupa media hora fija |
 | 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Propuesta: no cuentan en ninguno |
 | 19 | ¿Cuántos hábitos y áreas? | Propuesta: 6 y 6 |
 | 20 | ¿Claude pone horas y crea hábitos? | Propuesta: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app |
