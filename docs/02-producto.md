@@ -100,10 +100,13 @@ Tindivo.
   adelante.
 - **"Hoy no" no es fallar** y se puede deshacer. El hábito sigue a la
   vista en la pestaña Hábitos, en gris, y tocarlo lo recupera.
-- **Con hora, ocupa su rato** igual que una tarea (una cosa a la vez). Si
-  una tarea necesita justo ese rato, el aviso ofrece "Dejar el hábito sin
-  hora ese día": el hábito sigue apareciendo ese día, pero ya no ocupa la
-  hora.
+- **Su hora es sugerida, no fija** (palabras de Jesús: "son horas
+  sugeridas, por ejemplo leer 8 pm, pero se puede modificar"). El hábito
+  se dibuja en su hora y la app no propone esa hora para otra cosa. Pero
+  **una tarea manda:** si pongo una tarea justo ahí, se guarda. La hoja
+  avisa antes, sin rojo —'A esta hora sueles caminar. Hoy "Caminar 20
+  minutos" queda sin hora.'— y ese día el hábito sigue apareciendo, sin
+  hora. Nunca se ven dos cosas a la vez.
 - **No entra en el plan de 3.** No ocupa ninguno de los 3 lugares, no
   cuenta para la racha con Julio, no cambia "Listo por hoy" y no entra en
   las tareas hechas de la semana. Por qué: el plan es lo que elijo cada
@@ -186,17 +189,18 @@ Tindivo.
       valen: una termina a las 11:00 y la otra empieza a las 11:00. Las
       tareas hechas no ocupan.
     - **El aviso trae la salida.** Si estorba una tarea, "Ver esa tarea"
-      abre su hoja y ahí se le puede quitar la hora. Si estorba un hábito,
-      "Dejar el hábito sin hora ese día". Así una reunión que se alarga no
-      obliga a reordenar el día entero.
+      abre su hoja y ahí se le puede quitar la hora. Así una reunión que
+      se alarga no obliga a reordenar el día entero.
     - **Las horas sugeridas son de verdad.** Hasta dos, y solo ratos
       libres donde cabe la tarea completa. Si no hay, no se sugiere
       ninguna. Si no queda sitio: "Hoy ya no quedan 2 horas seguidas." con
       "Guardar sin hora" y "Cambiar de día".
-    - **Un hábito con hora también ocupa su rato** los días que toca (lo
-      decidió Jesús). Tiene duración como una tarea; viene marcada media
-      hora. El de hoy se puede mover solo por hoy para hacerle sitio a
-      otra cosa.
+    - **Un hábito con hora guarda su rato, pero sin cerrarlo.** Su hora
+      es sugerida (lo aclaró Jesús): la app no la propone para otra cosa,
+      pero si pongo una tarea ahí, la tarea entra y el hábito queda sin
+      hora ese día. La hoja lo avisa antes de guardar, sin rojo. Dos
+      hábitos a la misma hora no: ahí sí pide otra. Tiene duración como
+      una tarea; viene marcada media hora.
     - Si pasa la hora y no la hice, no pasa nada: sigue en su sitio, sin
       rojo y sin la palabra "atrasada".
     - **La hora no suena sola.** Solo suena si prendo "Sonar una alarma a
@@ -474,7 +478,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 14 | ¿Poner hora hace sonar una alarma? | Decidió Claude: no. Solo si se prende el interruptor. Por qué: una alarma por cada hora puesta termina ignorada |
 | 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Decidió Claude: lo que elegí. Por qué: una reunión a las 8 am no es lo más importante del día solo por ser temprano |
 | 16 | Si muevo de día una tarea con hora | Decidió Claude tras la auditoría de Codex: conserva la hora. Si allá está ocupada, la app pregunta: "Cambiar hora", "Mover sin hora" o "Cancelar". Por qué: antes llegaba sin hora con un aviso; si no lo leías, perdías una llamada con alarma |
-| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea" o "Dejar el hábito sin hora ese día"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
+| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
 | 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Decidió Claude: no. Son como tareas en el tiempo (hora, duración, se acomodan hoy), pero no entran en el plan de 3. Por qué: no se eligen cada noche; llenarían los tres lugares. Tras la auditoría de Codex: sí cuentan para saber qué horas están ocupadas, y Semana lo dice ("3 hábitos con hora") |
 | 19 | ¿Cuántos hábitos y áreas? | Decidió Claude: 6 y 6. Por qué: obliga a elegir. (Antes decía que seis hábitos cabían en una fila de Hoy. Codex lo midió y no caben con el título: con 5 o 6, el título va arriba y los círculos debajo) |
 | 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app. Por qué: una hora inventada es una promesa que Jesús no hizo. Para los pasos de una misión puede proponer fechas, pero muestra el reparto y espera el sí |
@@ -485,7 +489,8 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 25 | ¿Cuántas tareas hacen falta para confirmar hoy? | Decidió Claude tras la auditoría de Codex: una. El mínimo de dos es solo para mañana. Por qué: confirmar hoy no cambia la racha, y exigir dos deja bloqueado a quien solo quiere empezar |
 | 26 | ¿Cómo se llega a las acciones de una tarea? | Decidió Claude tras la auditoría de Codex: tocando su título. Mantener presionado queda como atajo. Por qué: lo que está escondido detrás de un gesto no se encuentra |
 | 27 | ¿Se elimina deslizando? | Decidió Claude tras la auditoría de Codex: no. Solo desde el menú, con "Deshacer". Por qué: dos formas de borrar y ninguna con vuelta atrás segura |
-| 28 | Si una tarea choca con un hábito, o un hábito nuevo con tareas ya anotadas | Decidió Claude tras la auditoría de Codex: el hábito queda sin hora ese día y sigue apareciendo. Un hábito ya no se rechaza entero por una cita suelta. Por qué: una cita de un día no puede volverse un problema de todos los días |
+| 28 | Si una tarea choca con un hábito, o un hábito nuevo con tareas ya anotadas | Decidió Claude tras la auditoría de Codex: el hábito queda sin hora ese día y sigue apareciendo. Un hábito ya no se rechaza entero por una cita suelta. Por qué: una cita de un día no puede volverse un problema de todos los días. Desde la decisión 31 ya ni siquiera hay que elegirlo: pasa solo, con aviso |
+| 31 | ¿La hora de un hábito es fija? | **Decidido por Jesús (2026-12-19): no, es sugerida** ("por ejemplo leer 8 pm, pero se puede modificar"). Decidió Claude cómo: el hábito se dibuja en su hora y la app no propone ese rato; pero una tarea puesta ahí entra sin freno y el hábito queda sin hora ese día, con un aviso suave antes de guardar. Esto afina el "sí bloquea" de la decisión 17: el hábito guarda su rato frente a las sugerencias, no frente a lo que Jesús elige a propósito |
 | 29 | Si deshago una tarea hecha y el plan ya está lleno | Decidió Claude tras la auditoría de Codex: vuelve como anotada de hoy. Por qué: el plan nunca pasa de 3 pendientes |
 | 30 | Si confirmo sin conexión | Decidió Claude tras la auditoría de Codex: la app distingue "no se envió" de "se envió y no llegó la respuesta", y conserva la fecha que se estaba planificando. Por qué: no decir "no se confirmó" cuando sí se confirmó |
 

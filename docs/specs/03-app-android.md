@@ -161,9 +161,11 @@ día", desde "Poner hora" y desde la fecha de un paso de misión.
     donde se le puede quitar la hora o cambiársela. Es lo que sirve
     cuando una reunión se alarga: se le quita la hora a lo que venía
     después, sin reordenar el día entero.
-  - Si estorba un hábito: **Dejar el hábito sin hora ese día.** El hábito
-    sigue apareciendo ese día, sin ocupar rato. Vale para cualquier
-    fecha.
+- **Si la hora elegida es la de un hábito, no hay freno.** La hora de un
+  hábito es sugerida. Sale un aviso gris, no rojo, con el ícono de
+  repetir: 'A esta hora sueles caminar. Hoy "Caminar 20 minutos" queda sin
+  hora.' El botón de guardar sigue prendido. Vale para cualquier fecha
+  ("Ese día…"). Las horas que la app sugiere nunca caen sobre un hábito.
 - **Si no queda sitio:** "Hoy ya no quedan 2 horas seguidas." con dos
   botones: **Guardar sin hora** y **Cambiar de día**.
 - **Un rato no pasa de medianoche.** Si la duración se pasa del día:

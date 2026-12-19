@@ -502,6 +502,29 @@ Codex dejó tres preguntas que nadie más puede responder:
 **Nadie revisó estas correcciones.** Las pantallas nuevas se miraron en
 capturas a 390 y a 360 de ancho.
 
+### Después: la hora de un hábito es sugerida
+
+A la pregunta de Codex "¿qué hábitos necesitan una hora fija de verdad?",
+Jesús respondió: "son horas sugeridas. por ejemplo leer 8pm o cosas así
+pero se puede modificar". Ninguna es fija. Cambios:
+
+- El hábito se dibuja en su hora y la app no propone ese rato para otra
+  cosa. Pero **una tarea manda:** si Jesús pone una tarea ahí, entra sin
+  freno y el hábito queda sin hora ese día.
+- El aviso pasa de rojo con botón a gris sin elegir nada: 'A esta hora
+  sueles caminar. Hoy "Caminar 20 minutos" queda sin hora.' Un paso
+  menos que lo que se había hecho con Codex.
+- Guardar un hábito sobre tareas ya anotadas tampoco pregunta: se guarda
+  y avisa qué día queda sin hora.
+- En el formulario, "Hora" se llama "Hora sugerida". En los ejemplos,
+  "Leer" va a las 8:00 pm, como dijo Jesús.
+- Pantalla nueva: "¿Cuándo? a la hora de un hábito". Son 32.
+
+Esto afina el "sí bloquea" que Jesús había dicho antes: el hábito guarda
+su rato frente a lo que la app sugiere, no frente a lo que él elige a
+propósito. Es interpretación de Claude; **nadie la revisó.** Dos hábitos
+a la misma hora siguen sin permitirse.
+
 ## Respuesta completa de Codex · primera ronda
 
 

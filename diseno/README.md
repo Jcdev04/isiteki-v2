@@ -6,7 +6,7 @@ https://claude.ai/artifact/JkugCCsFjWuDvyPNtwy9u8
 Esta carpeta guarda una copia de cómo quedó el 19 de diciembre de 2026.
 La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 
-- `capturas/`: una imagen por pantalla (31) y cinco hojas `fila1` a
+- `capturas/`: una imagen por pantalla (32) y cinco hojas `fila1` a
   `fila5` con varias juntas. Son de la **última versión**, ya corregida
   con la auditoría pantalla por pantalla.
 - `auditorias/`: cinco informes, en orden.
@@ -20,7 +20,8 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   - `auditoria-codex-4.md`: auditoría de todo (29 pantallas y todos los
     documentos) tras las reglas nuevas: una cosa a la vez y el hábito como
     tarea que se repite. No aprobó construir todavía. De sus correcciones
-    salió la versión actual, de 31.
+    salió la versión de 31. Después Jesús aclaró que la hora de un
+    hábito es sugerida y se añadió una pantalla: son 32.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son tres capas:

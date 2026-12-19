@@ -34,8 +34,8 @@ plegado y con una sola salida cuando un hábito choca con una tarea.
 7. Otro día está enfermo: toca el hábito y elige "Hoy no". Sale el aviso
    "Caminar se omitió hoy · Deshacer". El contador pasa de "de 4" a "de 3".
 8. El jueves que viene tiene una cita a las 4:00 pm. Al anotarla, la app
-   avisa que ahí está "Caminar" y ofrece "Dejar el hábito sin hora ese
-   día". Un toque, y la cita queda guardada.
+   avisa en gris: 'A esta hora sueles caminar. Ese día "Caminar 20
+   minutos" queda sin hora.' Guarda la cita sin elegir nada más.
 
 ## Qué es un hábito
 
@@ -49,9 +49,13 @@ duración, un área y un ícono.
 - **Duración:** aparece al poner hora, igual que en una tarea: 30 min
   (viene marcada), 1 hora u otra, de media hora en media hora. Un hábito
   de un minuto, como tomar agua, va mejor sin hora.
-- **Con hora, ocupa su rato.** Una cosa a la vez: los días que toca, ahí
-  no entra una tarea ni otro hábito. Un hábito sin hora no ocupa nada. Uno
-  ya marcado o saltado hoy deja libre su rato de hoy.
+- **La hora es sugerida, no fija.** Jesús: "son horas sugeridas, por
+  ejemplo leer 8 pm, pero se puede modificar". En el formulario se llama
+  "Hora sugerida". Los días que toca, el hábito se dibuja en su hora y la
+  app no propone ese rato para otra cosa. Pero si Jesús pone una tarea
+  ahí, la tarea entra y el hábito queda sin hora ese día. Otro hábito no
+  puede ir a la misma hora. Un hábito sin hora no guarda nada. Uno ya
+  marcado o saltado hoy deja libre su rato de hoy.
 - **Ícono:** opcional, entre seis. Si no se elige, usa el de su área. Si
   no tiene área ni ícono, usa el símbolo de repetir.
 - **Máximo 6 activos.** Con seis, "Nuevo" dice "Ya tienes 6. Deja de
@@ -115,16 +119,14 @@ mañana tiene el suyo.
 
 Una cita de un día no puede volverse un problema de todos los días.
 
-- **Anoto una tarea donde hay un hábito,** en cualquier fecha: el aviso
-  dice '"Caminar 20 minutos" ocupa de 4:00 a 4:30 pm.' y ofrece **Dejar
-  el hábito sin hora ese día.** Un toque: el hábito sigue apareciendo ese
-  día, sin ocupar rato, y la tarea se guarda. También se puede elegir
-  otra hora para la tarea.
-- **Guardo o edito un hábito cuya hora choca con tareas ya anotadas:** la
-  app dice la primera fecha —'El jueves 24 a las 9:00 am ya tienes
-  "Preparar la demo".'— y ofrece dos botones: **Elegir otra hora** y
-  **Guardar. Esos días queda sin hora.** El hábito ya no se rechaza
-  entero.
+- **Anoto una tarea donde hay un hábito,** en cualquier fecha: la tarea
+  se guarda. Antes de guardar, la hoja avisa en gris, sin rojo: 'A esta
+  hora sueles caminar. Hoy "Caminar 20 minutos" queda sin hora.' No hay
+  que elegir nada. Ese día el hábito sigue apareciendo, en "Sin hora". Si
+  luego la tarea se mueve o se quita, el hábito vuelve a su hora.
+- **Guardo o edito un hábito cuya hora cae sobre tareas ya anotadas:** se
+  guarda. La app dice la primera fecha —'El jueves 24 a las 9:00 am ya
+  tienes "Preparar la demo". Ese día queda sin hora.'— y nada más.
 - **Choca con otro hábito** en algún día que comparten: ahí sí pide otra
   hora. Dos hábitos a la misma hora chocarían todos los días.
 - La app no mueve nada sola.
@@ -158,7 +160,7 @@ Si hoy no toca ningún hábito, la fila de Hoy no aparece.
  └──────────────────────────────────────┘
  ┌──────────────────────────────────────┐
  │ (libro) Leer 20 minutos          ( ) │
- │        Todos los días · 10:00 pm     │
+ │        Todos los días · 8:00 pm      │
  └──────────────────────────────────────┘
 ```
 
@@ -193,7 +195,7 @@ hábito sencillo no obligue a mirar veinte opciones:
  Se repite
  [Todos los días] [Lun a vie] [Elegir días]
 
- Hora                         Sin hora  ›
+ Hora sugerida                Sin hora  ›
  Área                         Sin área  ›
  Ícono                     El del área  ›
 
@@ -202,7 +204,7 @@ hábito sencillo no obligue a mirar veinte opciones:
 
 - Solo el texto es obligatorio. Al abrir viene con "Todos los días", "Sin
   hora", "Sin área" y "El del área".
-- **Tocar "Hora"** despliega ahí mismo las horas ("Sin hora", hasta dos
+- **Tocar "Hora sugerida"** despliega ahí mismo las horas ("Sin hora", hasta dos
   libres sugeridas y "Otra hora") y, debajo, la **Duración**. Se llama
   igual que en las tareas.
 - **Tocar "Área"** despliega las áreas de la persona y "Sin área".
@@ -255,8 +257,8 @@ sin hora), lista de hábitos dejados.
   sus cambios de un día.
 - **Pruebas SQL de los cruces** (pasaron aquí desde la spec 01, porque
   aquí nacen las tablas): una tarea sobre el rato de un hábito con hora se
-  rechaza el día que toca y se acepta el día que no toca; con "dejar el
-  hábito sin hora ese día" se guardan las dos cosas juntas; un hábito
+  guarda, y ese día el hábito queda sin hora en la misma operación; al
+  quitar la tarea, el hábito recupera su hora; un hábito
   cuya hora choca con tareas ya anotadas se puede guardar y esas fechas
   quedan sin hora; dos hábitos a la misma hora en un día compartido se
   rechazan; `week` y `day` devuelven los ratos de los hábitos.

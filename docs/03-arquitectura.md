@@ -112,8 +112,11 @@ Es una sola regla, escrita una sola vez en el servicio.
   vale, aunque a medio camino se crucen.
 - **Las tareas hechas no ocupan.** Tampoco un hábito ya hecho o saltado
   ese día, ni uno que ese día va sin hora.
-- **Un hábito con hora ocupa su rato** los días que toca, igual que una
-  tarea.
+- **Un hábito con hora guarda su rato, pero una tarea le gana.** Su hora
+  es sugerida. El servicio no la propone como hora libre. Si una tarea se
+  guarda encima, no se rechaza: en la misma operación el hábito queda
+  `no_time` esa fecha y la respuesta lo dice (`habit_moved`), para que la
+  app o Claude lo cuenten. Contra otro hábito sí se rechaza.
 - **La misma comprobación corre siempre que cambia un rato:** al poner o
   cambiar una hora, cambiar la duración, mover de día, deshacer una tarea
   hecha, desmarcar un hábito, recuperar un hábito saltado, confirmar un
@@ -147,13 +150,12 @@ Es una sola regla, escrita una sola vez en el servicio.
   El cambio de un día no cambia la duración.
 - **Guardar un hábito con hora** (`save_habit`): si choca con otro hábito
   en un día que comparten, se rechaza y pide otra hora. Si choca con
-  tareas ya anotadas de hoy en adelante, no se rechaza: la respuesta dice
-  la primera fecha y quien llama elige otra hora, o guarda y esas fechas
-  quedan con `no_time`.
-- **Una tarea que necesita el rato de un hábito, en cualquier fecha:** el
-  servicio rechaza y dice que estorba un hábito. Quien llama puede pedir
-  que el hábito quede `no_time` esa fecha y guardar la tarea, todo en la
-  misma operación.
+  tareas ya anotadas de hoy en adelante, no se rechaza: se guarda, esas
+  fechas quedan con `no_time` y la respuesta dice cuáles.
+- **Una tarea que necesita el rato de un hábito, en cualquier fecha:** se
+  guarda. El hábito queda `no_time` esa fecha, en la misma operación, y la
+  respuesta dice qué hábito fue. Si después la tarea se mueve o se quita,
+  el hábito recupera su hora de ese día.
 - No hay historial en pantalla en la primera versión. Las marcas se
   guardan igual, por si después se quiere mostrar.
 - Cambiar un hábito vale desde hoy. No se guardan las versiones

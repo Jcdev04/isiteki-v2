@@ -210,7 +210,7 @@ Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
 
 ## Las pantallas
 
-Son 31. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
+Son 32. Cada una tiene su captura en `diseno/capturas/`. Qué contiene cada
 una está en las specs; aquí va solo qué manda.
 
 | Pantalla | Qué manda | Spec |
@@ -224,6 +224,7 @@ una está en las specs; aquí va solo qué manda.
 | Hoja ¿Cuándo?, solo el día | Los días | 03 |
 | Hoja ¿Cuándo?, con hora | La hora | 03 |
 | Hoja ¿Cuándo?, hora ocupada | El aviso, su salida y la hora libre de al lado | 03 |
+| Hoja ¿Cuándo?, a la hora de un hábito | El aviso gris y el botón de guardar, prendido | 03 y 06 |
 | Plan lleno: ¿qué tarea reemplazas? | Las tres elegidas | 03 |
 | Para después | La lista | 03 |
 | Planificar mañana | "Tu plan" y el botón de confirmar | 03 |

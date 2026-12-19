@@ -11,7 +11,7 @@ for i, h in enumerate(gen.HABITS):
 
 for i, h in enumerate(gen.HABITS):
     if h[2] == 'Leer 20 minutos':
-        gen.HABITS[i] = h[:3] + ('Todos los días · 10:00 pm',) + tuple(h[4:])
+        gen.HABITS[i] = h[:3] + ('Todos los días · 8:00 pm',) + tuple(h[4:])
 
 SEC = f'font-size: 13px; line-height: 18px; font-weight: 500; color: {T2}'
 
@@ -231,7 +231,7 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
                   + block(13.5, 14, 'Pagar la luz', 'finanzas')
                   + block(15, 15.5, 'Revisar métricas de la semana', 'trabajo')
                   + habit(16, 'Caminar 20 minutos', 'personal')
-                  + habit(22, 'Leer 20 minutos', 'personal'))
+                  + habit(20, 'Leer 20 minutos', 'personal'))
     else:
         blocks = (habit(7, 'Tomar agua al despertar', 'personal', True)
                   + block(8, 8.5, 'Responder correos', 'trabajo', done=True)
@@ -240,7 +240,7 @@ def hoy_horas(busy=False, extra='', title='Hoy · por horas'):
                   + block(11, 12, 'Avanzar login de Tindivo', 'tindivo', '11:00 am – 12:00 pm', n=2)
                   + block(15, 15.5, 'Revisar métricas de la semana', 'trabajo')
                   + habit(16, 'Caminar 20 minutos', 'personal')
-                  + habit(22, 'Leer 20 minutos', 'personal'))
+                  + habit(20, 'Leer 20 minutos', 'personal'))
     now = (f'<div role="img" aria-label="Ahora: 10:15 am" style="position: absolute; left: 46px; top: {y(10.25) - 5}px; '
            f'display: flex; align-items: center; pointer-events: none"><span style="flex: none; width: 10px; height: 10px; border-radius: 50%; '
            f'background: {RED}"></span><span style="flex: none; width: 8px; height: 2px; background: {RED}"></span></div>')
@@ -449,6 +449,33 @@ def cuando_hora():
 </div>
 {primary('Guardar para el sábado 26, 3:00 pm', None, href='Inbox', h=56)}'''
     return page('Cuándo · con hora', sheet(inner))
+
+
+def cuando_habito():
+    """La hora de un hábito es sugerida: una tarea puede tomar ese rato. La hoja avisa, sin rojo, y deja guardar."""
+    switch = (f'<button role="switch" aria-checked="false" aria-label="Sonar una alarma a esa hora" style="flex: none; display: flex; align-items: center; '
+              f'width: 52px; height: 30px; box-sizing: border-box; padding: 3px; border-radius: 15px; background: #8A94A6">'
+              f'<span style="width: 24px; height: 24px; border-radius: 50%; background: {W}"></span></button>')
+    notice = (f'<div role="status" style="display: flex; gap: 10px; padding: 10px 14px; border-radius: 16px; background: {G}; color: {INK}; '
+              f'font-size: 14px; line-height: 20px; font-weight: 600"><span style="flex: none; display: flex; padding-top: 1px; color: {T2}">{ic("repeat", 20, 2.2)}</span>'
+              f'<span style="flex: 1">A esta hora sueles caminar. Hoy “Caminar 20 minutos” queda sin hora.</span></div>')
+    inner = f"""
+{sheet_title('¿Cuándo?', 'Reunión con Víctor')}
+<a href="Cuando.dc.html" style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 14px; background: {G}; font-size: 15px; font-weight: 700">{ic('calendar', 20)}<span style="flex: 1">Hoy, miércoles 23</span><span style="font-size: 14px; font-weight: 600; color: {T2}">Cambiar</span></a>
+<div style="display: flex; flex-direction: column; gap: 8px">
+{flab('Hora', f'<a href="Cuando.dc.html" style="font-size: 14px; font-weight: 600; color: {T2}">Quitar hora</a>')}
+<div style="display: flex; gap: 6px">{pick('2:00 pm')}{pick('4:00 pm', True)}{pick('Otra hora')}</div>
+{notice}
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+{flab('Duración')}
+<div style="display: flex; gap: 6px">{pick('30 min')}{pick('1 hora', True)}{pick('2 horas')}{pick('Otra')}</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 48px">
+<span style="flex: 1; font-size: 15px; line-height: 20px; font-weight: 700">Sonar una alarma a esa hora</span>{switch}
+</div>
+{primary('Guardar para hoy, 4:00 pm', None, href='Hoy-horas-llena', h=56)}"""
+    return page('Cuándo · a la hora de un hábito', sheet(inner, 'Hoy', 'Mié 23 dic'))
 
 
 def cuando_ocupado():
@@ -763,7 +790,7 @@ def habito_form(edit=False):
 
     name = 'Caminar 20 minutos' if edit else 'Leer 20 minutos'
     if edit:
-        hora = (f'{frow("Hora", "4:00 pm", open_=True)}'
+        hora = (f'{frow("Hora sugerida", "4:00 pm", open_=True)}'
                 f'<div style="display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 14px; border-bottom: 1px solid {G}">'
                 f'<div style="display: flex; flex-wrap: wrap; gap: 6px">{chip("Sin hora")}{chip("4:00 pm", True, "clock")}{chip("Otra hora")}</div>'
                 f'<div style="display: flex; flex-direction: column; gap: 8px">{lab("Duración")}'
@@ -774,7 +801,7 @@ def habito_form(edit=False):
         foot = (f'<button style="display: flex; align-items: center; justify-content: center; height: 48px; font-size: 15px; font-weight: 700; '
                 f'color: {RED}">Dejar de repetir</button>' + primary('Guardar cambios', 'check', href='Habitos', h=56))
     else:
-        rows = frow('Hora', 'Sin hora') + frow('Área', 'Sin área') + frow('Ícono', 'El del área', last=True)
+        rows = frow('Hora sugerida', 'Sin hora') + frow('Área', 'Sin área') + frow('Ícono', 'El del área', last=True)
         head = back_header('Nuevo hábito', '', 'Habitos')
         foot = primary('Guardar hábito', 'check', href='Habitos', h=56)
     body = f"""
@@ -949,14 +976,14 @@ POS = {'Hoy-lista': (0, 0), 'Hoy-horas': (0, 1), 'Inbox': (0, 2), 'Cuando': (0, 
        'Semana': (1, 0), 'Racha': (1, 1), 'Racha-lista': (1, 2), 'Habitos': (1, 3), 'Habito-nuevo': (1, 4), 'Mision': (1, 5),
        'Perfil': (2, 0), 'Areas': (2, 1), 'Area-editar': (2, 2), 'Alarma': (2, 3), 'Entrar': (2, 4), 'Entrar-codigo': (2, 5),
        'Cual-sale': (3, 0), 'Hoy-listo': (3, 1), 'Hoy-sin-plan': (3, 2), 'Dia-hoy': (3, 3), 'Sin-conexion': (3, 4),
-       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6), 'Hoy-horas-llena': (3, 7), 'Cuando-ocupado': (3, 8), 'Habito-hoy': (3, 9), 'Habito-hora': (3, 10), 'Habito-editar': (1, 6)}
+       'Dia-sin-conexion': (3, 5), 'Inbox-menu': (3, 6), 'Hoy-horas-llena': (3, 7), 'Cuando-ocupado': (3, 8), 'Habito-hoy': (3, 9), 'Habito-hora': (3, 10), 'Habito-editar': (1, 6), 'Cuando-habito': (3, 11)}
 SCREENS3 = [(f, TITLES.get(f, t), NEW.get(f, fn)) for f, t, fn, r, c in gen2.SCREENS2]
 SCREENS3 += [('Cuando-hora', 'Cuándo · con hora', cuando_hora), ('Area-editar', 'Áreas · editar', area_editar),
              ('Dia-hoy', 'Planificar hoy', lambda: dia('hoy')), ('Dia-sin-conexion', 'Confirmar sin conexión', lambda: dia('sin_conexion')),
              ('Inbox-menu', 'Inbox · menú de una tarea', inbox_menu),
              ('Hoy-horas-llena', 'Hoy · por horas · día cargado', lambda: hoy_horas(True, title='Hoy · por horas · día cargado')),
              ('Cuando-ocupado', 'Cuándo · hora ocupada', cuando_ocupado), ('Habito-hoy', 'Hábito de hoy', habito_hoy), ('Habito-hora', 'Hábito · cambiar hora solo hoy', habito_hora),
-             ('Habito-editar', 'Editar hábito', habito_editar)]
+             ('Habito-editar', 'Editar hábito', habito_editar), ('Cuando-habito', 'Cuándo · a la hora de un hábito', cuando_habito)]
 
 
 def lighten(html):
