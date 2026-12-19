@@ -20,5 +20,8 @@ cuál empezar. Se hace de cero: la versión anterior
 
 ## Estado
 
-Solo hay documentos. No hay código todavía: se empieza cuando Jesús apruebe
-las specs.
+Solo hay documentos. No hay código de la app todavía: se empieza cuando
+Jesús apruebe las specs.
+
+En [`prototipo/`](prototipo/README.md) está el prototipo de diseño en HTML,
+con datos de ejemplo, para aprobar cómo se ve antes de programar Android.
