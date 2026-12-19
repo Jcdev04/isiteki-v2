@@ -679,7 +679,7 @@ ul { list-style: none; }
 .inbox-body {
   position: relative;
   display: flex;
-  padding: 8px 16px 14px 0;
+  padding: 4px 16px 14px 0;
   background: var(--bg);
   transition: transform 160ms ease;
   user-select: none;
@@ -699,13 +699,13 @@ ul { list-style: none; }
 .inbox-title {
   display: block;
   width: 100%;
-  min-height: 40px;
-  padding: 8px 0;
+  min-height: 48px;
+  padding: 12px 0;
   overflow-wrap: anywhere;
 }
 .edit {
   width: 100%;
-  height: 40px;
+  height: 48px;
   padding: 0 10px;
   margin-left: -10px;
   border-radius: 8px;
@@ -719,7 +719,7 @@ ul { list-style: none; }
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-top: 4px;
+  margin-top: 0;
 }
 .triple .chip { padding: 0 4px; }
 
