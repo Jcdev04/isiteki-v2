@@ -29,11 +29,14 @@ diseño. Si algo aquí no coincide con una spec, vale la spec.
   arreglos de la spec 01.
 - `spec/03-app`: sale de `spec/02-racha`. La app Android, empezada el 19 de
   diciembre en la noche porque Jesús pidió seguir programando todo en
-  local. Es la rama al día. Según la PC: Hoy, Inbox, Para después, Un
-  día, Racha y Perfil, probadas contra Docker con dos cuentas ficticias.
-  Falta: cola sin conexión, alarma, horas sugeridas y aviso de hora
-  ocupada en ¿Cuándo?, "Deshacer" del reemplazo y la confirmación con
-  mala conexión.
+  local. Es la rama al día. Codex la revisó cinco veces (informes 8 a
+  12); la última recomendó empezar a usarla con una sola cuenta. Según la
+  PC: Hoy, Inbox, Para después, Un día, Racha, Perfil, cola sin
+  conexión, abrir sin internet, confirmar con mala conexión y alarma de
+  planificar, probadas en emulador y tablet contra Docker. Falta: horas
+  sugeridas y aviso de hora ocupada en ¿Cuándo?, "Deshacer" del reemplazo,
+  y probar en el teléfono de Jesús la alarma y entrar con Google.
+- PR #1 (`spec/02-racha` → `main`): abierto, esperando que Jesús lo una.
 - Copias: en la Mac de Jesús (documentos) y en su PC (código).
 
 Para clonarlo:
