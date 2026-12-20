@@ -6,9 +6,10 @@ https://claude.ai/artifact/JkugCCsFjWuDvyPNtwy9u8
 Esta carpeta guarda una copia de cómo quedó el 19 de diciembre de 2026.
 La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 
-- `capturas/`: una imagen por pantalla (32) y cinco hojas `fila1` a
-  `fila5` con varias juntas. Son de la **última versión**, ya corregida
-  con la auditoría pantalla por pantalla.
+- `capturas/`: una imagen por pantalla (36) y seis hojas `fila1` a
+  `fila6` con varias juntas. `fila6` tiene las del 19 de diciembre en la
+  noche: entrar con Google, el compañero de racha por invitación y
+  conectar con Claude. Ya no existe la de entrar con correo y código.
 - `auditorias/`: ocho informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
@@ -34,9 +35,11 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
     persona. Pidió dos arreglos antes de invitar a alguien.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
-- `fuente/`: el programa que dibuja las pantallas. Son tres capas:
-  `gen.py` (la base), `gen2.py` (correcciones de las primeras auditorías) y
-  `gen3.py` (la simplificación y las correcciones de la última auditoría). Para generarlas todas: `python3 gen3.py`.
+- `fuente/`: el programa que dibuja las pantallas. Son cuatro capas:
+  `gen.py` (la base), `gen2.py` (correcciones de las primeras auditorías),
+  `gen3.py` (la simplificación y las correcciones de la última auditoría)
+  y `gen4.py` (Google, compañero de racha y conectar con Claude). Para
+  generarlas todas: `python3 gen4.py`.
   Escribe en una carpeta `canvas/` al lado de `fuente/`. `shots3.sh` saca
   las capturas con Chrome.
 

@@ -26,7 +26,14 @@ diseño. Si algo aquí no coincide con una spec, vale la spec.
 - `spec/01-servicio`: el código de la spec 01 (`supabase/`), sin los
   arreglos de la revisión de Codex.
 - `spec/02-racha`: sale de la anterior. Tiene la spec 02 **y** los cuatro
-  arreglos de la spec 01. Es la rama al día.
+  arreglos de la spec 01.
+- `spec/03-app`: sale de `spec/02-racha`. La app Android, empezada el 19 de
+  diciembre en la noche porque Jesús pidió seguir programando todo en
+  local. Es la rama al día. Según la PC: Hoy, Inbox, Para después, Un
+  día, Racha y Perfil, probadas contra Docker con dos cuentas ficticias.
+  Falta: cola sin conexión, alarma, horas sugeridas y aviso de hora
+  ocupada en ¿Cuándo?, "Deshacer" del reemplazo y la confirmación con
+  mala conexión.
 - Copias: en la Mac de Jesús (documentos) y en su PC (código).
 
 Para clonarlo:
