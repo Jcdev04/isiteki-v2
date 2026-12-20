@@ -10,6 +10,21 @@ sesión de diseño el 19 de diciembre de 2026, por encargo de Jesús.
 Sus palabras: "a la sesión remota di que vaya creando el proyecto y el
 repo. que lo haga con opus high".
 
+## Lo más importante: la IA primero
+
+Después Jesús agregó: "la AI va más que nada a controlar todo. El MCP
+tiene que ser bien hecho". Y: "lo que más me interesa es el MCP".
+
+- El conector es la pieza principal. Va primero y con más cuidado que la
+  app.
+- Regla nueva (decisión 32 de `docs/02-producto.md`): todo lo que hace la
+  app también se puede hacer desde Claude. Por eso los hábitos y las áreas
+  ganaron herramientas (specs 06 y 07).
+- Qué quiere decir "bien hecho": siete reglas en `docs/03-arquitectura.md`,
+  sección "La IA primero". Léelas antes de escribir la spec 01.
+- Esto lo decidió la sesión de diseño a partir de sus palabras. No lo
+  revisó nadie: pídele a Codex que lo mire junto con la spec 01.
+
 ## Estado (19 de diciembre de 2026, noche)
 
 **Hecho:**

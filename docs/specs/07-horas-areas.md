@@ -136,7 +136,13 @@ Julio hace lo mismo en su cuenta, con sus propias áreas.
 - Función `save_area` y columnas `icon` y `position` en `areas`, como en
   `03-arquitectura.md`.
 - La vista `dia` de `listar_tareas` ya devuelve hora y duración desde la
-  spec 01. No hay herramientas nuevas: las áreas se cambian en la app.
+  spec 01.
+- **Una herramienta nueva, `guardar_area`** (llama a `save_area`): crea un
+  área, le cambia nombre, color o ícono, o la elimina. Es por la decisión
+  32, "la IA primero"; antes las áreas solo se cambiaban en la app.
+  Mismas reglas que la app: la séptima se rechaza, un nombre repetido
+  también. Instrucción para Claude: antes de eliminar un área, decir
+  cuántas tareas, hábitos y misiones quedan sin área y esperar el sí.
 
 ## Fuera de esta spec
 
@@ -160,6 +166,8 @@ seis áreas, reordenar áreas, áreas dentro de áreas.
   hábitos y misiones sin área y no borra ninguna; cambiarle el nombre al
   área de trabajo no le quita la marca; eliminarla apaga la preferencia;
   Julio no ve ni cambia las áreas de Jesús.
+- Desde Claude: una prueba de punta a punta de `guardar_area` (crear,
+  cambiar y eliminar).
 - Prueba en el teléfono: los cinco puntos de arriba. Y la que más importa:
   con la vista por horas abierta, ¿sigue claro en tres segundos qué hacer
   primero?

@@ -525,6 +525,28 @@ su rato frente a lo que la app sugiere, no frente a lo que él elige a
 propósito. Es interpretación de Claude; **nadie la revisó.** Dos hábitos
 a la misma hora siguen sin permitirse.
 
+
+## Después: la IA primero
+
+Jesús, al ver el diseño terminado (2026-12-19): "esto va a ser AI first.
+La AI va más que nada a controlar todo. El MCP tiene que ser bien hecho".
+
+Qué cambió, decidido por Claude a partir de esas palabras:
+
+- **Regla de paridad** (decisión 32): todo lo que hace la app también se
+  hace desde Claude. Excepciones: entrar a la cuenta y prender una alarma.
+- **Tres herramientas nuevas:** `guardar_habito` y `ajustar_habito` (spec
+  06) y `guardar_area` (spec 07). Antes los hábitos y las áreas solo se
+  manejaban en la app. Las funciones SQL ya existían; el costo es poco.
+  El conector queda en once herramientas.
+- **Siete reglas de un conector bien hecho** en `03-arquitectura.md`: la
+  respuesta trae cómo quedó todo, un rechazo dice qué estorba, Claude no
+  calcula fechas, repetir no duplica, entre otras.
+- La spec 01 no gana herramientas; gana esas reglas y sus pruebas.
+
+No lo revisó nadie. La alarma desde Claude sigue fuera: es la excepción
+que más se va a notar.
+
 ## Respuesta completa de Codex · primera ronda
 
 

@@ -37,6 +37,17 @@ La app no tiene inteligencia artificial adentro. Todo lo que sea "pensar"
 lo hace Claude por el conector. Todo lo que sea "un toque" lo hace la app.
 Más adelante una web usa el mismo servicio.
 
+**La IA primero (Jesús, 2026-12-19).** Sus palabras: "la AI va más que
+nada a controlar todo. El MCP tiene que ser bien hecho". Claude es la forma
+principal de manejar Isiteki. La app es para ver y para el toque rápido.
+
+La regla que sale de ahí: **todo lo que se hace en la app también se puede
+hacer hablando con Claude.** Tareas, plan, misiones, hábitos, áreas y
+contexto. Hay dos excepciones, porque viven en el teléfono: entrar a la
+cuenta y prender la alarma de una tarea. Por eso el conector se construye
+primero y con más cuidado que nada (ver "Conector MCP" en
+`03-arquitectura.md`).
+
 ## Las palabras del producto
 
 | Palabra | Qué es |
@@ -493,6 +504,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 31 | ¿La hora de un hábito es fija? | **Decidido por Jesús (2026-12-19): no, es sugerida** ("por ejemplo leer 8 pm, pero se puede modificar"). Decidió Claude cómo: el hábito se dibuja en su hora y la app no propone ese rato; pero una tarea puesta ahí entra sin freno y el hábito queda sin hora ese día, con un aviso suave antes de guardar. Esto afina el "sí bloquea" de la decisión 17: el hábito guarda su rato frente a las sugerencias, no frente a lo que Jesús elige a propósito |
 | 29 | Si deshago una tarea hecha y el plan ya está lleno | Decidió Claude tras la auditoría de Codex: vuelve como anotada de hoy. Por qué: el plan nunca pasa de 3 pendientes |
 | 30 | Si confirmo sin conexión | Decidió Claude tras la auditoría de Codex: la app distingue "no se envió" de "se envió y no llegó la respuesta", y conserva la fecha que se estaba planificando. Por qué: no decir "no se confirmó" cuando sí se confirmó |
+| 32 | ¿Quién maneja Isiteki: la app o Claude? | **Decidido por Jesús (2026-12-19): la IA primero** ("la AI va más que nada a controlar todo. El MCP tiene que ser bien hecho"). Decidió Claude cómo: todo lo que hace la app también se puede hacer desde Claude; por eso los hábitos y las áreas, que antes eran solo de la app, ganan herramientas en el conector (specs 06 y 07). Siguen solo en el teléfono: entrar a la cuenta y prender una alarma. Por qué: si Claude no puede hacer algo, Jesús tiene que abrir la app y la IA deja de ser lo principal. No lo revisó nadie |
 
 Las reglas están escritas en las specs. No todas están dibujadas: la lista
 de estados que faltan en el lienzo está en `04-diseno.md`, "Lo que falta".

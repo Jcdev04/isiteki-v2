@@ -26,6 +26,25 @@ esta spec. Sin app todavía.
 7. Dice "mañana descanso". Claude confirma un descanso para mañana: cuenta
    como día planificado y sus tareas anotadas no se mueven.
 
+## La IA primero
+
+Jesús lo dijo así: "la AI va más que nada a controlar todo. El MCP tiene
+que ser bien hecho" (decisión 32). Esta spec es la base de eso. Las siete
+reglas de un conector bien hecho están en `03-arquitectura.md`, "La IA
+primero". Las que tocan esta spec:
+
+- Cada herramienta devuelve cómo quedó lo que cambió. Claude no necesita
+  una segunda llamada para contarlo.
+- Un rechazo dice qué estorba y qué se puede hacer, en palabras que Claude
+  pueda repetir.
+- La vista `resumen` trae la fecha de hoy, el día de la semana y la zona
+  horaria. Claude no calcula "hoy" ni "mañana" por su cuenta.
+- Repetir una llamada no duplica nada.
+- Cada herramienta explica en su descripción cuándo usarla y cuándo no.
+
+Lo que la app hará y esta spec todavía no cubre (hábitos, áreas, misiones,
+racha, contexto) llega con su herramienta en la spec de cada cosa.
+
 ## Alcance
 
 ### Base de datos
@@ -51,7 +70,7 @@ esta spec. Sin app todavía.
 | `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. **Mañana:** mínimo 2 tareas distintas y pendientes, o `rest` (descanso, sin tareas). **Hoy:** basta 1. Máximo 3. Las anota en ese día con posición 1 a 3. Las que eran elegidas y no vinieron quedan anotadas, sin posición; las hechas no se tocan. Guarda la primera confirmación en `day_plans` y no la repite |
 | `candidates(day)` | 1) Anotadas en ese día. 2) Pendientes del área de trabajo, si el día es laboral. 3) Otras pendientes de días anteriores. 4) El resto del Inbox. El mismo orden para Claude y para la app |
 | `day(date)`, `inbox()`, `later()` | Lecturas: un día, el Inbox (lo más nuevo arriba) y Para después |
-| `summary()` | Hoy, mañana, cantidad en Inbox y en Para después |
+| `summary()` | La fecha de hoy, el día de la semana y la zona horaria; hoy, mañana, cantidad en Inbox y en Para después |
 
 ### Herramientas del conector
 
@@ -162,6 +181,10 @@ Claude:
 - Los cruces con hábitos se prueban en la spec 06, que es donde nacen sus
   tablas.
 - Prueba de punta a punta de cada herramienta contra el proyecto real.
+  En cada una se revisa: que la respuesta trae cómo quedó lo cambiado, que
+  un rechazo dice qué estorba, y que repetir la misma llamada no duplica.
+- `resumen` devuelve la fecha de hoy en la zona de Jesús (America/Lima),
+  también cerca de medianoche.
 - Prueba final: los siete puntos, hechos por Jesús.
 
 ## Preguntas abiertas
