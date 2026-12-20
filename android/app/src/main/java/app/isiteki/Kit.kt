@@ -214,12 +214,12 @@ fun EdgeButton(text: String, color: Color = C.ink, icon: String? = null, modifie
 /** Secondary button and chips. Off: lighter, and the touch only says why. */
 @Composable
 fun Chip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, icon: String? = null,
-         enabled: Boolean = true, color: Color = C.bg, onClick: () -> Unit) {
+         enabled: Boolean = true, color: Color = C.bg, pad: Dp = 14.dp, onClick: () -> Unit) {
     val ink = if (selected) Color.White else if (enabled) C.ink else C.hint.copy(alpha = 0.6f)
     Box(
         modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(14.dp))
             .background(if (selected) C.ink else if (enabled) color else color.copy(alpha = 0.6f))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp),
+            .clickable(onClick = onClick).padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) { ButtonLabel(text, icon, ink, T.second.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp)) }
 }

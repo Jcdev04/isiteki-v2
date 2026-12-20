@@ -1,6 +1,9 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package app.isiteki
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -360,7 +363,15 @@ fun LaterScreen(store: Store, onBack: () -> Unit) {
 @Composable
 fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit) {
     val view = store.openDay
-    if (view == null) { Header("", onBack = onBack); return }
+    if (view == null) {
+        Column {
+            Header("", onBack = onBack)
+            // Days other than today are not in the kept copy: say so instead of a blank page.
+            if (store.offline && !store.loading)
+                Text("Este día se abre al volver la conexión.", Modifier.fillMaxWidth().padding(24.dp), style = T.second, textAlign = TextAlign.Center)
+        }
+        return
+    }
     val isToday = view.day == store.today
     val isTomorrow = view.day == store.tomorrow
     val plannable = isToday || isTomorrow
@@ -438,7 +449,8 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                                         Quiet("Sacar", if (dim) C.hint.copy(alpha = 0.6f) else C.soft, Modifier.offset(y = (-10).dp)) { unchoose(t) }
                                     }
                                     Gap(8.dp)
-                                    Row(horizontalArrangement = rowArrangement) {
+                                    // On a narrow phone the second chip goes below instead of being cut.
+                                    FlowRow(horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {
                                         Chip(t.startTime?.let { clock(it) } ?: "Poner hora", icon = if (t.startTime != null) I.clock else I.clockPlus, enabled = !dim) {
                                             if (!locked()) timeFor = t
                                         }

@@ -89,6 +89,8 @@ class Store(app: Application) : AndroidViewModel(app) {
     var streak by mutableStateOf<JSONObject?>(null); private set
     var name by mutableStateOf(""); private set
     var openDay by mutableStateOf<DayView?>(null); private set
+    /** The day the person asked to open. Without connection it stays empty until the connection returns. */
+    private var wantedDay: String? = null
 
     init {
         if (signedIn) {
@@ -171,7 +173,7 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
-        waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
+        waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null; wantedDay = null
         tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; undo = null; streakStale = false
     }
@@ -208,10 +210,11 @@ class Store(app: Application) : AndroidViewModel(app) {
                 .put("profile", api.call("profile"))
                 .put("saved_at", System.currentTimeMillis())
                 .put("loaded_on", dayAt(startedAt, summary.optString("timezone")))
-            val open = openDay?.let { dayAnswers(it.day, summary.getString("today"), summary.getString("tomorrow")) }
+            // The day on screen, or the one that could not open without connection.
+            val open = wantedDay?.let { dayAnswers(it, summary.getString("today"), summary.getString("tomorrow")) }
             if (before != writes) continue   // something was written meanwhile: this is already old
             show(copy, live = true)
-            openDay?.let { now -> open?.let { if (it.day == now.day) openDay = it } }
+            open?.let { if (it.day == wantedDay) openDay = it }
             // Kept under the person it was loaded for, and never without one.
             if (owner.isNotEmpty() && owner == queue.owner) copyPrefs.edit().putString("copy_$owner", copy.toString()).apply()
             // The alarm keeps the last thing the service said, for when it cannot ask.
@@ -299,8 +302,11 @@ class Store(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    fun open(day: String) = run(true) { loadTurn.withLock { openDay = loadDay(day, withCandidates = true) } }
-    fun closeDay() { openDay = null; pendingPlan = null; planDone = {} }
+    fun open(day: String) {
+        wantedDay = day
+        run(true) { loadTurn.withLock { loadDay(day, withCandidates = true).let { if (it.day == wantedDay) openDay = it } } }
+    }
+    fun closeDay() { wantedDay = null; openDay = null; pendingPlan = null; planDone = {} }
 
     // ------------------------------------------------------------- writes
 

@@ -4,6 +4,8 @@
         <item name="android:windowBackground">#ECEFF5</item>
         <item name="android:statusBarColor">#ECEFF5</item>
         <item name="android:windowLightStatusBar">true</item>
+        <!-- The clock and calendar pickers in the app's ink, not the system teal. -->
+        <item name="android:colorAccent">#111827</item>
         <!-- Opening: the app's own mark on the app's own background, not the system robot. -->
         <item name="android:windowSplashScreenBackground">#ECEFF5</item>
         <item name="android:windowSplashScreenIconBackgroundColor">#111827</item>

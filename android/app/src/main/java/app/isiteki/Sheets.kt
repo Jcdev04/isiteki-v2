@@ -356,9 +356,10 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
             Gap(8.dp)
             val usual = listOf(30, 60, 120)
             Row(horizontalArrangement = rowArrangement) {
-                usual.forEach { min -> Chip(durationText(min), selected = duration == min, modifier = Modifier.weight(1f)) { duration = min; moreDurations = false } }
+                // Four in a row: little side room, so "30 min" fits on a narrow phone.
+                usual.forEach { min -> Chip(durationText(min), selected = duration == min, modifier = Modifier.weight(1f), pad = 4.dp) { duration = min; moreDurations = false } }
                 val custom = duration !in usual
-                Chip(if (custom) durationText(duration) else "Otra", selected = custom, modifier = Modifier.weight(1f)) { moreDurations = !moreDurations }
+                Chip(if (custom) durationText(duration) else "Otra", selected = custom, modifier = Modifier.weight(1f), pad = 4.dp) { moreDurations = !moreDurations }
             }
             if (moreDurations) {
                 Gap(8.dp)
