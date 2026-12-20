@@ -101,6 +101,9 @@ no existen todavía: llegan con las specs 07, 06 y 04.
 ### Inbox
 
 - Lo más nuevo arriba. Arriba dice cuántas hay: "4 por decidir".
+- Lo que se captura en la app entra **sin área**: la captura no pregunta
+  nada. Se cambia tocando el ícono, o lo pone Claude. Decidió Claude: una
+  pregunta más al capturar frena lo más usado.
 - Cada tarea es una tarjeta con el ícono de su área y tres botones de
   solo texto: **Hoy · Mañana · Otro día**.
 - A la derecha del título, un menú de tres puntos. Abre una hoja con el
