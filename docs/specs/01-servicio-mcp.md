@@ -76,16 +76,17 @@ racha, contexto) llega con su herramienta en la spec de cada cosa.
   `actor_id` (ver "Cómo se protege la identidad" en la arquitectura).
 - Una restricción de exclusión impide dos tareas pendientes en el mismo
   rato, y un índice único impide dos elegidas con la misma posición.
-- Las áreas de cada persona se cargan al crear su cuenta. Para Jesús:
-  Trabajo, Tindivo, Finanzas, Personal. "Trabajo" nace marcada como el
-  área de trabajo (`is_work`).
+- Una cuenta nueva nace con dos áreas: Trabajo, marcada como el área de
+  trabajo (`is_work`), y Personal. Al crear la cuenta de Jesús se le
+  cargan además Tindivo y Finanzas. Las de Julio, las que él diga (spec
+  02). Por qué: Tindivo y Finanzas son de Jesús, no de cualquiera.
 
 ### Funciones SQL
 
 | Función | Reglas que aplica |
 |---|---|
 | `capture(items[])` | Título de 1 a 200 caracteres, área opcional, día opcional, hora opcional (solo con día) y duración (por defecto 60 minutos). Sin día va al Inbox. Máximo 30 por llamada. No duplica un `client_id` repetido. **Todas juntas o ninguna** |
-| `organize(changes[])` | Cada cambio dice su acción: `editar` (título, área, duración, si suena), `mover` (lugar, día, hora; quitar la hora), `elegir`, `sacar`, `reemplazar`, `eliminar` o `recuperar`. Las elegidas solo se tocan en un día ya confirmado; no vuelve a confirmar. Todo junto o nada, y las reglas se revisan sobre el resultado final. Anotar en un día no tiene límite. Cambiar de día conserva la hora y deja la tarea como anotada allá; si allá el rato lo ocupa otra tarea, rechaza y dice cuál. Salir al Inbox o a Para después borra la hora. Eliminar marca la tarea y se puede recuperar |
+| `organize(changes[])` | Cada cambio dice su acción: `editar` (título, área, duración, si suena), `mover` (lugar, día, hora; quitar la hora), `elegir`, `sacar`, `reemplazar`, `eliminar` o `recuperar`. Las elegidas solo se tocan en un día ya confirmado; no vuelve a confirmar. Todo junto o nada. Las horas se revisan sobre el resultado final; el límite de 3 se revisa cambio por cambio, en orden (para cambiar una elegida por otra está `reemplazar`). `recuperar` con el rato ocupado devuelve la tarea sin hora y lo avisa. Anotar en un día no tiene límite. Cambiar de día conserva la hora y deja la tarea como anotada allá; si allá el rato lo ocupa otra tarea, rechaza y dice cuál. Salir al Inbox o a Para después borra la hora. Eliminar marca la tarea y se puede recuperar |
 | `complete(id, done)` | Marca o deshace. Al marcar una elegida, las que siguen suben de posición. Al deshacer: vuelve a su posición de antes si cabe; si el plan ya tiene 3 pendientes, vuelve como anotada; si su rato ya lo ocupa otra tarea, vuelve sin hora. La respuesta lo dice |
 | `plan_day(day, task_ids[], rest)` | `day` es una fecha concreta, y tiene que ser hoy o mañana en el momento de validar; si ya no lo es, rechaza con `DATE_CHANGED`. **Mañana:** mínimo 2 tareas distintas y pendientes, o `rest` (descanso, sin tareas). **Hoy:** basta 1. Máximo 3. Las anota en ese día con posición 1 a 3. Las que eran elegidas y no vinieron quedan anotadas, sin posición; las hechas no se tocan. Guarda la primera confirmación en `day_plans` y no la repite |
 | `candidates(day)` | 1) Anotadas en ese día. 2) Pendientes del área de trabajo, si el día es laboral. 3) Otras pendientes de días anteriores. 4) El resto del Inbox. Nunca tareas de días futuros, de Para después, hechas o eliminadas. El mismo orden para Claude y para la app |
@@ -98,10 +99,10 @@ racha, contexto) llega con su herramienta en la spec de cada cosa.
 | Herramienta | Llama a | Notas |
 |---|---|---|
 | `agregar_tareas` | `capture` | Recibe una lista. Claude parte lo dictado en tareas, propone área y pone día y hora solo si Jesús los dijo |
-| `listar_tareas` | lectura | `vista`: `resumen`, `inbox`, `dia` (con fecha), `despues`, `candidatas` (con fecha), `areas`, `perfil`. Filtros `texto` e `id` para encontrar una tarea. 20 por defecto, 50 como máximo, con `total` y `next_cursor` |
+| `listar_tareas` | lectura | `view`: `resumen`, `inbox`, `dia` (con `day`), `despues`, `candidatas` (con `day`), `areas`, `perfil`. Filtros `text` e `id` para encontrar una tarea. 20 por defecto, 50 como máximo (`limit`), con `total` y `next_cursor` |
 | `organizar_tareas` | `organize` | Varias tareas en una llamada. Cada cambio dice su acción |
 | `completar_tarea` | `complete` | Sirve también para deshacer |
-| `planificar_dia` | `plan_day` | Confirma. Recibe la fecha concreta. Con `descanso` confirma un descanso para mañana. Los ajustes de después van por `organizar_tareas` |
+| `planificar_dia` | `plan_day` | Confirma. Recibe la fecha concreta (`day`). Con `rest` confirma un descanso para mañana. Los ajustes de después van por `organizar_tareas` |
 
 Cinco herramientas.
 
@@ -109,6 +110,10 @@ Cinco herramientas.
 
 Vale para las cinco. Es lo que hace que Claude no tenga que adivinar.
 
+- **Un nombre por cosa.** Los campos van en inglés y se llaman igual al
+  pedir y al responder: `day`, `start_time`, `duration_min`, `view`,
+  `text`, `rest`, `limit`, `cursor`. Las vistas, las acciones y los
+  mensajes van en español.
 - **Identificadores.** Cada tarea y cada área tiene un `id` fijo. Las
   escrituras usan el `id`. El título sirve para buscar (filtro `texto`).
 - **Campos.** Uno que no viene se conserva. `null` lo borra cuando se
@@ -170,7 +175,9 @@ Los `id` del ejemplo son de muestra. En MCP este objeto va en
 errores del protocolo van aparte.
 
 Códigos de rechazo: `PLAN_FULL`, `INVALID_PLAN`, `TIME_CONFLICT`,
-`INVALID_DURATION`, `DATE_CHANGED`, `NOT_FOUND`, `REQUEST_REUSED`.
+`INVALID_DURATION`, `DATE_CHANGED`, `NOT_FOUND`, `REQUEST_REUSED` e
+`INVALID_INPUT` (formato que no vale: título vacío, hora sin día, falta el
+`request_id`).
 
 ### Instrucciones para Claude
 

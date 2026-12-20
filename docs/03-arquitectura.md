@@ -51,6 +51,7 @@ Campos de una tarea:
 | `place` | `inbox`, `day` o `later` |
 | `day` | Fecha en que está anotada, cuando `place = day`. Cualquier fecha |
 | `position` | Vacío si solo está anotada. 1, 2 o 3 si es una elegida del plan |
+| `last_position` | La posición que tenía cuando fue elegida. Sirve para devolverla a su lugar al deshacer o recuperar |
 | `start_time` | Hora del día a la que va, opcional. Solo cuando `place = day` |
 | `duration_min` | Cuánto dura, en minutos. Solo si hay `start_time`. Por defecto 60 |
 | `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto no |
@@ -281,7 +282,14 @@ Reglas del plan:
   - Elegir sin decir posición la pone al final.
   - Mover de día deja la tarea como anotada en el día nuevo, salvo que se
     pida elegirla ahí.
-  - Todo se comprueba sobre el resultado final de la llamada.
+  - En una llamada con varios cambios, las horas se comprueban sobre el
+    resultado final. **El límite de 3 se comprueba cambio por cambio, en
+    orden** (así quedó construido en la spec 01): "elegir D" con el plan
+    lleno se rechaza aunque después venga "sacar A". Para cambiar una por
+    otra está `reemplazar`, y el rechazo `PLAN_FULL` lo dice entre sus
+    salidas.
+  - Recuperar una tarea eliminada cuyo rato ya ocupa otra la devuelve sin
+    hora y lo avisa, igual que al deshacer.
   En la base: `position` solo acepta 1, 2 o 3; un índice único por
   persona, día y posición entre las elegidas pendientes y sin eliminar; y
   una sola función interna que ordena las posiciones, que usan `plan_day`,
@@ -465,7 +473,15 @@ primeras está en la spec 01):
 - Un rechazo trae `ok: false`, `code`, `message`, `changed` vacío, lo que
   estorba (`conflict`) y las salidas posibles (`options`).
 - Códigos de rechazo: `PLAN_FULL`, `INVALID_PLAN`, `TIME_CONFLICT`,
-  `INVALID_DURATION`, `DATE_CHANGED`, `NOT_FOUND`, `REQUEST_REUSED`.
+  `INVALID_DURATION`, `DATE_CHANGED`, `NOT_FOUND`, `REQUEST_REUSED` e
+  `INVALID_INPUT` (formato que no vale: título vacío, hora sin día, falta
+  el `request_id`).
+- **Un nombre por cosa.** Los nombres de los campos van en inglés y son
+  los mismos en lo que entra y en lo que sale: `day`, `start_time`,
+  `duration_min`, `view`, `text`, `rest`, `limit`, `cursor`. Lo que se
+  elige (las vistas, las acciones) y los mensajes van en español. Por
+  qué: si la fecha se llama `fecha` al pedir y `day` al responder, Claude
+  tiene que adivinar.
 
 **Cómo se prueba que está bien hecho:** además de una prueba por
 herramienta, una lista de frases reales de Jesús. La primera: "ya terminé
@@ -559,6 +575,9 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
   termina con `ROLLBACK`; las de dos pedidos a la vez usan dos conexiones
   y datos apartados. **Nunca se reinicia ni se borra en general una base
   con datos de uso diario.**
+- Las pruebas pueden fijar la hora (`isiteki.fake_now`) para probar la
+  medianoche. Solo vale con el acceso de administrador de la base; ni la
+  app ni el conector pueden usarlo. Esto también se prueba.
 - **Conector:** una prueba de punta a punta por herramienta, las pruebas
   cruzadas de privacidad con dos cuentas ficticias, y las frases reales
   de Jesús.
