@@ -113,6 +113,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         // Whatever was still on its way belongs to this person: stop it, so a
         // late answer never lands on the next person's screen.
         viewModelScope.coroutineContext.cancelChildren()
+        PlanAlarm.cancelAll(getApplication())   // no alarm for someone who is not here
         api.signOut()
         forget()
         signedIn = false

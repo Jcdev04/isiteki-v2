@@ -536,6 +536,20 @@ fun ProfileScreen(store: Store, onBack: () -> Unit) {
                     }
                 }
             }
+            Label("Alarma para planificar")
+            Card {
+                var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
+                Row(Modifier.fillMaxWidth().clickable {
+                    android.app.TimePickerDialog(context, { _, h, m -> PlanAlarm.setTime(context, h, m); alarmAt = h to m },
+                        alarmAt.first, alarmAt.second, false).show()
+                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(clock("%02d:%02d".format(alarmAt.first, alarmAt.second)), style = T.row)
+                        Text("Suena solo si mañana no está confirmado.", style = T.second)
+                    }
+                    Text("Cambiar", style = T.small)
+                }
+            }
             Gap(24.dp)
             Quiet("Cerrar sesión", C.danger, Modifier.fillMaxWidth()) { store.signOut() }
         }

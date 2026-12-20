@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-19, 11:35 pm.
+Rama: `spec/03-app` · Última pasada: 2026-12-19, 11:50 pm.
 
 ## Resumen
 
@@ -20,7 +20,9 @@ Rama: `spec/03-app` · Última pasada: 2026-12-19, 11:35 pm.
 | Conector con el cliente oficial de MCP | `tools/mcp-client-check.mjs` | todo ok |
 | Una clave en la dirección web se rechaza | `tools/key-in-url-check.mjs` | 2 de 2, clave anulada después |
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
-| App en el emulador, a mano | ver abajo | 26 probadas, 3 sin probar |
+| Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (10 pruebas) | 10 de 10 |
+| App en el emulador, a mano | ver abajo | 31 probadas, 6 sin probar |
+| App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
 Las pruebas del conector se repitieron **después** del último cambio del
 servicio.
@@ -81,10 +83,25 @@ cada paso se leyó la pantalla y, donde aplica, se miró la base.
 | 25 | Confirmar mañana en modo avión | ok: "Sin conexión. Tu plan todavía no se confirmó." y botón "Esperando conexión"; en la base, sin confirmar |
 | 26 | Volver a tener red y "Reintentar" | ok: confirma, lleva a Racha, y en la base hay un solo pedido |
 
+| 27 | Alarma a su hora con mañana **ya confirmado** | ok: no suena y queda puesta para el día siguiente |
+| 28 | Alarma a su hora con mañana **sin confirmar** | ok: suena con "Hora de planificar mañana" |
+| 29 | Tocar el aviso abre la pantalla amarilla con la hora | ok |
+| 30 | A las 11:47 pm no ofrece "Recordarme en 30 minutos" | ok |
+| 31 | "Planificar ahora" abre el día que tocaba y calla la alarma | ok |
+
+### En la tablet real
+
+Samsung SM-T733 conectada por cable (`adb reverse`), con la cuenta
+ficticia. Abre, entra y carga Hoy. En pantalla ancha la app queda como
+una columna de 600 al centro. No se repitió ahí el recorrido completo.
+
 ### Sin probar todavía
 
 | # | Qué | Por qué |
 |---|---|---|
+| 4 | La alarma con el teléfono bloqueado (pantalla completa) | En el emulador se probó desbloqueado: sale como aviso arriba |
+| 5 | La alarma después de reiniciar el teléfono | Falta reiniciar un dispositivo con la sesión abierta |
+| 6 | La alarma sin conexión, y que vuelva a sonar a los 30 minutos | El código está; falta provocarlo |
 | 1 | "No pudimos comprobar la confirmación." (el pedido salió y se perdió la respuesta) | Hay que cortar la red justo a mitad del pedido. El código está; falta provocarlo |
 | 2 | Volver la conexión pasada la medianoche | Hay que cambiar la hora del teléfono |
 | 3 | Teléfono angosto (360 de ancho) y títulos largos | Falta un emulador de ese tamaño |

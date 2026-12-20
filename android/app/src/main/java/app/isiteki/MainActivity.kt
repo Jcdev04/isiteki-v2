@@ -45,9 +45,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    /** The date the alarm asked to plan. It keeps that date even if midnight passed. */
+    private var dayFromAlarm by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { App() }
+        dayFromAlarm = intent.getStringExtra(PlanAlarm.EXTRA_DAY)
+        // Asked once: without it the alarm cannot show.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+                .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        setContent { App(dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { dayFromAlarm = it }
     }
 }
 
@@ -57,7 +71,7 @@ enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("
 enum class Inner { None, Day, Later, Profile }
 
 @Composable
-fun App(store: Store = viewModel()) {
+fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}) {
     if (!store.signedIn) {
         SignIn(store)
         return
@@ -75,6 +89,9 @@ fun App(store: Store = viewModel()) {
         inner = Inner.None
     }
     fun openDay(day: String) { store.open(day); inner = Inner.Day }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
+    LaunchedEffect(dayFromAlarm) { if (dayFromAlarm != null) { openDay(dayFromAlarm); onAlarmDayOpened() } }
 
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
