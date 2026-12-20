@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Isiteki" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#ECEFF5</item>
+        <item name="android:statusBarColor">#ECEFF5</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- Opening: the app's own mark on the app's own background, not the system robot. -->
+        <item name="android:windowSplashScreenBackground">#ECEFF5</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#111827</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    </style>
+</resources>

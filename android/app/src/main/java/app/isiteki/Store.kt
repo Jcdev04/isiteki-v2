@@ -69,6 +69,8 @@ class Store(app: Application) : AndroidViewModel(app) {
     var savedAt by mutableStateOf(0L); private set
 
     var signedIn by mutableStateOf(api.signedIn); private set
+    /** One sign-in at a time. Not `loading`: other actions also use that one. */
+    var signingIn by mutableStateOf(false); private set
     var offline by mutableStateOf(false); private set
     var loading by mutableStateOf(false); private set
     /** One short line for the person: what just happened, or why it did not. */
@@ -132,23 +134,24 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------ session
 
-    fun signInWithPassword(email: String, password: String) {
-        if (loading) return   // one sign-in at a time
-        run(true) {
-        api.signInWithPassword(email, password)
-        signedIn = true
-        openQueue()
-        load()
-    } }
+    fun signInWithPassword(email: String, password: String) = signIn { api.signInWithPassword(email, password) }
 
-    fun signInWithGoogle(idToken: String) {
-        if (loading) return   // one sign-in at a time
+    fun signInWithGoogle(idToken: String) = signIn { api.signInWithGoogle(idToken) }
+
+    private fun signIn(how: suspend () -> Unit) {
+        if (signingIn) return   // one sign-in at a time
+        signingIn = true
         run(true) {
-        api.signInWithGoogle(idToken)
-        signedIn = true
-        openQueue()
-        load()
-    } }
+            try {
+                how()
+                signedIn = true
+                openQueue()
+                load()
+            } finally {
+                signingIn = false
+            }
+        }
+    }
 
     fun signOut() {
         // Whatever was still on its way belongs to this person: stop it, so a
@@ -163,13 +166,14 @@ class Store(app: Application) : AndroidViewModel(app) {
         forget()
         signedIn = false
         loading = false
+        signingIn = false
     }
 
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
         waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
         tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
-        streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; undo = null
+        streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; undo = null; streakStale = false
     }
 
     // -------------------------------------------------------------- reads
@@ -236,6 +240,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         name = copy.getJSONObject("profile").getJSONObject("profile").getString("name")
         savedAt = copy.optLong("saved_at")
         loadedOn = copy.optString("loaded_on")
+        if (live) streakStale = false
     }
 
     /**
@@ -253,6 +258,12 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     private fun dayNow(zoneName: String) = dayAt(java.time.Instant.now(), zoneName)
+
+    /** Minutes of the day now, by the service's zone: today's free hours start from here. */
+    fun minutesNow(): Int {
+        val zone = runCatching { java.time.ZoneId.of(timezone) }.getOrDefault(java.time.ZoneId.systemDefault())
+        return java.time.ZonedDateTime.now(zone).let { it.hour * 60 + it.minute }
+    }
 
     private fun dayAt(moment: java.time.Instant, zoneName: String): String {
         val zone = runCatching { java.time.ZoneId.of(zoneName) }.getOrDefault(java.time.ZoneId.systemDefault())
@@ -312,9 +323,9 @@ class Store(app: Application) : AndroidViewModel(app) {
         try {
             load()
         } catch (e: Offline) {
+            // The kept copy stays: without it, opening without internet would
+            // show nothing at all. It says when it was taken ("Última actualización").
             wentOffline()
-            // What is on screen and in the kept copy is from before this write: not to be shown again as if it were current.
-            if (queue.usable) copyPrefs.edit().remove("copy_" + queue.owner).apply()
         }
     }
 
@@ -417,8 +428,34 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     fun unchoose(task: Task) = run { write("organize", changes(change("sacar", task.id))) }
 
-    fun replace(out: Task, incoming: Task) = run {
-        write("organize", changes(change("reemplazar", out.id).put("new_id", incoming.id)))
+    fun replace(out: Task, incoming: Task): Unit = run {
+        val r = write("organize", changes(change("reemplazar", out.id).put("new_id", incoming.id)), say = false)
+        if (r.optBoolean("ok")) notice = "\"${incoming.title}\" está en tu plan."
+        if (r.optBoolean("ok")) undo = {
+            // Both go back in one request: the one that left returns to its place
+            // in the plan, and the one that entered returns to where it came from.
+            val back = change("mover", incoming.id).put("place", incoming.place)
+            if (incoming.place == "day" && incoming.day != null) back.put("day", incoming.day)
+            run { write("organize", changes(change("reemplazar", incoming.id).put("new_id", out.id), back)) }
+        }
+    }
+
+    /**
+     * The tasks of one day, as the service has them now: to choose an hour
+     * that is free. Only a look: if it cannot be asked, null and nothing is
+     * said (saving will say it, and the service is the one that refuses).
+     */
+    fun dayTasks(day: String, onResult: (List<Task>?) -> Unit) {
+        viewModelScope.launch {
+            val tasks = try {
+                api.call("day", JSONObject().put("day", day)).optJSONArray("tasks").tasks()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            onResult(tasks)
+        }
     }
 
     fun rename(task: Task, title: String) = run { write("organize", changes(change("editar", task.id).put("title", title))) }
@@ -514,6 +551,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun confirmedNow(day: String) {
         if (day != tomorrow) return
         tomorrowConfirmed = true
+        streakStale = true   // until the next load: the count and the days are from before
         PlanAlarm.remember(getApplication(), tomorrow, timezone, true)
         streak?.let { old ->
             val s = JSONObject(old.toString())
@@ -549,6 +587,9 @@ class Store(app: Application) : AndroidViewModel(app) {
         pendingPlan = again
         sendPlan(again)
     }
+
+    /** Tomorrow got confirmed but the streak on screen is from before: Racha says so instead of contradicting itself. */
+    var streakStale by mutableStateOf(false); private set
 
     // ------------------------------------------------------ partner, profile
 

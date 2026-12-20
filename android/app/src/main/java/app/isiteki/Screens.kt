@@ -1,26 +1,28 @@
 package app.isiteki
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,26 +34,31 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import java.time.LocalDate
+import androidx.compose.ui.unit.sp
 
+/** A screen that scrolls, with the side margin. The capture field and the tabs stay fixed below. */
 @Composable
 fun Screen(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 80.dp), content = content)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 24.dp), content = content)
 
-/** Title, and under it the time (or "Sin hora") and the area. Touching it opens the actions. */
+/** Title, and under it the time (or "Sin hora") and the area. Touching it, or holding it, opens the actions. */
 @Composable
 fun TaskText(store: Store, task: Task, modifier: Modifier = Modifier, extra: String? = null, onClick: () -> Unit) {
     val area = store.areaOf(task)
-    Column(modifier.clickable(onClick = onClick).padding(vertical = 10.dp)) {
+    Column(modifier.tap(onClick).padding(vertical = 10.dp)) {
         Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row {
-            Text(extra ?: task.whenText(), style = T.small)
+            // In a list, only when it starts; the whole stretch is for "Lo primero".
+            Text(extra ?: task.startTime?.let { clock(it) } ?: "Sin hora", style = T.small)
             if (area != null) Text(" · ${area.name}", style = T.small, color = tone(area.color).text)
         }
     }
 }
+
+private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
 // ------------------------------------------------------------------ Hoy
 
@@ -59,29 +66,51 @@ fun TaskText(store: Store, task: Task, modifier: Modifier = Modifier, extra: Str
 fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay: (String) -> Unit) {
     val view = store.todayView
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     var sheet by remember { mutableStateOf<Task?>(null) }
     var showMore by remember { mutableStateOf(false) }
-    fun done(t: Task) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); store.complete(t) }
+    fun done(t: Task) {
+        if (store.offline) { store.notice = "Necesitas conexión para marcarla como hecha."; return }
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        store.complete(t)
+    }
 
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
-        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", view?.name?.replaceFirstChar { it.uppercase() }) {
-            Row(Modifier.clip(RoundedCornerShape(16.dp)).background(C.streakBg).clickable(onClick = onStreak).padding(horizontal = 12.dp, vertical = 8.dp),
+        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", view?.day?.let { headerDate(it) }) {
+            Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(C.streakBg).clickable(onClick = onStreak).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(I.flame, C.streakInk, 20.dp)
-                Text(" ${store.streak?.optInt("streak") ?: 0}", style = T.row, color = C.streakInk)
+                Icon(I.flame, C.streakInk, 22.dp)
+                GapW(6.dp)
+                Text("${store.streak?.optInt("streak") ?: 0}", style = T.row.copy(fontSize = 18.sp), color = C.streakInk)
             }
             GapW()
-            Box(Modifier.size(44.dp).clip(CircleShape).background(C.card).clickable(onClick = onProfile), contentAlignment = Alignment.Center) {
-                Text(store.name.take(1).uppercase(), style = T.row)
-            }
+            Avatar(store.name, 48.dp, modifier = Modifier.clip(CircleShape).clickable(onClick = onProfile))
         }
         if (view == null) return@Column
         Screen {
             val chosen = view.tasks.filter { it.position != null }.sortedBy { it.position }
             val pending = chosen.filter { !it.done }
             val noted = view.tasks.filter { it.position == null && !it.done }
-            val doneCount = view.tasks.count { it.done }
+            val doneTasks = view.tasks.filter { it.done }
+
+            // What is folded under one line: the noted ones and the done ones of today.
+            @Composable
+            fun Folded(label: String) {
+                Unfold(if (showMore) "Ocultar" else label, showMore) { showMore = !showMore }
+                if (showMore) Card {
+                    (noted + doneTasks).forEachIndexed { i, task ->
+                        key(task.id) {
+                            if (i > 0) Divider()
+                            Row(Modifier.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TaskText(store, task, Modifier.weight(1f), extra = if (task.done) "Hecha" else null) { if (!task.done) sheet = task }
+                                if (task.done) Quiet("Deshacer") { store.complete(task, false) }
+                                else AreaBadge(store.areaOf(task), 40.dp)
+                            }
+                        }
+                    }
+                }
+            }
 
             when {
                 !view.confirmed -> {
@@ -93,34 +122,57 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                                 0 -> "No tienes tareas anotadas para hoy."
                                 1 -> "Tienes 1 tarea anotada para hoy. Confirma con cuál empiezas."
                                 else -> "Tienes ${noted.size} tareas anotadas para hoy. Confirma con cuál empiezas."
-                            }, style = T.second)
+                            }, style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
                             Gap(16.dp)
                             MainButton("Planificar hoy") { onDay(store.today) }
                         }
                     }
                     if (noted.isNotEmpty()) {
-                        Gap()
+                        Label("Anotadas para hoy")
+                        // Without boxes: here nothing is chosen.
                         Card { noted.forEachIndexed { i, t ->
-                            if (i > 0) Divider()
-                            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TaskText(store, t, Modifier.weight(1f)) { sheet = t }
-                                AreaBadge(store.areaOf(t), 36.dp)
+                            key(t.id) {
+                                if (i > 0) Divider()
+                                Row(Modifier.padding(start = 16.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TaskText(store, t, Modifier.weight(1f)) { sheet = t }
+                                    AreaBadge(store.areaOf(t), 40.dp)
+                                }
                             }
                         } }
                     }
                 }
-                pending.isEmpty() && view.status == "listo" -> Card(big = true, color = C.doneBg) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("Listo por hoy", style = T.first, color = C.doneInk)
-                        Gap(8.dp)
-                        Text("Terminaste lo que elegiste. Lo demás puede esperar.", style = T.second, color = C.doneInk)
+                pending.isEmpty() && view.status == "listo" -> {
+                    Card(big = true, color = C.doneBg) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.size(60.dp).clip(CircleShape).background(C.done), contentAlignment = Alignment.Center) { Icon(I.check, Color.White, 32.dp) }
+                            Gap(16.dp)
+                            Text("Listo por hoy", style = T.first, color = C.doneInk)
+                            Gap(8.dp)
+                            Text("Terminaste lo que elegiste. Lo demás puede esperar.", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp),
+                                color = C.doneInk, textAlign = TextAlign.Center)
+                        }
                     }
+                    val parts = listOfNotNull(
+                        if (doneTasks.isNotEmpty()) plural(doneTasks.size, "hecha", "hechas") else null,
+                        if (noted.isNotEmpty()) plural(noted.size, "anotada", "anotadas") else null,
+                    )
+                    if (parts.isNotEmpty()) { Gap(4.dp); Folded("Ver " + parts.joinToString(" y ")) }
                 }
-                pending.isEmpty() -> Card(big = true) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("Hoy sin plan", style = T.first)
-                        Gap(16.dp)
-                        MainButton("Planificar hoy") { onDay(store.today) }
+                pending.isEmpty() -> {
+                    Card(big = true) {
+                        Column(Modifier.padding(20.dp)) {
+                            Text("Hoy sin plan", style = T.first)
+                            Gap(8.dp)
+                            Text("Lo que habías elegido ya no está en el plan.", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
+                            Gap(16.dp)
+                            MainButton("Planificar hoy") { onDay(store.today) }
+                        }
+                    }
+                    if (noted.isNotEmpty() || doneTasks.isNotEmpty()) {
+                        Gap(4.dp)
+                        Folded("Ver " + listOfNotNull(
+                            if (doneTasks.isNotEmpty()) plural(doneTasks.size, "hecha", "hechas") else null,
+                            if (noted.isNotEmpty()) plural(noted.size, "anotada", "anotadas") else null).joinToString(" y "))
                     }
                 }
                 else -> {
@@ -130,75 +182,71 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                     Card(big = true) {
                         Column(Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AreaBadge(area)
+                                AreaBadge(area, 48.dp)
                                 GapW(12.dp)
                                 Column(Modifier.weight(1f)) {
-                                    Text("Lo primero", style = T.second, fontWeight = FontWeight.Bold)
-                                    if (area != null) Text(area.name, style = T.small, color = t.text)
+                                    Text("Lo primero", style = T.row.copy(fontSize = 17.sp), color = if (area != null) t.text else C.ink)
+                                    Text(area?.name ?: "Sin área", style = T.second)
                                 }
-                                Text(first.whenText(), style = T.small)
+                                Text(first.whenText(), style = T.second)
                             }
-                            Gap()
-                            Text(first.title, Modifier.fillMaxWidth().clickable { sheet = first }, style = T.first)
                             Gap(16.dp)
-                            MainButton("Hecha", enabled = !store.offline, color = t.strong) { done(first) }
+                            Text(first.title, Modifier.fillMaxWidth().tap { sheet = first }, style = T.first)
+                            Gap(16.dp)
+                            key(first.id) {
+                                MainButton("Hecha", enabled = !store.offline, color = t.strong, icon = I.check,
+                                    whyOff = { store.notice = "Necesitas conexión para marcarla como hecha." }) { done(first) }
+                            }
                         }
                     }
                     if (pending.size > 1) {
                         Gap()
                         Card { pending.drop(1).forEachIndexed { i, task ->
-                            if (i > 0) Divider()
-                            val a = store.areaOf(task)
-                            Row(Modifier.padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(tone(a?.color).strong, !store.offline) { done(task) }
-                                TaskText(store, task, Modifier.weight(1f)) { sheet = task }
-                                AreaBadge(a, 36.dp)
+                            key(task.id) {
+                                if (i > 0) Divider()
+                                val a = store.areaOf(task)
+                                Row(Modifier.padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(tone(a?.color).strong, !store.offline) { done(task) }
+                                    GapW(4.dp)
+                                    TaskText(store, task, Modifier.weight(1f)) { sheet = task }
+                                    AreaBadge(a, 40.dp)
+                                }
                             }
                         } }
                     }
-                }
-            }
-
-            if (view.confirmed && (noted.isNotEmpty() || doneCount > 0)) {
-                val label = listOfNotNull(
-                    if (doneCount > 0) "$doneCount hecha${if (doneCount > 1) "s" else ""}" else null,
-                    if (noted.isNotEmpty()) "${noted.size} anotada${if (noted.size > 1) "s" else ""}" else null,
-                ).joinToString(" y ")
-                Quiet(if (showMore) "Ocultar" else "Ver $label") { showMore = !showMore }
-                if (showMore) Card {
-                    (noted + view.tasks.filter { it.done }).forEachIndexed { i, task ->
-                        if (i > 0) Divider()
-                        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TaskText(store, task, Modifier.weight(1f), extra = if (task.done) "Hecha" else null) { if (!task.done) sheet = task }
-                            if (task.done) Quiet("Deshacer") { store.complete(task, false) }
-                            else AreaBadge(store.areaOf(task), 36.dp)
-                        }
+                    if (noted.isNotEmpty() || doneTasks.isNotEmpty()) {
+                        Gap(4.dp)
+                        Folded(if (noted.isNotEmpty()) "${noted.size} más anotada${if (noted.size > 1) "s" else ""} para hoy"
+                               else "Ver " + plural(doneTasks.size, "hecha", "hechas"))
                     }
                 }
             }
 
-            Gap(16.dp)
+            Gap(12.dp)
             if (store.oldCopyDay != null) {
                 // These data are of another day: their "mañana" is not tomorrow. Nothing is said about it.
             } else if (store.tomorrowConfirmed) {
-                Row(Modifier.fillMaxWidth().clickable { onDay(store.tomorrow) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { onDay(store.tomorrow) }.padding(horizontal = 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(I.check, C.done); GapW(12.dp)
                     Text("Mañana listo", Modifier.weight(1f), style = T.row, color = C.doneInk)
-                    Icon(I.next, C.soft)
+                    Icon(I.next, C.soft, 20.dp)
                 }
             } else {
                 val partnerDone = store.streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true
-                val night = java.time.LocalTime.now().hour >= 21 || partnerDone
+                // Yellow from the hour of the planning alarm, or once the partner confirmed.
+                val alarmAt = java.time.LocalTime.of(PlanAlarm.hour(context), PlanAlarm.minute(context))
+                val night = !java.time.LocalTime.now().isBefore(alarmAt) || partnerDone
+                val ink = if (night) C.streakInk else C.ink
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(if (night) C.streakBg else Color.Transparent)
-                    .clickable { onDay(store.tomorrow) }.padding(horizontal = if (night) 16.dp else 0.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(I.sunrise, if (night) C.streakInk else C.ink); GapW(12.dp)
+                    .clickable { onDay(store.tomorrow) }.padding(horizontal = if (night) 16.dp else 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(I.sunrise, ink); GapW(12.dp)
                     Column(Modifier.weight(1f)) {
-                        Text("Planificar mañana", style = T.row, color = if (night) C.streakInk else C.ink)
+                        Text("Planificar mañana", style = T.row, color = ink)
                         if (night) Text(
                             (if (partnerDone) "${store.streak?.optString("partner_name")} ya confirmó. " else "") + "Tienes hasta las 11:59 pm",
-                            style = T.small, color = C.streakInk)
+                            style = T.second, color = C.streakInk)
                     }
-                    Icon(I.next, if (night) C.streakInk else C.soft)
+                    Icon(I.next, if (night) C.streakInk else C.soft, 20.dp)
                 }
             }
         }
@@ -212,6 +260,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
 fun InboxScreen(store: Store, onLater: () -> Unit) {
     var fixing by remember { mutableStateOf<Rejected?>(null) }
     var sheet by remember { mutableStateOf<Task?>(null) }
+    var areaFor by remember { mutableStateOf<Task?>(null) }
     var whenFor by remember { mutableStateOf<Task?>(null) }
     var replaceFor by remember { mutableStateOf<Task?>(null) }
     Column(Modifier.fillMaxSize()) {
@@ -219,49 +268,56 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
         Screen {
             // What the service did not accept stays here until it is corrected or discarded.
             store.rejected.forEach { r ->
-                Card(color = Color(0xFFFDE7E4)) {
-                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-                        Text("No se guardó", style = T.small, color = C.danger)
-                        Text(r.title, style = T.row, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text(r.reason, style = T.second)
+                Card(color = C.dangerBg) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp)) {
+                        Text("No se guardó", style = T.small, color = C.dangerInk)
+                        Text(r.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(r.reason, style = T.second, color = C.dangerInk)
                     }
                     Row(Modifier.padding(horizontal = 8.dp).padding(bottom = 4.dp)) {
                         Quiet("Corregir") { fixing = r }
                         Quiet("Descartar", C.danger) { store.dropRejected(r) }
                     }
                 }
-                Gap(8.dp)
+                Gap()
             }
             store.inbox.forEach { task ->
-                Card {
-                    Row(Modifier.padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AreaBadge(store.areaOf(task), 36.dp)
-                        GapW(12.dp)
-                        Text(task.title, Modifier.weight(1f).clickable { sheet = task }.padding(vertical = 8.dp), style = T.row)
-                        Box(Modifier.size(48.dp).clickable { sheet = task }, contentAlignment = Alignment.Center) { Icon(I.dots, C.soft) }
-                    }
-                    Row(Modifier.padding(horizontal = 8.dp).padding(bottom = 4.dp)) {
-                        Quiet("Hoy") {
-                            val full = store.todayView?.let { v -> v.confirmed && v.tasks.count { it.position != null && !it.done } >= 3 } == true
-                            if (full) replaceFor = task else store.toToday(task)
+                key(task.id) {
+                    val area = store.areaOf(task)
+                    Card {
+                        Row(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // Touching the icon changes the area: one touch.
+                            AreaBadge(area, 44.dp, Modifier.clip(RoundedCornerShape(13.dp)).clickable { areaFor = task })
+                            GapW(12.dp)
+                            Column(Modifier.weight(1f).tap { sheet = task }) {
+                                Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text(area?.name ?: "Sin área", style = T.small, color = tone(area?.color).text)
+                            }
+                            Box(Modifier.size(48.dp).clickable { sheet = task }, contentAlignment = Alignment.Center) { Icon(I.dots, C.ink) }
                         }
-                        Quiet("Mañana") { store.move(task, "day", store.tomorrow) }
-                        Quiet("Otro día") { whenFor = task }
+                        Row(Modifier.padding(12.dp), horizontalArrangement = rowArrangement) {
+                            Chip("Hoy", modifier = Modifier.weight(1f)) {
+                                val full = store.todayView?.let { v -> v.confirmed && v.tasks.count { it.position != null && !it.done } >= 3 } == true
+                                if (full) replaceFor = task else store.toToday(task)
+                            }
+                            Chip("Mañana", modifier = Modifier.weight(1f)) { store.move(task, "day", store.tomorrow) }
+                            Chip("Otro día", modifier = Modifier.weight(1f)) { whenFor = task }
+                        }
                     }
+                    Gap()
                 }
-                Gap(8.dp)
             }
-            Gap(8.dp)
-            Card {
-                Row(Modifier.fillMaxWidth().clickable(onClick = onLater).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Para después", Modifier.weight(1f), style = T.row)
-                    Text("${store.later.size} sin fecha", style = T.second)
-                    GapW(); Icon(I.next, C.soft)
-                }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onLater).padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(I.later, C.ink); GapW(12.dp)
+                Text("Para después", style = T.row)
+                Text(" · ${store.later.size} sin fecha", Modifier.weight(1f), style = T.second)
+                Icon(I.next, C.soft, 20.dp)
             }
         }
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
+    areaFor?.let { AreaSheet(store, it) { areaFor = null } }
     whenFor?.let { WhenSheet(store, it, startAtTime = false) { whenFor = null } }
     replaceFor?.let { ReplaceSheet(store, it) { replaceFor = null } }
     fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { if (store.fixRejected(r, it)) fixing = null } }
@@ -275,14 +331,23 @@ fun LaterScreen(store: Store, onBack: () -> Unit) {
         Header("Para después", if (store.later.isEmpty()) "Nada guardado para después" else "${store.later.size} sin fecha", onBack)
         Screen {
             store.later.forEach { task ->
-                Card {
-                    Text(task.title, Modifier.fillMaxWidth().clickable { sheet = task }.padding(start = 16.dp, end = 16.dp, top = 14.dp), style = T.row)
-                    Row(Modifier.padding(horizontal = 8.dp)) {
-                        Quiet("Al Inbox") { store.move(task, "inbox") }
-                        Quiet("Poner fecha") { whenFor = task }
+                key(task.id) {
+                    val area = store.areaOf(task)
+                    Card {
+                        Row(Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp).tap { sheet = task }, verticalAlignment = Alignment.CenterVertically) {
+                            AreaBadge(area, 44.dp); GapW(12.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text(area?.name ?: "Sin área", style = T.small, color = tone(area?.color).text)
+                            }
+                        }
+                        Row(Modifier.padding(12.dp), horizontalArrangement = rowArrangement) {
+                            Chip("Al Inbox", modifier = Modifier.weight(1f)) { store.move(task, "inbox") }
+                            Chip("Poner fecha", modifier = Modifier.weight(1f)) { whenFor = task }
+                        }
                     }
+                    Gap()
                 }
-                Gap(8.dp)
             }
         }
     }
@@ -301,6 +366,7 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
     val plannable = isToday || isTomorrow
     val word = if (isToday) "hoy" else "mañana"
     var sheet by remember { mutableStateOf<Task?>(null) }
+    var timeFor by remember { mutableStateOf<Task?>(null) }
     var askRest by remember { mutableStateOf(false) }
     var showAll by remember { mutableStateOf(false) }
 
@@ -320,7 +386,8 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
     // so a draft from before midnight is never confirmed as if nothing changed.
     var seenToday by remember(view.day, view.confirmed) { mutableStateOf(store.today) }
     val pending = store.pendingPlan?.takeIf { it.day == view.day }
-    // While a confirmation is in doubt the draft is what was sent: it cannot change.
+    // While a confirmation is in doubt the draft is what was sent: it cannot change, and it looks so.
+    val dim = pending != null
     fun locked(): Boolean { if (pending != null) store.notice = "Primero termina de confirmar."; return pending != null }
 
     fun choose(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day) else if (draft.size < 3) draft = draft + t.id else store.notice = "Tu plan ya tiene 3. Saca una primero." }
@@ -344,49 +411,85 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
 
     Column(Modifier.fillMaxSize()) {
         Header(dayName(view.day).replaceFirstChar { it.uppercase() }, if (isToday) "Hoy" else if (isTomorrow) "Mañana" else null, onBack)
-        Screen {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             if (plannable) {
                 Label(when {
                     view.rest -> "Día de descanso"
                     chosen.size == 3 -> "Tu plan está completo"
                     else -> "Tu plan · ${chosen.size} elegida${if (chosen.size == 1) "" else "s"}"
-                })
-                if (isToday && !view.confirmed) Text("Confirmar hoy no cambia la racha.", Modifier.padding(start = 4.dp, bottom = 8.dp), style = T.second)
+                }, Modifier.padding(top = 0.dp))
                 if (chosen.isNotEmpty()) Card {
                     chosen.forEachIndexed { i, t ->
-                        if (i > 0) Divider()
-                        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(if (i == 0) "Lo primero" else "${i + 1}", Modifier.weight(1f), style = T.small, fontWeight = FontWeight.Bold)
-                                Quiet("Sacar") { unchoose(t) }
+                        key(t.id) {
+                            if (i > 0) Divider()
+                            val area = store.areaOf(t)
+                            Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)) {
+                                Box(Modifier.padding(top = if (i == 0) 22.dp else 2.dp)) { Number(i + 1) }
+                                GapW(12.dp)
+                                Column(Modifier.weight(1f)) {
+                                    if (i == 0) Text("Lo primero", style = T.small, fontWeight = FontWeight.Bold, color = if (area != null) tone(area.color).text else C.ink)
+                                    // "Sacar" sits with the title; the chips below have the whole width.
+                                    Row {
+                                        Column(Modifier.weight(1f).tap { if (!locked()) sheet = t }) {
+                                            Text(t.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                            if (area != null) Text(area.name, style = T.small, color = tone(area.color).text)
+                                            else if (t.day != view.day) Text(origin(t), style = T.small)
+                                        }
+                                        Quiet("Sacar", if (dim) C.hint.copy(alpha = 0.6f) else C.soft, Modifier.offset(y = (-10).dp)) { unchoose(t) }
+                                    }
+                                    Gap(8.dp)
+                                    Row(horizontalArrangement = rowArrangement) {
+                                        Chip(t.startTime?.let { clock(it) } ?: "Poner hora", icon = if (t.startTime != null) I.clock else I.clockPlus, enabled = !dim) {
+                                            if (!locked()) timeFor = t
+                                        }
+                                        if (i > 0) Chip("Poner primera", enabled = !dim) { first(t) }
+                                    }
+                                }
                             }
-                            TaskText(store, t, extra = if (t.day == view.day) null else origin(t)) { if (!locked()) sheet = t }
-                            if (i > 0) Chip("Poner primera") { first(t) }
                         }
                     }
                 }
             }
             if (others.isNotEmpty()) {
-                Label(if (plannable) "Otras tareas" else "Anotadas")
+                Label(if (plannable) "Otras tareas" else "Anotadas", if (plannable) Modifier else Modifier.padding(top = 0.dp))
                 val full = plannable && chosen.size == 3
                 val shown = if (showAll) others else if (full) emptyList() else others.take(3)
                 if (shown.isNotEmpty()) Card {
                     shown.forEachIndexed { i, t ->
-                        if (i > 0) Divider()
-                        Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TaskText(store, t, Modifier.weight(1f), extra = origin(t)) { if (!locked()) sheet = t }
-                            if (plannable) Chip("Elegir") { choose(t) }
+                        key(t.id) {
+                            if (i > 0) Divider()
+                            Row(Modifier.padding(start = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                AreaBadge(store.areaOf(t), 40.dp); GapW(12.dp)
+                                Column(Modifier.weight(1f).tap { if (!locked()) sheet = t }.padding(vertical = 12.dp)) {
+                                    Text(t.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                    Text(origin(t), style = T.small)
+                                }
+                                if (plannable) { GapW(8.dp); Chip("Elegir", enabled = !dim) { choose(t) } }
+                            }
                         }
                     }
                 }
                 if (!showAll && others.size > shown.size) {
-                    Quiet(if (full) "Ver otras tareas" else "Ver ${others.size - shown.size} más") { showAll = true }
+                    Unfold(if (full) "Ver otras tareas" else "Ver ${others.size - shown.size} más", false) { showAll = true }
                 }
             }
-            if (!plannable && pool.isEmpty()) Text("Nada anotado para este día.", Modifier.padding(top = 16.dp), style = T.second)
+            if (!plannable && pool.isEmpty()) Text("Libre. Nada anotado para este día.", Modifier.padding(top = 16.dp, start = 4.dp), style = T.second)
+            if (isTomorrow && !view.confirmed && pending == null) {
+                Quiet("Mañana descanso", C.soft, Modifier.fillMaxWidth()) { askRest = true }
+            }
+            if (plannable && view.confirmed) {
+                Gap(16.dp)
+                Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(I.check, C.done); GapW()
+                    Text(if (view.rest) "Descanso confirmado" else "${word.replaceFirstChar { it.uppercase() }} confirmado", style = T.row, color = C.doneInk)
+                }
+            }
+        }
 
-            if (plannable && !view.confirmed) {
-                Gap(20.dp)
+        // Below, fixed: the field writes straight into this day, and the button confirms it.
+        Capture(if (isToday) "Para hoy" else "Para el ${dayName(view.day).substringBefore(' ')}") { store.capture(it, view.day) }
+        if (plannable && !view.confirmed) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 val min = if (isToday) 1 else 2
                 val after = { if (isTomorrow) onConfirmedTomorrow() else onBack() }
                 if (pending != null && store.planSending) {
@@ -394,31 +497,29 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                 } else if (pending != null) {
                     // Sent without an answer, or never sent: say which, and never "confirmed".
                     val changed = store.planDayChanged
-                    Text(if (pending.sent) "No pudimos comprobar la confirmación." else if (store.offline) "Sin conexión. Tu plan todavía no se confirmó." else if (changed) "Ya es otro día. Tu plan no se confirmó." else "Tu plan todavía no se confirmó.",
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDE7E4)).padding(14.dp),
-                        style = T.second, color = C.danger)
+                    Warning(when {
+                        pending.sent -> "No pudimos comprobar la confirmación."
+                        store.offline -> "Sin conexión. Tu plan todavía no se confirmó."
+                        changed && isToday -> "Ya pasó el plazo de la racha. Puedes organizar hoy."
+                        changed -> "Ya es otro día. Tu plan no se confirmó."
+                        else -> "Tu plan todavía no se confirmó."
+                    }, if (store.offline) I.wifiOff else I.clock)
                     Gap(8.dp)
                     if (!pending.sent && store.offline) MainButton("Esperando conexión", enabled = false) {}
                     else if (pending.sent) MainButton("Comprobar", enabled = !store.loading) { store.checkPlan() }
                     else MainButton(if (changed && isToday) "Confirmar hoy" else "Reintentar", enabled = !store.loading) { store.retryPlan() }
                 } else {
+                    if (isToday) Text("Confirmar hoy no cambia la racha.", Modifier.fillMaxWidth().padding(bottom = 8.dp), style = T.second, textAlign = TextAlign.Center)
                     MainButton(
                         if (chosen.size >= min) "Confirmar $word" else if (isToday) "Elige una para confirmar" else "Elige 2 para confirmar",
-                        enabled = chosen.size >= min && !store.loading,
+                        enabled = chosen.size >= min && !store.loading, icon = if (chosen.size >= min) I.check else null,
                     ) { if (!dayChanged()) store.plan(view.day, chosen.map { it.id }, seenToday, done = after) }
-                    if (isTomorrow) Quiet("Mañana descanso", modifier = Modifier.fillMaxWidth()) { askRest = true }
-                }
-            }
-            if (plannable && view.confirmed) {
-                Gap(16.dp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(I.check, C.done); GapW()
-                    Text(if (view.rest) "Descanso confirmado" else "${word.replaceFirstChar { it.uppercase() }} confirmado", style = T.row, color = C.doneInk)
                 }
             }
         }
     }
     sheet?.let { TaskSheet(store, it) { if (!locked()) sheet = null } }
+    timeFor?.let { WhenSheet(store, it, startAtTime = true, forDay = view.day) { timeFor = null } }
     if (askRest) Confirm("¿Mañana descansas?", "Cuenta para la racha. Tus tareas anotadas se quedan donde están.", "Confirmar descanso", onClose = { askRest = false }) {
         if (!dayChanged()) store.plan(view.day, emptyList(), seenToday, rest = true) { onConfirmedTomorrow() }
     }
@@ -426,182 +527,226 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
 
 // ---------------------------------------------------------------- Racha
 
+/** "Última actualización, 9:42 pm": said whenever what is shown may be old. */
+fun lastUpdate(store: Store): String? =
+    if ((store.offline || store.fromCopy || store.oldCopyDay != null) && store.savedAt > 0)
+        "Última actualización, " + java.time.Instant.ofEpochMilli(store.savedAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+            .let { clockAt(it.hour * 60 + it.minute) }
+    else null
+
 @Composable
 fun StreakScreen(store: Store, onPlan: () -> Unit) {
     val s = store.streak
+    var inviting by remember { mutableStateOf(false) }
+    var withCode by remember { mutableStateOf(false) }
+    val has = s?.optBoolean("has_partner") == true
+    val partnerName = s?.str("partner_name") ?: ""
     Column(Modifier.fillMaxSize()) {
-        // Without connection the streak may be old: say from when it is.
-        Header("Racha", if ((store.offline || store.fromCopy || store.oldCopyDay != null) && store.savedAt > 0) "Última actualización, " + clock(
-            java.time.Instant.ofEpochMilli(store.savedAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }) else null)
+        Header("Racha", lastUpdate(store) ?: if (s == null) null else if (has) "Tú y $partnerName" else "Todavía sin compañero")
         if (s == null) return@Column
         val n = s.optInt("streak")
-        val has = s.optBoolean("has_partner")
         val me = s.getJSONObject("me")
         val partner = s.optJSONObject("partner")
-        val partnerName = s.str("partner_name") ?: ""
         val meDone = me.optBoolean("tomorrow_confirmed")
-        val bothDone = meDone && (!has || partner?.optBoolean("tomorrow_confirmed") == true)
+        val partnerDone = partner?.optBoolean("tomorrow_confirmed") == true
+        val bothDone = meDone && (!has || partnerDone)
         Screen {
             Card(big = true, color = C.streakBg) {
                 Column(Modifier.padding(24.dp)) {
-                    Text("$n", fontSize = androidx.compose.ui.unit.TextUnit(68f, androidx.compose.ui.unit.TextUnitType.Sp), fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, color = C.streakInk)
-                    Text((if (n == 1) "día" else "días") + (if (has) " juntos" else " planificando"), style = T.row, color = C.streakInk)
-                    Gap(8.dp)
-                    Text(if (bothDone) "Mañana listo · ${dayName(store.tomorrow)}"
-                         else if (has) "Sube cuando los dos confirman el plan de mañana."
-                         else "Sube cada noche que confirmas el plan de mañana.", style = T.second, color = C.streakInk)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(I.flame, C.streakInk, 56.dp)
+                        GapW(10.dp)
+                        Text("$n", style = T.big)
+                        GapW(14.dp)
+                        Column {
+                            Text((if (n == 1) "día" else "días") + (if (has) " juntos" else " planificando"), style = T.inner, color = C.streakInk)
+                            if (!store.tomorrow.isEmpty()) Text((if (bothDone) "Mañana listo · " else "Para mañana · ") + dayName(store.tomorrow),
+                                style = T.row.copy(fontSize = 15.sp), color = C.streakInk)
+                        }
+                    }
+                    // When it is done, it only says so: no rule, no deadline.
+                    if (!bothDone) {
+                        Gap(12.dp)
+                        Text(if (has) "Sube cuando los dos confirman el plan de mañana." else "Con un compañero, sube cuando los dos confirman.",
+                            style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = C.streakInk)
+                    }
                 }
             }
-            Label("Para mañana")
-            Card {
-                StreakRow("Tú", if (me.optBoolean("tomorrow_rest")) "Mañana descanso"
-                    else if (meDone) "Confirmaste a las ${me.optString("tomorrow_confirmed_at")}" else "Pendiente · tienes hasta las 11:59 pm", meDone)
-                if (has && partner != null) {
-                    Divider()
-                    val pd = partner.optBoolean("tomorrow_confirmed")
-                    StreakRow(partnerName, if (pd) "Confirmó a las ${partner.optString("tomorrow_confirmed_at")}" else "Pendiente", pd)
-                }
+            if (store.streakStale) {
+                Gap(8.dp)
+                Text("Plan confirmado. Falta actualizar la racha.", Modifier.padding(start = 4.dp), style = T.second)
             }
             Gap()
-            if (!meDone) MainButton("Planificar mañana", onClick = onPlan)
-            else if (has && !bothDone) Text("Tu plan está listo. Falta $partnerName.", style = T.second)
-            if (!has) { Gap(); Text("Todavía no tienes compañero. Invita a alguien desde tu perfil.", style = T.second) }
-
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.weight(1f)) { Label("Días planificados") }
-                Text("Confirmado la noche antes", Modifier.padding(bottom = 8.dp), style = T.small)
+            if (has) {
+                PersonCard(store.name, "Tú", 1, when {
+                    me.optBoolean("tomorrow_rest") -> "Mañana descanso"
+                    meDone -> me.str("tomorrow_confirmed_at")?.let { "Confirmaste a las $it" } ?: "Confirmaste tu plan"
+                    else -> "Pendiente · tienes hasta las 11:59 pm"
+                }, meDone)
+                Gap(8.dp)
+                PersonCard(partnerName, partnerName, 2,
+                    if (partnerDone) partner?.str("tomorrow_confirmed_at")?.let { "Confirmó a las $it" } ?: "Confirmó" else "Pendiente", partnerDone)
+                Gap()
+                if (!meDone) MainButton("Planificar mañana", icon = I.sunrise, onClick = onPlan)
+                else if (!partnerDone) Text("Tu plan está listo. Falta $partnerName.", Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    style = T.second.copy(fontSize = 16.sp), textAlign = TextAlign.Center)
+            } else {
+                MainButton("Invitar a alguien", icon = I.userPlus) { inviting = true }
+                Gap(8.dp)
+                EdgeButton("Tengo un código", icon = I.ticket, edge = false) { withCode = true }
             }
-            Card {
-                s.optJSONArray("days").objects().forEachIndexed { i, d ->
-                    if (i > 0) Divider()
-                    val status = d.getString("status")
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(d.getString("name").replaceFirstChar { it.uppercase() }, Modifier.weight(1f), style = T.row)
-                        Text(when (status) {
-                            "reiniciada" -> "Se reinició: faltó un plan"
-                            "pendiente" -> "Pendiente"
-                            else -> listOfNotNull(d.str("me")?.let { "Tú $it" }, d.str("partner")?.let { "$partnerName $it" }).joinToString(" · ")
-                        }, style = T.small, color = if (status == "reiniciada") C.danger else C.soft)
+
+            val days = s.optJSONArray("days").objects().filter { it.getString("status") != "pendiente" }
+            if (days.isNotEmpty()) {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                    Box(Modifier.weight(1f)) { Label("Días planificados") }
+                    if (has) Text("Confirmado la noche antes", Modifier.padding(bottom = 8.dp, end = 4.dp), style = T.small)
+                }
+                Card {
+                    days.forEachIndexed { i, d ->
+                        if (i > 0) Divider()
+                        val reset = d.getString("status") == "reiniciada"
+                        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(shortDay(d.getString("day")), Modifier.width(80.dp), style = T.row)
+                            Text(if (reset) "Se reinició: faltó un plan"
+                                 else listOfNotNull(d.str("me")?.let { "Tú $it" }, d.str("partner")?.let { "$partnerName $it" }).joinToString(" · ").ifEmpty { "Descanso" },
+                                style = T.second.copy(fontSize = 15.sp), color = if (reset) C.danger else C.soft)
+                        }
                     }
                 }
             }
         }
     }
+    if (inviting) InviteSheet(store) { inviting = false }
+    if (withCode) CodeSheet(store) { withCode = false }
 }
 
 @Composable
-private fun StreakRow(who: String, text: String, done: Boolean) {
-    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(who, style = T.row)
-            Text(text, style = T.small, color = if (done) C.doneInk else C.soft)
+private fun PersonCard(name: String, label: String, letters: Int, text: String, done: Boolean) {
+    Card {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(name, 44.dp, letters); GapW(14.dp)
+            Column(Modifier.weight(1f)) {
+                Text(label, style = T.row)
+                Text(text, style = T.second, color = C.soft)   // the mark on the right says the state
+            }
+            StateMark(done)
         }
-        if (done) Icon(I.check, C.done)
     }
 }
 
 // --------------------------------------------------------------- Perfil
 
 @Composable
-fun ProfileScreen(store: Store, onBack: () -> Unit) {
+fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
     val context = LocalContext.current
     val s = store.streak
     val has = s?.optBoolean("has_partner") == true
     var rename by remember { mutableStateOf(false) }
+    var partnerSheet by remember { mutableStateOf(false) }
     var askLeave by remember { mutableStateOf(false) }
-    var askCode by remember { mutableStateOf(false) }
-    var askKey by remember { mutableStateOf(false) }
-    fun copy(text: String) {
-        // Marked as sensitive, so the system does not show it in the clipboard preview.
-        val clip = ClipData.newPlainText("Isiteki", text)
-        clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-        store.notice = "Copiado."
-    }
-
-    // The key is seen once: leaving this screen forgets it.
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { store.connectorKey = null } }
+    var inviting by remember { mutableStateOf(false) }
+    var withCode by remember { mutableStateOf(false) }
+    var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
     Column(Modifier.fillMaxSize()) {
         Header("Perfil", onBack = onBack)
         Screen {
             Card {
-                Row(Modifier.fillMaxWidth().clickable { rename = true }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(store.name, 56.dp); GapW(14.dp)
                     Column(Modifier.weight(1f)) {
-                        Text(store.name, style = T.row)
-                        Text(store.api.email, style = T.second)
+                        Text(store.name, style = T.row.copy(fontSize = 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(store.api.email, style = T.second, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Text("Cambiar nombre", style = T.small)
-                }
-            }
-            Label("Racha con")
-            Card {
-                Column(Modifier.padding(16.dp)) {
-                    if (has) {
-                        Text(s?.optString("partner_name") ?: "", style = T.row)
-                        Quiet("Salir de la racha", C.danger) { askLeave = true }
-                    } else {
-                        Text("Sin compañero", style = T.row)
-                        Gap()
-                        val code = store.inviteCode
-                        if (code == null) {
-                            Row(horizontalArrangement = rowArrangement) {
-                                Chip("Invitar") { store.invite() }
-                                Chip("Tengo un código") { askCode = true }
-                            }
-                        } else {
-                            Text(code, style = T.first)
-                            Text("Vale 7 días y sirve una sola vez.", style = T.second)
-                            Gap(8.dp)
-                            Chip("Compartir código") {
-                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
-                                    .putExtra(Intent.EXTRA_TEXT, "Hagamos racha en Isiteki. Mi código: $code"), null))
-                            }
-                        }
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(C.bg).clickable { rename = true }, contentAlignment = Alignment.Center) {
+                        Icon(I.pencil, C.ink, 22.dp)
                     }
                 }
             }
-            Label("Conectar con Claude")
+            Gap()
             Card {
-                Column(Modifier.padding(16.dp)) {
-                    Text(store.api.connectorUrl, style = T.second)
-                    Gap(8.dp)
-                    val key = store.connectorKey
-                    if (key == null) {
-                        Chip("Crear mi clave") { askKey = true }
-                    } else {
-                        Text(key, style = T.small)
-                        Text("Solo se ve esta vez. Cópiala ahora.", style = T.second, color = C.danger)
-                        Gap(8.dp)
-                        Chip("Copiar") { copy(key) }
-                    }
-                }
+                SettingRow(I.link, "Conectar con Claude", onClick = onConnect)
+                Divider()
+                SettingRow(I.users, "Racha con", if (has) s?.str("partner_name") else "Sin compañero") { partnerSheet = true }
             }
-            Label("Alarma para planificar")
+            Gap()
             Card {
-                var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
-                Row(Modifier.fillMaxWidth().clickable {
+                SettingRow(I.alarm, "Alarma para planificar", clockAt(alarmAt.first * 60 + alarmAt.second)) {
                     android.app.TimePickerDialog(context, { _, h, m -> PlanAlarm.setTime(context, h, m); alarmAt = h to m },
                         alarmAt.first, alarmAt.second, false).show()
-                }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(clock("%02d:%02d".format(alarmAt.first, alarmAt.second)), style = T.row)
-                        Text("Suena solo si mañana no está confirmado.", style = T.second)
-                    }
-                    Text("Cambiar", style = T.small)
                 }
-                PlanAlarm.problem(context)?.let { p ->
-                    Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(p.fix) } }
+                val problem = PlanAlarm.problem(context)
+                if (problem != null) {
+                    Text(problem.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(problem.fix) } }
                         .padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = T.second, color = C.danger)
+                } else {
+                    Text("Suena solo si mañana no está confirmado.", Modifier.padding(start = 66.dp, end = 16.dp, bottom = 14.dp), style = T.small)
                 }
             }
-            Gap(24.dp)
-            Quiet("Cerrar sesión", C.danger, Modifier.fillMaxWidth()) { store.signOut() }
+            Gap()
+            Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { store.signOut() } }
         }
     }
     if (rename) RenameSheet(store.name, "Tu nombre", { rename = false }) { store.saveName(it); rename = false }
-    if (askCode) RenameSheet("", "Código de invitación", { askCode = false }) { store.acceptInvite(it); askCode = false }
-    if (askLeave) Confirm("¿Salir de la racha?", "Se pierde la racha de ${s?.optInt("streak") ?: 0} días.", "Salir de la racha", danger = true, onClose = { askLeave = false }) { store.leaveDuo() }
-    if (askKey) Confirm("Crear mi clave", "Si ya tenías una clave, deja de funcionar.", "Crear clave", onClose = { askKey = false }) { store.createKey() }
+    if (partnerSheet) {
+        if (has) PartnerSheet(store, onClose = { partnerSheet = false }) { partnerSheet = false; askLeave = true }
+        else NoPartnerSheet(onClose = { partnerSheet = false }, onInvite = { partnerSheet = false; inviting = true }, onCode = { partnerSheet = false; withCode = true })
+    }
+    if (inviting) InviteSheet(store) { inviting = false }
+    if (withCode) CodeSheet(store) { withCode = false }
+    if (askLeave) Confirm("¿Salir de la racha?", "Se pierde la racha de ${plural(s?.optInt("streak") ?: 0, "día", "días")} para los dos.", "Salir de la racha",
+        danger = true, onClose = { askLeave = false }) { store.leaveDuo() }
 }
 
-@Suppress("unused") private val keepLocalDate = LocalDate.MIN
+/** The address of the connector and the key, seen once. */
+@Composable
+fun ConnectScreen(store: Store, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var askKey by remember { mutableStateOf(false) }
+    // The key is seen once: leaving this screen forgets it.
+    DisposableEffect(Unit) { onDispose { store.connectorKey = null } }
+    val key = store.connectorKey
+    Column(Modifier.fillMaxSize()) {
+        Header("Conectar con Claude", "Para que Claude maneje tus tareas", onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Text("En Claude, agrega un conector propio con esta dirección y tu clave.", Modifier.padding(start = 4.dp, end = 4.dp, top = 12.dp), style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
+            Label("Dirección", color = C.ink)
+            CopyCard(store.api.connectorUrl) { copyText(context, store.api.connectorUrl, store) }
+            Label("Tu clave", color = C.ink)
+            if (key != null) {
+                CopyCard(if (key.length > 20) key.take(12) + "…" + key.takeLast(4) else key, code = true) { copyText(context, key, store) }
+                Gap()
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.streakBg).padding(16.dp)) {
+                    Icon(I.key, C.streakInk, 24.dp); GapW(12.dp)
+                    Text("Solo se ve ahora. Guárdala en Claude. Si la pierdes, crea otra.", style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
+                }
+            } else {
+                Card { Text("Por seguridad, la clave se ve una sola vez, al crearla.", Modifier.padding(16.dp), style = T.second) }
+            }
+        }
+        Column(Modifier.padding(16.dp)) {
+            if (key != null) {
+                MainButton("Listo", icon = I.check, onClick = onBack)
+                Quiet("Crear otra clave", C.danger, Modifier.fillMaxWidth()) { askKey = true }
+                Text("Crear otra anula esta. Claude dejará de entrar hasta que pegues la nueva.", Modifier.fillMaxWidth(), style = T.second, textAlign = TextAlign.Center)
+            } else {
+                MainButton("Crear mi clave", icon = I.key, enabled = !store.loading) { askKey = true }
+            }
+        }
+    }
+    if (askKey) Confirm(if (key != null) "Crear otra clave" else "Crear mi clave", "Si ya tenías una clave, deja de funcionar. Claude dejará de entrar hasta que pegues la nueva.",
+        "Crear clave", onClose = { askKey = false }) { store.createKey() }
+}
+
+@Composable
+private fun CopyCard(text: String, code: Boolean = false, onCopy: () -> Unit) {
+    Card {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f), style = if (code) T.code.copy(fontSize = 16.sp) else T.row.copy(fontWeight = FontWeight.SemiBold))
+            GapW(8.dp)
+            Chip("Copiar", icon = I.copy, onClick = onCopy)
+        }
+    }
+}
+
+@Suppress("unused") private val keepArrangement = Arrangement.Top

@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
@@ -68,7 +70,7 @@ class MainActivity : ComponentActivity() {
 enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("Inbox", I.inbox), Racha("Racha", I.flame) }
 
 /** An inner screen on top of the tabs. */
-enum class Inner { None, Day, Later, Profile }
+enum class Inner { None, Day, Later, Profile, Connect }
 
 @Composable
 fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}) {
@@ -91,7 +93,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     }
     BackHandler(inner != Inner.None) {
         if (inner == Inner.Day) store.closeDay()
-        inner = Inner.None
+        inner = if (inner == Inner.Connect) Inner.Profile else Inner.None
     }
     fun openDay(day: String) { store.open(day); inner = Inner.Day }
     LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
@@ -100,21 +102,34 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
         val old = store.oldCopyDay
-        if (store.offline || old != null) {
-            Text(if (old != null && !store.offline) "Actualizando. Esto es del ${dayName(old)}." else if (old != null) "Sin conexión. Última copia del ${dayName(old)}." else if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
-                style = T.second, color = androidx.compose.ui.graphics.Color.White)
+        // A confirmation in doubt already says it next to its button: one notice only there.
+        val doubtShown = inner == Inner.Day && store.pendingPlan != null
+        if ((store.offline || old != null) && !doubtShown) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.ink)
+                .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(I.wifiOff, androidx.compose.ui.graphics.Color.White, 20.dp)
+                GapW(10.dp)
+                Text(when {
+                    old != null && !store.offline -> "Actualizando. Esto es del ${dayName(old)}."
+                    old != null -> "Sin conexión. Última copia del ${dayName(old)}."
+                    store.waiting == 1 -> "Sin conexión. 1 anotación por enviar."
+                    store.waiting > 1 -> "Sin conexión. ${store.waiting} anotaciones por enviar."
+                    else -> "Sin conexión. Puedes seguir anotando."
+                }, style = T.second, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+            }
         }
         alarmProblem?.let { p ->
             // An alarm that cannot ring must never be a surprise at night.
-            Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().background(C.streakBg)
-                .clickable { runCatching { context.startActivity(p.fix) } }.padding(12.dp), style = T.second, color = C.streakInk)
+            Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
+                .background(C.streakBg).clickable { runCatching { context.startActivity(p.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
         }
         Box(Modifier.weight(1f)) {
             when (inner) {
                 Inner.Day -> DayScreen(store, onBack = { store.closeDay(); inner = Inner.None },
                     onConfirmedTomorrow = { store.closeDay(); inner = Inner.None; tab = Tab.Racha })
                 Inner.Later -> LaterScreen(store, onBack = { inner = Inner.None })
-                Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None })
+                Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect })
+                Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
                     Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onDay = ::openDay)
                     Tab.Inbox -> InboxScreen(store, onLater = { inner = Inner.Later })
@@ -123,9 +138,9 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
             }
             Notice(store, Modifier.align(Alignment.BottomCenter))
         }
-        val captureDay = if (inner == Inner.Day) store.openDay?.day else null
-        if ((inner == Inner.None && tab != Tab.Racha) || inner == Inner.Day) {
-            Capture(if (captureDay != null) "Anotar para ${store.openDay?.name}" else "¿Qué tienes en la cabeza?") { store.capture(it, captureDay) }
+        // A day carries its own field, which writes into that day.
+        if (inner == Inner.None && tab != Tab.Racha) {
+            Capture("¿Qué tienes en la cabeza?") { store.capture(it) }
         }
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).height(68.dp)) {
@@ -174,7 +189,7 @@ fun Capture(hint: String, onSend: (String) -> Boolean) {
 fun Notice(store: Store, modifier: Modifier = Modifier) {
     val text = store.notice ?: return
     LaunchedEffect(text) {
-        delay(5000)
+        delay(if (store.undo != null) 8000 else 5000)   // with "Deshacer", time to reach it
         store.notice = null
         store.undo = null
     }
@@ -196,14 +211,26 @@ fun SignIn(store: Store) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.Center) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-        Text("Isiteki", style = T.screen)
+        Box(Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(C.ink), contentAlignment = Alignment.Center) {
+            Icon(I.check, androidx.compose.ui.graphics.Color.White, 34.dp)
+        }
+        Gap(20.dp)
+        Text("Isiteki", style = T.screen.copy(fontSize = 40.sp, lineHeight = 44.sp))
         Gap(8.dp)
-        Text("Pocas cosas, bien elegidas.", style = T.second)
+        Text("Empieza por lo primero.", style = T.second.copy(fontSize = 18.sp, lineHeight = 24.sp))
         Gap(32.dp)
         if (BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotEmpty()) {
-            MainButton("Continuar con Google") { Google.signIn(context, scope, store) }
+            Box(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp)).background(C.card)
+                .border(2.dp, C.line, RoundedCornerShape(18.dp)).clickable(enabled = !store.signingIn) { Google.signIn(context, scope, store) },
+                contentAlignment = Alignment.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("G", style = T.button.copy(fontSize = 22.sp), color = androidx.compose.ui.graphics.Color(0xFF4285F4))
+                    GapW(12.dp)
+                    Text(if (store.signingIn) "Entrando…" else "Continuar con Google", style = T.button, color = C.ink)
+                }
+            }
             Gap(12.dp)
-            Text("No hay contraseña. Usamos tu cuenta de Google solo para saber quién eres.", style = T.second)
+            Text("No hay contraseña. Usamos tu cuenta de Google solo para saber quién eres.", Modifier.padding(horizontal = 4.dp), style = T.second)
         }
         DevSignIn(store)   // empty in the real app; test accounts only in the debug build
         store.notice?.let { Gap(16.dp); Text(it, style = T.second, color = C.danger) }

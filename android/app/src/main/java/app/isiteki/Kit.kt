@@ -1,8 +1,13 @@
 package app.isiteki
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,10 +20,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,13 +40,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import java.time.LocalDate
 
-// Colors, type and pieces from docs/04-diseno.md. Nothing here decides anything.
+// Colors, type and pieces from docs/04-diseno.md and diseno/capturas. Nothing here decides anything.
 
 object C {
     val bg = Color(0xFFECEFF5)
@@ -51,6 +65,8 @@ object C {
     val doneBg = Color(0xFFD3F5DE)
     val doneInk = Color(0xFF14532D)
     val danger = Color(0xFFB42318)
+    val dangerBg = Color(0xFFFDE7E4)
+    val dangerInk = Color(0xFF8A1C12)
 }
 
 data class Tone(val strong: Color, val text: Color, val soft: Color)
@@ -68,7 +84,7 @@ fun tone(color: String?): Tone = when (color) {
 // Plus Jakarta Sans (SIL Open Font License, see android/licenses). One
 // variable file; the four weights the design uses.
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
-val Jakarta = androidx.compose.ui.text.font.FontFamily(
+val Jakarta = FontFamily(
     listOf(500, 600, 700, 800).map { w ->
         androidx.compose.ui.text.font.Font(R.font.plus_jakarta_sans, FontWeight(w),
             variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)))
@@ -82,7 +98,9 @@ object T {
     val button = TextStyle(fontFamily = Jakarta, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     val row = TextStyle(fontFamily = Jakarta, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = C.ink)
     val second = TextStyle(fontFamily = Jakarta, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = C.soft)
-    val small = TextStyle(fontFamily = Jakarta, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = C.soft)
+    val small = TextStyle(fontFamily = Jakarta, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = C.soft)
+    val big = TextStyle(fontFamily = Jakarta, fontSize = 68.sp, lineHeight = 72.sp, fontWeight = FontWeight.ExtraBold, color = C.streakInk)
+    val code = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = C.ink)
 }
 
 // Tabler icons, as strokes. Only the ones used.
@@ -91,12 +109,31 @@ object I {
     const val plus = "M12 5v14M5 12h14"
     const val back = "M15 6l-6 6l6 6"
     const val next = "M9 6l6 6l-6 6"
-    const val close = "M18 6l-12 12M6 6l12 12"
-    const val dots = "M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
+    const val down = "M6 9l6 6l6 -6"
+    const val up = "M6 15l6 -6l6 6"
+    const val dots = "M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
     const val sun = "M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 12h1M12 3v1M20 12h1M12 20v1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7M17.7 17.7l.7 .7M6.3 17.7l-.7 .7"
     const val inbox = "M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM4 13h3l3 3h4l3 -3h3"
     const val flame = "M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"
     const val sunrise = "M3 17h1M20 17h1M5.6 10.6l.7 .7M18.4 10.6l-.7 .7M8 17a4 4 0 0 1 8 0M3 21h18M12 9v-6l3 3M9 6l3 -3"
+    const val clock = "M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0M12 7v5l3 3"
+    const val clockPlus = "M20.984 12.535a9 9 0 1 0 -8.468 8.45M16 19h6M19 16v6M12 7v5l3 3"
+    const val clockOff = "M5.633 5.64a9 9 0 1 0 12.735 12.72m1.674 -2.32a9 9 0 0 0 -12.082 -12.082M12 7v1M3 3l18 18"
+    const val calendar = "M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2zM16 3v4M8 3v4M4 11h16"
+    const val calendarPlus = "M12.5 21h-6.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v5M16 3v4M8 3v4M4 11h16M16 19h6M19 16v6"
+    const val later = "M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4M18 18m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M15 3v4M7 3v4M3 11h16M18 16.496v1.504l1 1"
+    const val alarm = "M5 13a7 7 0 1 0 14 0a7 7 0 0 0 -14 0M12 10v3h2M7 4l-2.75 2M17 4l2.75 2"
+    const val trash = "M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"
+    const val pencil = "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4M13.5 6.5l4 4"
+    const val link = "M9 15l6 -6M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"
+    const val users = "M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0 -3 -3.85"
+    const val logout = "M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2M9 12h12l-3 -3M18 15l3 -3"
+    const val key = "M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0zM15 9h.01"
+    const val copy = "M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667zM4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"
+    const val share = "M6 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M18 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M18 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M8.7 10.7l6.6 -3.4M8.7 13.3l6.6 3.4"
+    const val userPlus = "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0M16 19h6M19 16v6M6 21v-2a4 4 0 0 1 4 -4h4"
+    const val ticket = "M15 5v2M15 11v2M15 17v2M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-3a2 2 0 0 0 0 -4v-3a2 2 0 0 1 2 -2"
+    const val wifiOff = "M12 18h.01M9.172 15.172a4 4 0 0 1 5.656 0M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374M3 3l18 18"
     const val tag = "M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z"
     const val briefcase = "M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2zM8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2M12 12v.01M3 13a20 20 0 0 0 18 0"
     const val rocket = "M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3M7 14a6 6 0 0 0 -3 6a6 6 0 0 0 6 -3M15 9m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
@@ -136,50 +173,115 @@ fun Card(modifier: Modifier = Modifier, big: Boolean = false, color: Color = C.c
 @Composable
 fun Divider() = Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(C.line))
 
-/** The main button: one per screen. */
+/** Text with an icon before it, centered: what every button carries. */
 @Composable
-fun MainButton(text: String, enabled: Boolean = true, color: Color = C.ink, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Box(
-        modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(18.dp))
-            .background(if (enabled) color else C.line)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.button, color = if (enabled) Color.White else C.soft) }
+private fun ButtonLabel(text: String, icon: String?, color: Color, style: TextStyle) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) { Icon(icon, color, 22.dp); GapW(10.dp) }
+        Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
-/** Secondary button and chips. */
+/**
+ * The main button: one per screen. Off, it still answers the touch when
+ * there is something to say about why (`whyOff`).
+ */
 @Composable
-fun Chip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun MainButton(text: String, enabled: Boolean = true, color: Color = C.ink, icon: String? = null,
+               modifier: Modifier = Modifier, whyOff: (() -> Unit)? = null, onClick: () -> Unit) {
+    Box(
+        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp))
+            .background(if (enabled) color else C.line)
+            .clickable(enabled = enabled || whyOff != null) { if (enabled) onClick() else whyOff?.invoke() },
+        contentAlignment = Alignment.Center,
+    ) { ButtonLabel(text, icon, if (enabled) Color.White else C.soft, T.button) }
+}
+
+/**
+ * A white button: the second way out. On a white sheet it carries a thin edge
+ * to be seen; on the gray background (`edge = false`) white is enough. Red if something is lost.
+ */
+@Composable
+fun EdgeButton(text: String, color: Color = C.ink, icon: String? = null, modifier: Modifier = Modifier, edge: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Box(
+        modifier.fillMaxWidth().height(56.dp).clip(shape).background(C.card)
+            .then(if (edge) Modifier.border(2.dp, if (color == C.ink) C.line else color, shape) else Modifier).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { ButtonLabel(text, icon, color, T.button) }
+}
+
+/** Secondary button and chips. Off: lighter, and the touch only says why. */
+@Composable
+fun Chip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, icon: String? = null,
+         enabled: Boolean = true, color: Color = C.bg, onClick: () -> Unit) {
+    val ink = if (selected) Color.White else if (enabled) C.ink else C.hint.copy(alpha = 0.6f)
     Box(
         modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (selected) C.ink else C.bg).clickable(onClick = onClick).padding(horizontal = 14.dp),
+            .background(if (selected) C.ink else if (enabled) color else color.copy(alpha = 0.6f))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (selected) Color.White else C.ink, maxLines = 1) }
+    ) { ButtonLabel(text, icon, ink, T.second.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp)) }
 }
 
 /** Text only. Red if it deletes. */
 @Composable
-fun Quiet(text: String, color: Color = C.ink, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun Quiet(text: String, color: Color = C.ink, modifier: Modifier = Modifier, icon: String? = null, onClick: () -> Unit) {
     Box(modifier.defaultMinSize(minHeight = 48.dp).clickable(onClick = onClick).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = T.second, fontWeight = FontWeight.Bold, color = color)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(text, style = T.second, fontWeight = FontWeight.Bold, color = color, textAlign = TextAlign.Center)
+            if (icon != null) { GapW(6.dp); Icon(icon, color, 20.dp) }
+        }
     }
 }
 
+/** "Ver 7 más ⌄": a quiet line, centered, that unfolds something here. */
 @Composable
-fun AreaBadge(area: Area?, size: Dp = 40.dp, modifier: Modifier = Modifier) {
+fun Unfold(text: String, open: Boolean, onClick: () -> Unit) =
+    Quiet(text, C.soft, Modifier.fillMaxWidth(), if (open) I.up else I.down, onClick)
+
+@Composable
+fun AreaBadge(area: Area?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
     val t = tone(area?.color)
     Box(modifier.size(size).clip(RoundedCornerShape(13.dp)).background(t.soft), contentAlignment = Alignment.Center) {
         Icon(I.area(area?.icon), t.text, 22.dp)
     }
 }
 
+/** A person, as a dark circle with their initial. */
+@Composable
+fun Avatar(name: String, size: Dp = 44.dp, letters: Int = 1, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(CircleShape).background(C.ink), contentAlignment = Alignment.Center) {
+        Text(name.trim().take(letters).replaceFirstChar { it.uppercase() }.ifEmpty { "?" }, style = T.row, color = Color.White,
+            fontSize = (size.value * 0.38f).sp)
+    }
+}
+
+/** A round mark: done (green check) or waiting (yellow clock). */
+@Composable
+fun StateMark(done: Boolean) {
+    Box(Modifier.size(36.dp).clip(CircleShape).background(if (done) C.done else C.streakBg), contentAlignment = Alignment.Center) {
+        Icon(if (done) I.check else I.clock, if (done) Color.White else C.streakInk, 20.dp)
+    }
+}
+
+/**
+ * The box of a task. Touched, it fills with the color of its area and shows
+ * the check (200 ms); the task leaves when the service answers. Without
+ * connection it looks faded and the touch only says why.
+ */
 @Composable
 fun Checkbox(color: Color, enabled: Boolean, onClick: () -> Unit) {
-    Box(Modifier.size(48.dp).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier.size(26.dp).clip(RoundedCornerShape(10.dp)).background(if (enabled) color else C.line)
-                .padding(2.dp).clip(RoundedCornerShape(8.dp)).background(C.card)
-        )
+    var ticked by remember { mutableStateOf(false) }
+    val fill by animateColorAsState(if (ticked) color else C.card, tween(200), label = "tick")
+    // If the task is still here after a while, the service did not take it: empty again.
+    LaunchedEffect(ticked) { if (ticked) { delay(2500); ticked = false } }
+    val edge = if (enabled) color else color.copy(alpha = 0.35f)
+    val shape = RoundedCornerShape(10.dp)
+    Box(Modifier.size(48.dp).clickable { if (enabled) ticked = true; onClick() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).clip(shape).border(2.5.dp, edge, shape).background(fill), contentAlignment = Alignment.Center) {
+            if (ticked) Icon(I.check, Color.White, 18.dp)
+        }
     }
 }
 
@@ -197,6 +299,34 @@ fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
     }
 }
 
+/** A row of a settings list: icon in a gray square, name, value, and the arrow. */
+@Composable
+fun SettingRow(icon: String, text: String, value: String? = null, color: Color = C.ink, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(C.bg), contentAlignment = Alignment.Center) { Icon(icon, color, 22.dp) }
+        GapW(14.dp)
+        Text(text, Modifier.weight(1f), style = T.row, color = color)
+        if (value != null) { Text(value, style = T.second, maxLines = 1); GapW(8.dp) }
+        Icon(I.next, C.soft, 20.dp)
+    }
+}
+
+/** A soft red box: something did not happen. */
+@Composable
+fun Warning(text: String, icon: String? = null, content: @Composable ColumnScope.() -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.dangerBg).padding(14.dp)) {
+        if (icon != null) { Icon(icon, C.dangerInk, 22.dp); GapW(10.dp) }
+        Column(Modifier.weight(1f)) {
+            Text(text, style = T.second, color = C.dangerInk, fontWeight = FontWeight.SemiBold)
+            content()
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.tap(onClick: () -> Unit): Modifier = combinedClickable(onLongClick = onClick, onClick = onClick)
+
 @Composable
 fun Gap(h: Dp = 12.dp) = Spacer(Modifier.height(h))
 
@@ -210,12 +340,25 @@ fun clock(hhmm: String): String {
     return "$h12:${m.toString().padStart(2, '0')} ${if (h < 12) "am" else "pm"}"
 }
 
+/** Minutes of the day → "9:00 am". */
+fun clockAt(minutes: Int) = clock("%02d:%02d".format(minutes / 60 % 24, minutes % 60))
+
 fun Task.whenText(): String {
     val start = startTime ?: return "Sin hora"
     val d = durationMin ?: return clock(start)
-    val (h, m) = start.split(":").map { it.toInt() }
-    val end = h * 60 + m + d
-    return "${clock(start)}–${clock("${end / 60 % 24}:${end % 60}")}"
+    val end = clockAt(minutes(start) + d)
+    val begin = clock(start)
+    // "9:00 – 10:30 am": the half of the day is said once when both share it.
+    return if (begin.takeLast(2) == end.takeLast(2)) "${begin.dropLast(3)} – $end" else "$begin – $end"
 }
+
+private val weekdays = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
+private val months = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+
+/** "Mié 23". */
+fun shortDay(day: String): String = LocalDate.parse(day).let { "${weekdays[it.dayOfWeek.value - 1]} ${it.dayOfMonth}" }
+
+/** "Mié 23 dic". */
+fun headerDate(day: String): String = LocalDate.parse(day).let { "${shortDay(day)} ${months[it.monthValue - 1]}" }
 
 val rowArrangement = Arrangement.spacedBy(8.dp)
