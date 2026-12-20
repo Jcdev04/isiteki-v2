@@ -616,8 +616,8 @@ exige su credencial antes de ejecutar una función.
 1. ¿El proyecto de Supabase va en tu cuenta, aunque cueste, o esperas la
    de Julio? Codex recomienda la tuya y separada de Tindivo.
 2. Cuando dices "planifica mañana" u "ordena mi día", ¿Claude decide solo
-   o te muestra la propuesta y espera tu sí? Por ahora espera el sí
-   (decisión 33).
+   o te muestra la propuesta y espera tu sí? **Respondida (2026-12-19):
+   "que me muestre primero"** (decisión 33).
 
 ## Respuesta completa de Codex · primera ronda
 
