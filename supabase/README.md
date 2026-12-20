@@ -29,7 +29,7 @@ Aquí vive todo lo del proyecto de Supabase. Lo crea la spec 01.
 Ninguna clave entra al repositorio: ni la del proyecto, ni la de
 servicio, ni las claves `isk_…` del conector. Las del proyecto se guardan
 en Supabase (`supabase secrets set`). La clave `isk_…` de cada persona se
-crea con `select app.issue_key('<id de la persona>')`, se muestra una sola
+crea con `select app.issue_key('<id de la persona>')`. Una cuenta nace con las áreas Trabajo y Personal; para cargar otras al crearla, se pasan en `raw_app_meta_data.areas`, se muestra una sola
 vez en la terminal y en la base solo queda su huella (SHA-256).
 `.gitignore` bloquea los archivos `.env`.
 
@@ -52,6 +52,14 @@ su propia persona ficticia y la borra al final. Solo en la base local:
 ```bash
 docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres \
   -v ON_ERROR_STOP=1 < supabase/tests/concurrency/two_writers.psql
+```
+
+Otra prueba con conexión real: que ni la app ni el conector puedan usar el
+reloj de prueba (`isiteki.fake_now`):
+
+```bash
+docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres \
+  -v ON_ERROR_STOP=1 < supabase/tests/concurrency/fake_now_locked.psql
 ```
 
 Sin Docker: `pg_prove` contra la base del proyecto, con los datos de

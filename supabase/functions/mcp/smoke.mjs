@@ -40,7 +40,7 @@ check(JSON.stringify(names) === JSON.stringify(
   ["agregar_tareas", "completar_tarea", "listar_tareas", "organizar_tareas", "planificar_dia"]), "five tools");
 
 // Read
-const summary = await tool(key1, "listar_tareas", { vista: "resumen" });
+const summary = await tool(key1, "listar_tareas", { view: "resumen" });
 check(summary.isError === false && /^\d{4}-\d{2}-\d{2}$/.test(summary.structuredContent.today), "resumen has today");
 const today = summary.structuredContent.today;
 const tomorrow = summary.structuredContent.tomorrow;
@@ -61,7 +61,7 @@ check(clash.isError === true && clash.structuredContent.code === "TIME_CONFLICT"
 check(clash.structuredContent.message.includes("Llamar al banco"), "the rejection names the blocker");
 
 // Search, plan, complete
-const found = await tool(key1, "listar_tareas", { texto: "victor" });
+const found = await tool(key1, "listar_tareas", { text: "victor" });
 check(found.structuredContent.total === 1 && found.structuredContent.items[0].id === pr.id, "search finds by text without accents");
 const plan = await tool(key1, "planificar_dia", { request_id: randomUUID(), day: tomorrow, task_ids: [pr.id, recibo.id] });
 check(plan.isError === false && plan.structuredContent.code === "DAY_PLANNED", "planificar_dia confirms tomorrow");
@@ -73,11 +73,11 @@ const old = await tool(key1, "planificar_dia", { request_id: randomUUID(), day: 
 check(old.structuredContent.code === "DATE_CHANGED", "a past date gives DATE_CHANGED");
 
 // Two accounts, alternating
-const other = await tool(key2, "listar_tareas", { texto: "banco" });
+const other = await tool(key2, "listar_tareas", { text: "banco" });
 check(other.structuredContent.total === 0, "the second account sees none of the first one's tasks");
 const steal = await tool(key2, "completar_tarea", { request_id: randomUUID(), id: banco.id });
 check(steal.structuredContent.code === "NOT_FOUND", "the second account cannot touch them");
-const mine = await tool(key1, "listar_tareas", { texto: "banco" });
+const mine = await tool(key1, "listar_tareas", { text: "banco" });
 check(mine.structuredContent.total === 1, "and the first account still sees its own");
 
 console.log(failures ? `${failures} failed` : "all ok");

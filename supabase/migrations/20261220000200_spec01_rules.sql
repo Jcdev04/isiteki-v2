@@ -472,7 +472,7 @@ begin
                              coalesce((ch ->> 'position')::int, case when t.day = v_day then t.position end, 3));
       if v_pos is null then
         perform app.reject('PLAN_FULL',
-          format('El plan del %s ya tiene 3 elegidas. Saca o reemplaza una primero.', app.fmt_day(v_day)),
+          format('El plan del %s ya tiene 3 elegidas. Para meter esta, reemplaza una (acción "reemplazar") o saca una primero (acción "sacar").', app.fmt_day(v_day)),
           jsonb_build_object('options', jsonb_build_array('replace', 'remove', 'cancel')));
       end if;
 
@@ -668,7 +668,7 @@ begin
     perform app.reject('INVALID_PLAN', 'Elige al menos una tarea. Un día vacío no es descanso.');
   end if;
   if cardinality(v_ids) > 3 then
-    perform app.reject('PLAN_FULL', 'Son más de 3. El plan lleva como máximo 3 elegidas.');
+    perform app.reject('PLAN_FULL', 'Son más de 3. El plan lleva como máximo 3 elegidas: elige 3 o menos.');
   end if;
   if v_day = v_today + 1 and cardinality(v_ids) < 2 then
     perform app.reject('INVALID_PLAN', 'Para mañana hacen falta 2 tareas, o decir que mañana descansas.');
@@ -790,18 +790,18 @@ $$;
 create or replace function app.op_day(p_actor uuid, p_args jsonb)
 returns jsonb language plpgsql stable set search_path = pg_catalog, public, app as $$
 declare
-  v_day date := app.parse_date(p_args -> 'date', 'date');
+  v_day date := app.parse_date(p_args -> 'day', 'day');
   v_duration int;
 begin
   if v_day is null then
-    perform app.reject('INVALID_INPUT', 'Falta la fecha (date), por ejemplo 2026-12-24.');
+    perform app.reject('INVALID_INPUT', 'Falta el día (day), por ejemplo 2026-12-24.');
   end if;
   if p_args ? 'duration_min' and jsonb_typeof(p_args -> 'duration_min') <> 'null' then
     v_duration := (p_args ->> 'duration_min')::int;
     perform app.check_duration(null, v_duration);
   end if;
   return jsonb_build_object(
-    'date', v_day,
+    'day', v_day,
     'name', app.fmt_day(v_day),
     'confirmation', app.confirmation(p_actor, v_day),
     'status', app.day_status(p_actor, v_day),
@@ -815,7 +815,7 @@ declare
   v_today date := app.local_now(p_actor)::date;
 begin
   return jsonb_build_object(
-    'next_days', (select jsonb_agg(jsonb_build_object('date', d::date, 'name', app.fmt_day(d::date)) order by d)
+    'next_days', (select jsonb_agg(jsonb_build_object('day', d::date, 'name', app.fmt_day(d::date)) order by d)
                     from generate_series(v_today, v_today + 6, interval '1 day') d),
     'focus', (select app.task_json(t) from public.tasks t
                where t.user_id = p_actor and t.day = v_today and t.position is not null
@@ -852,9 +852,9 @@ declare
   v_items jsonb;
 begin
   if p_kind = 'candidates' then
-    v_day := app.parse_date(p_args -> 'date', 'date');
+    v_day := app.parse_date(p_args -> 'day', 'day');
     if v_day is null then
-      perform app.reject('INVALID_INPUT', 'Falta la fecha (date) del día que se planifica.');
+      perform app.reject('INVALID_INPUT', 'Falta el día (day) que se planifica.');
     end if;
     v_work := extract(isodow from v_day) between 1 and 5;
   end if;
@@ -1040,11 +1040,13 @@ create or replace function app.on_new_user()
 returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   insert into public.profiles (id, name) values (new.id, coalesce(new.raw_user_meta_data ->> 'name', ''));
-  insert into public.areas (user_id, name, color, icon, position, is_work) values
-    (new.id, 'Trabajo',  'blue',   'briefcase', 1, true),
-    (new.id, 'Tindivo',  'orange', 'rocket',    2, false),
-    (new.id, 'Finanzas', 'green',  'coin',      3, false),
-    (new.id, 'Personal', 'purple', 'heart',     4, false);
+  -- The starting areas come with the account (raw_app_meta_data.areas, set
+  -- only by whoever creates it by hand). Default: Trabajo and Personal.
+  insert into public.areas (user_id, name, color, icon, position, is_work)
+  select new.id, a ->> 'name', a ->> 'color', a ->> 'icon', n, coalesce((a ->> 'is_work')::boolean, false)
+    from jsonb_array_elements(coalesce(new.raw_app_meta_data -> 'areas',
+           '[{"name":"Trabajo","color":"blue","icon":"briefcase","is_work":true},
+             {"name":"Personal","color":"purple","icon":"heart"}]'::jsonb)) with ordinality as x(a, n);
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users

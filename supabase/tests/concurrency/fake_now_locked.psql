@@ -1,0 +1,34 @@
+-- The test clock (isiteki.fake_now) cannot be used by the app or the
+-- connector. They log in as `authenticator` (then switch to authenticated
+-- or service_role), so this test opens a real connection with that login.
+-- Run only against the local base:
+--   docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/concurrency/fake_now_locked.psql
+\set QUIET on
+create extension if not exists dblink with schema extensions;
+
+insert into auth.users (id, instance_id, aud, role, email)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'fran@test.invalid');
+create temp table k as select app.issue_key('00000000-0000-0000-0000-0000000000f1') as key;
+
+select extensions.dblink_connect('app', 'host=127.0.0.1 dbname=postgres user=authenticator password=postgres');
+
+-- As the app: a signed-in session tries to pin the clock to 2030.
+select extensions.dblink_exec('app', $q$
+  set role authenticated;
+  set request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
+  set isiteki.fake_now = '2030-01-01 10:00:00'
+$q$);
+select case when today <> '2030-01-01' then 'ok: the app session cannot pin the clock'
+            else 'FAIL: the app session pinned the clock' end
+  from extensions.dblink('app', $q$ select public.isiteki('summary', '{}') ->> 'today' $q$) as r(today text);
+
+-- As the connector: service_role with a valid key tries the same.
+select extensions.dblink_exec('app', 'reset role; set role service_role');
+select case when today <> '2030-01-01' then 'ok: the connector cannot pin the clock'
+            else 'FAIL: the connector pinned the clock' end
+  from extensions.dblink('app', format($q$ select public.isiteki_mcp(%L, 'summary', '{}') ->> 'today' $q$,
+                                       (select key from k))) as r(today text);
+
+select extensions.dblink_disconnect('app');
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000f1';

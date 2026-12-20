@@ -102,7 +102,7 @@ select is((tests.w(tests.beto(), 'organize', jsonb_build_object('changes', jsonb
   'true', 'after a rest, tasks can still be chosen');
 select ok((select rest from public.day_plans where user_id = tests.beto() and day = '2026-12-22'),
   'the record keeps the rest');
-select is((app.run(tests.beto(), 'day', '{"date":"2026-12-22"}')) ->> 'status', 'con_plan',
+select is((app.run(tests.beto(), 'day', '{"day":"2026-12-22"}')) ->> 'status', 'con_plan',
   'Today looks at the current plan');
 
 -- plan_day does not move done tasks.
