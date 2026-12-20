@@ -9,7 +9,7 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
 - `capturas/`: una imagen por pantalla (32) y cinco hojas `fila1` a
   `fila5` con varias juntas. Son de la **última versión**, ya corregida
   con la auditoría pantalla por pantalla.
-- `auditorias/`: seis informes, en orden.
+- `auditorias/`: siete informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
   - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
@@ -26,6 +26,9 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
     revisado antes de programar: la spec 01, "la IA primero", la hora
     sugerida de los hábitos y las correcciones de la cuarta. Dijo que sí
     se puede empezar, con correcciones que ya están en los documentos.
+  - `auditoria-codex-6.md`: revisión del **código** de la spec 01 (rama
+    `spec/01-servicio`). Dijo que sí se puede usar el fin de semana, con
+    cuatro arreglos.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son tres capas:

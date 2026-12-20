@@ -650,6 +650,40 @@ Qué cambió (decisiones 34, 35 y 36, y la 5):
 Cómo se hace cada cosa lo decidió Claude y **nadie lo revisó**. Faltan
 los dibujos de Entrar, del compañero y de la clave.
 
+## Octava ronda: Codex revisa el código de la spec 01
+
+El 19 de diciembre, Codex (solo lectura) revisó el código subido a
+`spec/01-servicio` (`92a9af0`), buscando solo lo peligroso o lo que falle
+al usarlo de verdad. Informe: `diseno/auditorias/auditoria-codex-6.md`.
+
+**Veredicto:** "Sí, con estos arreglos." La base está bien protegida: no
+encontró cómo leer ni cambiar datos de otra persona.
+
+Cuatro arreglos antes de usarlo:
+
+1. **Claude rechazaría las respuestas de las cinco herramientas.** El
+   formato publicado prohíbe campos que el servicio siempre devuelve. Un
+   cambio se guardaría y Claude diría que falló. Las 19 pruebas no lo
+   ven porque no usan el cliente oficial. Es un cambio de una línea, cinco
+   veces.
+2. **Una prueba manda una clave válida por la dirección.** Puede quedar en
+   registros. Usar una clave de prueba y anularla.
+3. **Un plan de "mañana" aceptado después de medianoche** se guarda como
+   plan de hoy. Se arregla mandando `expected_today`.
+4. **Dos tareas distintas con el mismo `client_id`:** se guarda una y la
+   otra se pierde sin aviso. Se quita ese campo del conector.
+
+También, sin urgencia: campos equivocados que se ignoran en silencio,
+Claude podía prender una alarma, las eliminadas no se podían buscar para
+recuperarlas, y tres casos raros de posiciones y horas al recuperar.
+
+Codex no pudo correr las 99 pruebas de la base ni las 19 del conector: su
+copia no tenía Docker. Sí probó el fallo 1 con el cliente oficial. Nadie
+probó todavía en la nube ni desde el teléfono.
+
+Los documentos ya recogen `expected_today`, el rechazo de campos
+desconocidos, la vista `eliminadas` y lo que el conector no recibe.
+
 ## Respuesta completa de Codex · primera ronda
 
 

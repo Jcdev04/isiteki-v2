@@ -335,9 +335,13 @@ Reglas del plan:
 - Las herramientas reciben fechas concretas (`2026-12-24`), nunca "hoy" ni
   "mañana". Decidió Claude: un solo formato, sin nada que interpretar.
   Codex proponía aceptar también fechas relativas.
-- Una confirmación lleva la fecha que Jesús vio al elegir. Si pasa
-  medianoche entre la propuesta y el sí, no se confirma otro día por
-  error: el servicio rechaza y dice que la fecha cambió.
+- Una confirmación lleva la fecha que Jesús vio al elegir y además
+  `expected_today`: el "hoy" que traía el resumen cuando se hizo la
+  propuesta. Después del bloqueo el servicio lo compara con el hoy real.
+  Si cambió, rechaza con `DATE_CHANGED`. Sin eso, un plan propuesto para
+  "mañana" a las 11:59 pm y aceptado a las 12:01 am se guardaría como
+  plan de hoy sin que nadie lo note (lo encontró Codex al revisar el
+  código).
 - La hora de una confirmación la toma la base en el momento de validar,
   después de obtener el bloqueo (`clock_timestamp()`, no `now()`). Con
   esa misma hora se guarda y se decide si cuenta para la racha.
