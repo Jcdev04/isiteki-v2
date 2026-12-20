@@ -10,13 +10,76 @@ sesión de diseño el 19 de diciembre de 2026, por encargo de Jesús.
 Sus palabras: "a la sesión remota di que vaya creando el proyecto y el
 repo. que lo haga con opus high".
 
+## Lo más importante: la IA primero
+
+Después Jesús agregó: "la AI va más que nada a controlar todo. El MCP
+tiene que ser bien hecho". Y: "lo que más me interesa es el MCP".
+
+- El conector es la pieza principal. Va primero y con más cuidado que la
+  app.
+- Regla nueva (decisión 32 de `docs/02-producto.md`): todo lo que hace la
+  app también se puede hacer desde Claude. Por eso los hábitos y las áreas
+  ganaron herramientas (specs 06 y 07).
+- Qué quiere decir "bien hecho": siete reglas en `docs/03-arquitectura.md`,
+  sección "La IA primero". Léelas antes de escribir la spec 01.
+- Esto lo decidió la sesión de diseño a partir de sus palabras. No lo
+  revisó nadie: pídele a Codex que lo mire junto con la spec 01.
+
+## Estado (19 de diciembre de 2026, noche)
+
+**Hecho:**
+
+- Repositorio **privado** en GitHub: `Jcdev04/isiteki-v2`. Antes de subir
+  se revisó que no hubiera claves ni datos personales.
+- Ramas arriba:
+  - `diseno/prototipo`: todo el trabajo (docs, specs, diseño). Es la que
+    hay que usar.
+  - `docs/specs` y `main`: están atrás. **`main` no tiene las specs** y no
+    se tocó.
+  - `spec/01-servicio`: sale de `diseno/prototipo` y tiene un solo commit
+    con la estructura de la spec 01. Son solo carpetas, sin código:
+    `supabase/config.toml`, `supabase/migrations/`, `supabase/tests/`,
+    `supabase/functions/mcp/`, un `supabase/README.md` y un `.gitignore`
+    que bloquea los archivos `.env`.
+
+**Sigue, en este orden:**
+
+1. **Preguntarle a Jesús si `main` pasa a ser igual a `diseno/prototipo`.**
+   No se le preguntó todavía.
+2. **Proyecto de Supabase, solo con el sí de Jesús.** Falta confirmar con
+   él el nombre (se propone `isiteki-v2`), la región y el costo, y que va
+   en su cuenta y no en la de Julio. Dato encontrado: su cuenta de
+   Supabase ya tiene **los dos proyectos gratis ocupados** (`tindivo-dev`
+   y `tindivo-prod`, ambos activos). Supabase da dos proyectos gratis
+   activos por persona, contando todas sus organizaciones (lo dice la
+   documentación de Supabase). Entonces Isiteki es gratis solo si pausa
+   uno de esos dos. Si no, va en una organización de pago, unos 25 dólares
+   al mes. La arquitectura dice que no va en la organización de Tindivo.
+   Con su sí, se actualiza la decisión 5 de `docs/02-producto.md`.
+3. **Revisión de Codex de la spec 01: no se hizo.** Se lanzó y se detuvo
+   antes de que respondiera. Hay que hacerla antes de escribir código.
+   Puntos que valen la pena pedirle que mire: el límite de 3 y las
+   posiciones en `plan_day`, `organize` y `complete`; cómo garantizar en
+   Postgres que dos pedidos a la vez por la misma hora dejen uno solo;
+   "hoy" y "mañana" con la zona horaria; qué forma tiene un rechazo; cómo
+   recibe cada función la identidad de quien llama; y cómo correr las
+   pruebas SQL sin Docker.
+
+**Para clonarlo en otra computadora** (con `gh` y la sesión de la cuenta
+Jcdev04):
+
+```bash
+gh repo clone Jcdev04/isiteki-v2
+cd isiteki-v2
+git switch diseno/prototipo
+```
+
 ## Dónde está todo
 
-- Carpeta: `/Users/jesuscastillo/Developer/isiteki-v2`, en la Mac de Jesús.
+- GitHub: `Jcdev04/isiteki-v2` (privado). También hay una copia en la Mac
+  de Jesús: `/Users/jesuscastillo/Developer/isiteki-v2`.
 - Rama con todo el trabajo: `diseno/prototipo`. **`main` no tiene las
-  specs.** No hay remoto: nada está en GitHub todavía.
-- Si no corres en esa Mac, no tienes los archivos. Dilo a Jesús antes de
-  seguir: alguien tiene que subirlos desde ahí.
+  specs.**
 
 ## Lee primero
 
@@ -26,7 +89,7 @@ ronda". El diseño está en `diseno/` (32 capturas).
 
 ## Qué hacer, en orden
 
-1. **Repositorio.** Crea un repositorio **privado** en GitHub, `isiteki-v2`,
+1. **Repositorio (hecho, ver "Estado").** Crea un repositorio **privado** en GitHub, `isiteki-v2`,
    en la cuenta de Jesús, y sube las ramas. Pregúntale a Jesús si `main`
    pasa a ser igual a `diseno/prototipo`; hoy `main` está atrás.
 2. **Proyecto de Supabase.** Entendimos que "el proyecto" es este, y que
@@ -34,7 +97,7 @@ ronda". El diseño está en `diseno/` (32 capturas).
    de `docs/02-producto.md` decía Julio; si Jesús lo confirma, actualiza
    esa fila). **Antes de crearlo confirma con Jesús el nombre, la región y
    el costo.** No lo crees sin su sí.
-3. **Estructura para la spec 01.** Carpetas para las migraciones SQL, las
+3. **Estructura para la spec 01 (hecha en `spec/01-servicio`).** Carpetas para las migraciones SQL, las
    pruebas SQL y la función del conector. Nada de claves en el
    repositorio.
 4. **Antes de escribir código de la spec 01,** que Codex revise solo esa

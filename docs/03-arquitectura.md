@@ -265,6 +265,50 @@ Reglas del plan:
 - La clave se genera una vez al crear la cuenta, se muestra una vez y en la
   base solo queda su huella. Se puede revocar y generar otra.
 
+### La IA primero: qué quiere decir "bien hecho"
+
+Jesús pidió que Claude sea la forma principal de manejar Isiteki
+(decisión 32). El conector es entonces la pieza que más cuidado pide.
+Siete reglas:
+
+1. **Paridad.** Todo lo que hace la app tiene su herramienta. Cuando una
+   spec agrega una acción a la app, agrega también cómo se hace desde
+   Claude. Excepciones: entrar a la cuenta y prender una alarma, que
+   viven en el teléfono.
+2. **Pocas herramientas, una por intención.** No una por tabla. Hoy son
+   once (tabla de abajo). Si pasan de doce, se revisa antes de agregar.
+3. **Cada respuesta trae cómo quedó todo.** Después de un cambio, la
+   herramienta devuelve las tareas tocadas con su lugar, día, hora y
+   posición. Claude no necesita una segunda llamada para contarlo.
+4. **Un rechazo dice qué estorba y qué se puede hacer.** En palabras que
+   Claude pueda repetir: '"Avanzar login de Tindivo" ocupa de 11:00 am a
+   12:00 pm'. Nunca un código solo.
+5. **Claude no calcula fechas.** La vista `resumen` trae la fecha de hoy,
+   el día de la semana y la zona horaria de la persona. "Hoy" y "mañana"
+   salen de ahí.
+6. **Repetir una llamada no duplica.** Si Claude reintenta, el resultado
+   es el mismo. Lo que crea algo (una tarea, un hábito, una misión) lleva
+   un `client_id` y repetirlo no crea otro. Un área con nombre repetido ya
+   se rechaza. Los demás cambios dan igual si se repiten.
+7. **Cada herramienta explica cuándo usarla y cuándo no,** en español, en
+   su descripción. Las instrucciones generales del conector llevan las
+   reglas de trato: no inventar fechas, preguntar antes de borrar, no
+   tomar un día vacío como descanso.
+
+| Spec | Herramientas | Total |
+|---|---|---|
+| 01 | `agregar_tareas`, `listar_tareas`, `organizar_tareas`, `completar_tarea`, `planificar_dia` | 5 |
+| 02 | `ver_racha` | 6 |
+| 04 | `guardar_mision` | 7 |
+| 05 | `guardar_contexto` | 8 |
+| 06 | `guardar_habito`, `ajustar_habito` | 10 |
+| 07 | `guardar_area` | 11 |
+
+**Lo que Claude todavía no puede:** prender la alarma de una tarea. La
+alarma la programa el teléfono, y el teléfono no se entera de un cambio
+hasta que se abre la app. Es la excepción que más se va a notar; se
+revisa después de la primera semana de uso.
+
 ## App Android
 
 - Kotlin y Jetpack Compose con componentes estándar, un solo módulo.

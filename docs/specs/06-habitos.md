@@ -228,21 +228,33 @@ hábito sencillo no obligue a mirar veinte opciones:
 - `summary()` y la vista `resumen` de `listar_tareas` incluyen los hábitos
   de hoy y si están marcados. Las vistas `dia` y `semana` traen los ratos
   que ocupan los hábitos con hora, para que Claude sepa qué está libre.
-  **No hay herramientas nuevas en el conector:** Claude los lee; se crean
-  y se marcan en la app.
+- **Dos herramientas nuevas** (decisión 32, "la IA primero": lo que hace
+  la app también se hace desde Claude). Antes los hábitos solo se creaban
+  y se marcaban en la app.
+
+  | Herramienta | Llama a | Qué hace |
+  |---|---|---|
+  | `guardar_habito` | `save_habit` | Crea un hábito, lo cambia "desde hoy en adelante" o lo deja de repetir. Mismos campos que el formulario: nombre, días, hora sugerida, duración, área, ícono. Lleva `client_id`: repetir la llamada no crea otro |
+  | `ajustar_habito` | `check_habit` y `adjust_habit_day` | Lo de un solo día: hecho, deshacer, "hoy no", otra hora solo hoy, sin hora (hoy o una fecha futura), o volver a lo normal |
+
+  Las dos devuelven cómo quedó el hábito y su día. Aplican las mismas
+  reglas que la app: el séptimo activo se rechaza, solo se marca hoy, dos
+  hábitos a la misma hora se rechazan.
 - Instrucciones para Claude: no proponer hábitos como tareas del plan ni
   contarlos como tareas hechas. Si Jesús pide una hora donde hay un
   hábito, decirlo y preguntar; con su sí, puede dejar el hábito sin hora
-  ese día y anotar la tarea.
+  ese día y anotar la tarea. Crear un hábito solo cuando Jesús pide algo
+  que se repite; si no está claro, preguntar "¿es de todos los días o solo
+  de hoy?". Marcarlo hecho solo cuando Jesús dice que lo hizo. Antes de
+  dejar de repetir uno, preguntar.
 - Cada persona solo ve y cambia sus hábitos y sus cambios de un día.
 
 ## Fuera de esta spec
 
-El historial semanal de cada hábito, crear o marcar hábitos desde Claude,
-alarma de un hábito, racha de cada hábito, estadísticas, marcar días
-pasados, metas ("3 veces por semana"), cantidades ("8 vasos"), pausar por
-vacaciones, saltar o cambiar de hora un día futuro (solo se puede dejar
-sin hora), lista de hábitos dejados.
+El historial semanal de cada hábito, alarma de un hábito, racha de cada
+hábito, estadísticas, marcar días pasados, metas ("3 veces por semana"),
+cantidades ("8 vasos"), pausar por vacaciones, saltar o cambiar de hora un
+día futuro (solo se puede dejar sin hora), lista de hábitos dejados.
 
 ## Cómo se prueba
 
@@ -255,6 +267,10 @@ sin hora), lista de hábitos dejados.
   hecho y saltado a la vez se rechaza; `plan_day`, `streak` y el conteo
   de `week` no cambian con hábitos; Julio no ve los hábitos de Jesús ni
   sus cambios de un día.
+- **Desde Claude:** una prueba de punta a punta de `guardar_habito` y otra
+  de `ajustar_habito`. Y la prueba de Jesús: dice "crea el hábito leer a
+  las 8 de la noche", "ya caminé" y "hoy la caminata a las 6", y ve los
+  tres cambios en la app sin tocarla.
 - **Pruebas SQL de los cruces** (pasaron aquí desde la spec 01, porque
   aquí nacen las tablas): una tarea sobre el rato de un hábito con hora se
   guarda, y ese día el hábito queda sin hora en la misma operación; al
