@@ -80,7 +80,8 @@ class Api private constructor(context: Context) {
     fun signOut() {
         synchronized(lock) {
             generation++
-            prefs.edit().clear().commit()
+            // If the disk refuses, memory is still cleared: nobody stays signed in on this screen.
+            if (!prefs.edit().clear().commit()) prefs.edit().clear().apply()
         }
     }
 

@@ -86,6 +86,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     LifecycleResumeEffect(Unit) {
         store.refresh()
         alarmProblem = PlanAlarm.problem(context)
+        PlanAlarm.scheduleDaily(context)   // a permission may have just been given: set it again, exact this time
         onPauseOrDispose { }
     }
     BackHandler(inner != Inner.None) {
@@ -99,7 +100,8 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
         if (store.offline) {
-            Text(if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
+            val old = store.oldCopyDay
+            Text(if (old != null) "Sin conexión. Última copia del ${dayName(old)}." else if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
                 style = T.second, color = androidx.compose.ui.graphics.Color.White)
         }
         alarmProblem?.let { p ->
@@ -128,7 +130,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).height(68.dp)) {
                 Tab.entries.forEach { t ->
-                    Column(Modifier.weight(1f).fillMaxSize().clickable { tab = t; store.refresh() /* Claude may have changed things meanwhile */ },
+                    Column(Modifier.weight(1f).fillMaxSize().clickable { if (tab != t) { tab = t; store.refresh() /* Claude may have changed things meanwhile */ } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                         Icon(t.icon, if (tab == t) C.ink else C.hint)
                         Text(t.label, style = T.small, color = if (tab == t) C.ink else C.hint,

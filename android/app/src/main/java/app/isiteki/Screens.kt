@@ -64,7 +64,8 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
     fun done(t: Task) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); store.complete(t) }
 
     Column(Modifier.fillMaxSize()) {
-        Header("Hoy", view?.name?.replaceFirstChar { it.uppercase() }) {
+        // A copy of another day is never shown under the word "Hoy".
+        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", view?.name?.replaceFirstChar { it.uppercase() }) {
             Row(Modifier.clip(RoundedCornerShape(16.dp)).background(C.streakBg).clickable(onClick = onStreak).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(I.flame, C.streakInk, 20.dp)
@@ -356,7 +357,7 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                                 Text(if (i == 0) "Lo primero" else "${i + 1}", Modifier.weight(1f), style = T.small, fontWeight = FontWeight.Bold)
                                 Quiet("Sacar") { unchoose(t) }
                             }
-                            TaskText(store, t, extra = if (t.day == view.day) null else origin(t)) { sheet = t }
+                            TaskText(store, t, extra = if (t.day == view.day) null else origin(t)) { if (!locked()) sheet = t }
                             if (i > 0) Chip("Poner primera") { first(t) }
                         }
                     }
@@ -370,7 +371,7 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                     shown.forEachIndexed { i, t ->
                         if (i > 0) Divider()
                         Row(Modifier.padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            TaskText(store, t, Modifier.weight(1f), extra = origin(t)) { sheet = t }
+                            TaskText(store, t, Modifier.weight(1f), extra = origin(t)) { if (!locked()) sheet = t }
                             if (plannable) Chip("Elegir") { choose(t) }
                         }
                     }
@@ -385,7 +386,9 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                 Gap(20.dp)
                 val min = if (isToday) 1 else 2
                 val after = { if (isTomorrow) onConfirmedTomorrow() else onBack() }
-                if (pending != null) {
+                if (pending != null && store.planSending) {
+                    MainButton("Confirmando…", enabled = false) {}
+                } else if (pending != null) {
                     // Sent without an answer, or never sent: say which, and never "confirmed".
                     val changed = store.planDayChanged
                     Text(if (pending.sent) "No pudimos comprobar la confirmación." else if (store.offline) "Sin conexión. Tu plan todavía no se confirmó." else if (changed) "Ya es otro día. Tu plan no se confirmó." else "Tu plan todavía no se confirmó.",
@@ -393,8 +396,8 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                         style = T.second, color = C.danger)
                     Gap(8.dp)
                     if (!pending.sent && store.offline) MainButton("Esperando conexión", enabled = false) {}
-                    else if (pending.sent) MainButton("Comprobar", enabled = !store.loading) { store.checkPlan(after) }
-                    else MainButton(if (changed && isToday) "Confirmar hoy" else "Reintentar", enabled = !store.loading) { store.retryPlan(after) }
+                    else if (pending.sent) MainButton("Comprobar", enabled = !store.loading) { store.checkPlan() }
+                    else MainButton(if (changed && isToday) "Confirmar hoy" else "Reintentar", enabled = !store.loading) { store.retryPlan() }
                 } else {
                     MainButton(
                         if (chosen.size >= min) "Confirmar $word" else if (isToday) "Elige una para confirmar" else "Elige 2 para confirmar",
@@ -412,7 +415,7 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
             }
         }
     }
-    sheet?.let { TaskSheet(store, it) { sheet = null } }
+    sheet?.let { TaskSheet(store, it) { if (!locked()) sheet = null } }
     if (askRest) Confirm("¿Mañana descansas?", "Cuenta para la racha. Tus tareas anotadas se quedan donde están.", "Confirmar descanso", onClose = { askRest = false }) {
         if (!dayChanged()) store.plan(view.day, emptyList(), seenToday, rest = true) { onConfirmedTomorrow() }
     }
@@ -424,7 +427,9 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
 fun StreakScreen(store: Store, onPlan: () -> Unit) {
     val s = store.streak
     Column(Modifier.fillMaxSize()) {
-        Header("Racha")
+        // Without connection the streak may be old: say from when it is.
+        Header("Racha", if (store.offline && store.savedAt > 0) "Última actualización, " + clock(
+            java.time.Instant.ofEpochMilli(store.savedAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }) else null)
         if (s == null) return@Column
         val n = s.optInt("streak")
         val has = s.optBoolean("has_partner")

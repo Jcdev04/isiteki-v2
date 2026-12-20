@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-20, 12:35 am.
+Rama: `spec/03-app` · Última pasada: 2026-12-20, 12:40 am.
 
 ## Resumen
 
@@ -21,8 +21,8 @@ Rama: `spec/03-app` · Última pasada: 2026-12-20, 12:35 am.
 | Una clave en la dirección web se rechaza | `tools/key-in-url-check.mjs` | 2 de 2, clave anulada después |
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
 | Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (15 pruebas) | 15 de 15 |
-| La cola de capturas | la misma orden (11 pruebas) | 11 de 11 |
-| App en el emulador, a mano | ver abajo | 45 probadas, 5 sin probar |
+| La cola de capturas | la misma orden (14 pruebas) | 14 de 14 |
+| App en el emulador, a mano | ver abajo | 51 probadas, 5 sin probar |
 | App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
 Las pruebas del conector se repitieron **después** del último cambio del
@@ -103,6 +103,12 @@ cada paso se leyó la pantalla y, donde aplica, se miró la base.
 | 43 | Quitar el permiso de avisos y abrir la app | ok: franja "La alarma de planificar no puede sonar…"; al tocarla abre los ajustes de avisos |
 | 44 | Cerrar sesión | ok: no queda ninguna alarma puesta ni nada recordado de esa persona |
 | 45 | Entrar con la otra cuenta | ok: no ve la captura rechazada de la primera; al volver la primera, sigue ahí |
+| 46 | Abrir la app con el servicio congelado | ok: muestra al instante la última copia; luego la franja "Sin conexión" |
+| 47 | Racha sin conexión | ok: dice "Última actualización, 12:31 am" |
+| 48 | Tocar "Confirmar mañana" con el servicio congelado | ok: el botón pasa a "Confirmando…" desde el primer toque |
+| 49 | Tocar una tarea elegida mientras hay duda | ok: no abre sus acciones, dice "Primero termina de confirmar." |
+| 50 | "Comprobar" cuando el pedido **sí** había llegado | ok: lo detecta, no reenvía, lleva a Racha; una sola confirmación en la base |
+| 51 | Confirmar mañana normal y cambiar de pestaña varias veces | ok |
 
 ### En la tablet real
 
@@ -170,6 +176,21 @@ prueba automática.
 **La cola de una versión anterior.** Antes la cola se llamaba `items`, sin dueño.
 Esa versión solo estuvo en el emulador y en la tablet, con cuentas ficticias.
 Como no se sabe de quién es, la app no la envía ni la borra.
+
+## Arreglos de la revisión 10 de Codex
+
+| # | Qué pedía | Estado |
+|---|---|---|
+| 1 | Una sola recarga a la vez | Hecho: las cargas van de una en una y cada una pregunta al servicio cuando le toca; tocar la pestaña actual no recarga. Probado el uso normal (51); el cruce de dos respuestas no se puede provocar a mano |
+| 2 | Confirmar con duda | Hecho y probado (48 a 50): bloqueo desde el primer toque, no se abren las acciones de una tarea, y confirmar bien con recarga fallida ya no cuenta como fallo |
+| 3 | Sesión con dos cuentas en un teléfono | A medias: se comprueba el dueño de la cola antes de cada envío y el borrado de credenciales. Falta: una sola entrada en curso, y sesión y aviso de alarma en un solo paso |
+| 4 | Corregir una rechazada en una sola escritura | Hecho, con prueba que hace fallar la escritura |
+| 5 | Repetición de la alarma en la zona del servicio | Sin hacer |
+| 6 | Volver a Racha al reconectar; reprogramar al dar el permiso; prueba de reintento | Hecho. Solo la prueba automática está probada |
+
+También nuevo: **la app abre sin internet** con la última copia (46, 47). Falta
+probar la copia de otro día ("Última copia del miércoles 23"): hay que cambiar
+la fecha del teléfono.
 
 ## Incidentes de la sesión de pruebas
 

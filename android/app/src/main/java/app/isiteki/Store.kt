@@ -45,6 +45,13 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun showQueue() { waiting = queue.waiting().size; rejected = queue.rejected() }
     private fun openQueue() { queue = CaptureQueue(slot, api.userId); showQueue() }
 
+    // The last thing the service showed, kept to open at once and without
+    // internet. It is only for reading: nothing is decided from it.
+    private val copyPrefs = app.getSharedPreferences("last_copy", android.content.Context.MODE_PRIVATE)
+    private var timezone = ""
+    /** When the copy on screen was taken (phone clock, only to say "Última actualización"). */
+    var savedAt by mutableStateOf(0L); private set
+
     var signedIn by mutableStateOf(api.signedIn); private set
     var offline by mutableStateOf(false); private set
     var loading by mutableStateOf(false); private set
@@ -66,7 +73,10 @@ class Store(app: Application) : AndroidViewModel(app) {
     var openDay by mutableStateOf<DayView?>(null); private set
 
     init {
-        if (signedIn) refresh()
+        if (signedIn) {
+            runCatching { copyPrefs.getString("copy_" + api.userId, null)?.let { show(JSONObject(it)) } }
+            refresh()
+        }
         // When the connection comes back, send what was waiting and reload.
         val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
         cm?.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
@@ -125,8 +135,10 @@ class Store(app: Application) : AndroidViewModel(app) {
         // late answer never lands on the next person's screen.
         viewModelScope.coroutineContext.cancelChildren()
         PlanAlarm.cancelAll(getApplication())   // no alarm for someone who is not here
+        copyPrefs.edit().remove("copy_" + api.userId).apply()
         api.signOut()
         queue = CaptureQueue(slot, "")   // nobody signed in: no queue
+        reloading = false; reloadAgain = false   // a reload cancelled before it began never clears this itself
         forget()
         signedIn = false
         loading = false
@@ -136,38 +148,79 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun forget() {
         waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
         tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
-        streak = null; name = ""; inviteCode = null; connectorKey = null; notice = null; undo = null
+        streak = null; name = ""; savedAt = 0L; timezone = ""; inviteCode = null; connectorKey = null; notice = null; undo = null
     }
 
     // -------------------------------------------------------------- reads
 
-    fun refresh() = run { load() }
+    // One reload at a time. Asked again meanwhile: one more when it ends,
+    // never several at once.
+    private var reloading = false
+    private var reloadAgain = false
+    fun refresh() {
+        if (reloading) { reloadAgain = true; return }
+        reloading = true
+        run {
+            try {
+                do { reloadAgain = false; load() } while (reloadAgain)
+            } finally {
+                reloading = false
+            }
+        }
+    }
 
-    private suspend fun load() {
+    // Whoever loads, loads alone and asks the service after getting its
+    // turn: an older answer can never land on top of a newer one.
+    private val loadTurn = Mutex()
+
+    private suspend fun load() = loadTurn.withLock {
         send()
         val summary = api.call("summary")
-        today = summary.getString("today")
-        tomorrow = summary.getString("tomorrow")
-        nextDays = summary.getJSONArray("next_days").objects().map { it.getString("day") to it.getString("name") }
-        tomorrowConfirmed = summary.getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed")
+        val copy = JSONObject().put("summary", summary)
+            .put("day", api.call("day", JSONObject().put("day", summary.getString("today"))))
+            .put("inbox", api.call("inbox", JSONObject().put("limit", 50)))
+            .put("later", api.call("later", JSONObject().put("limit", 50)))
+            .put("areas", api.call("areas"))
+            .put("profile", api.call("profile"))
+            .put("saved_at", System.currentTimeMillis())
+        show(copy)
+        copyPrefs.edit().putString("copy_" + api.userId, copy.toString()).apply()
         // The alarm keeps the last thing the service said, for when it cannot ask.
-        PlanAlarm.remember(getApplication(), tomorrow, summary.optString("timezone"), tomorrowConfirmed)
-        streak = summary.optJSONObject("streak")
+        PlanAlarm.remember(getApplication(), tomorrow, timezone, tomorrowConfirmed)
         if (streak?.optBoolean("has_partner") == true) inviteCode = null   // that code is used
-        todayView = loadDay(today, withCandidates = false)
-        inbox = api.call("inbox", JSONObject().put("limit", 50)).optJSONArray("items").tasks()
-        later = api.call("later", JSONObject().put("limit", 50)).optJSONArray("items").tasks()
-        areas = api.call("areas").optJSONArray("areas").objects().map {
-            Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon"), it.getBoolean("is_work"))
-        }
-        name = api.call("profile").getJSONObject("profile").getString("name")
         openDay?.let { openDay = loadDay(it.day, withCandidates = true) }
     }
 
-    private suspend fun loadDay(day: String, withCandidates: Boolean): DayView {
-        val d = api.call("day", JSONObject().put("day", day))
-        val c = if (withCandidates && (day == today || day == tomorrow))
-            api.call("candidates", JSONObject().put("day", day).put("limit", 50)) else null
+    /** Puts on screen what the service answered: just now, or the last time there was connection. */
+    private fun show(copy: JSONObject) {
+        val summary = copy.getJSONObject("summary")
+        today = summary.getString("today")
+        tomorrow = summary.getString("tomorrow")
+        timezone = summary.optString("timezone")
+        nextDays = summary.getJSONArray("next_days").objects().map { it.getString("day") to it.getString("name") }
+        tomorrowConfirmed = summary.getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed")
+        streak = summary.optJSONObject("streak")
+        todayView = dayView(today, copy.getJSONObject("day"), null)
+        inbox = copy.getJSONObject("inbox").optJSONArray("items").tasks()
+        later = copy.getJSONObject("later").optJSONArray("items").tasks()
+        areas = copy.getJSONObject("areas").optJSONArray("areas").objects().map {
+            Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon"), it.getBoolean("is_work"))
+        }
+        name = copy.getJSONObject("profile").getJSONObject("profile").getString("name")
+        savedAt = copy.optLong("saved_at")
+    }
+
+    /**
+     * Without connection, the copy on screen may be of another day. Then it
+     * is never presented as today: this is the date it is of. Null: it is today's.
+     */
+    val oldCopyDay: String? get() {
+        if (!offline || today.isEmpty()) return null
+        val zone = runCatching { java.time.ZoneId.of(timezone) }.getOrDefault(java.time.ZoneId.systemDefault())
+        return if (java.time.LocalDate.now(zone).toString() == today) null else today
+    }
+
+    private fun dayView(day: String, d: JSONObject, c: JSONObject?): DayView {
         val conf = d.getJSONObject("confirmation")
         return DayView(
             day = day, name = d.getString("name"), confirmed = conf.getBoolean("confirmed"), rest = conf.getBoolean("rest"),
@@ -176,8 +229,15 @@ class Store(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    fun open(day: String) = run(true) { openDay = loadDay(day, withCandidates = true) }
-    fun closeDay() { openDay = null; pendingPlan = null }
+    private suspend fun loadDay(day: String, withCandidates: Boolean): DayView {
+        val d = api.call("day", JSONObject().put("day", day))
+        val c = if (withCandidates && (day == today || day == tomorrow))
+            api.call("candidates", JSONObject().put("day", day).put("limit", 50)) else null
+        return dayView(day, d, c)
+    }
+
+    fun open(day: String) = run(true) { loadTurn.withLock { openDay = loadDay(day, withCandidates = true) } }
+    fun closeDay() { openDay = null; pendingPlan = null; planDone = {} }
 
     // ------------------------------------------------------------- writes
 
@@ -189,23 +249,33 @@ class Store(app: Application) : AndroidViewModel(app) {
             notice = if (r.optBoolean("ok") && warnings != null && warnings.length() > 0) warnings.getString(0)
                      else r.optString("message")
         }
-        load()
+        reloadAfterWrite()
         return r
+    }
+
+    /** The write already has its answer. If the reload after it fails, that is not the write failing. */
+    private suspend fun reloadAfterWrite() {
+        try { load() } catch (e: Offline) { wentOffline() }
     }
 
     private fun changes(vararg change: JSONObject) = JSONObject().put("changes", JSONArray(change.toList()))
     private fun change(action: String, id: String) = JSONObject().put("action", action).put("id", id)
+
+    private fun captureArgs(title: String, day: String?): JSONObject {
+        val item = JSONObject().put("title", title)
+        if (day != null) item.put("day", day)
+        return JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
+    }
 
     /**
      * Write it down first, send it after: a capture is never lost, even if
      * the app is closed meanwhile. False: the phone could not save it, and
      * the text must stay in the field.
      */
-    fun capture(title: String, day: String? = null): Boolean {
-        val item = JSONObject().put("title", title)
-        if (day != null) item.put("day", day)
-        val args = JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
-        if (!queue.add(args)) {
+    fun capture(title: String, day: String? = null): Boolean = queued(queue.add(captureArgs(title, day)))
+
+    private fun queued(saved: Boolean): Boolean {
+        if (!saved) {
             notice = "No se pudo guardar en este teléfono. Tu texto sigue en el campo."
             return false
         }
@@ -232,18 +302,20 @@ class Store(app: Application) : AndroidViewModel(app) {
      */
     private suspend fun send() = sending.withLock {
         while (true) {
-            val args = queue.waiting().firstOrNull() ?: break
+            val mine = queue
+            if (!mine.usable || mine.owner != api.userId) break   // never send one person's captures as another
+            val args = mine.waiting().firstOrNull() ?: break
             val id = args.getString("request_id")
             val r = api.call("capture", JSONObject(args.toString()), write = true)
-            val saved = if (r.optBoolean("ok")) queue.sent(id) else queue.reject(id, r.optString("message"))
+            val saved = if (r.optBoolean("ok")) mine.sent(id) else mine.reject(id, r.optString("message"))
             showQueue()
             if (!r.optBoolean("ok")) notice = "Una anotación no se guardó. Está en Inbox para corregirla."
             if (!saved) break   // the phone could not write: stop here, nothing was lost
         }
     }
 
-    /** A rejected capture, written again. The old one leaves only if the new one was saved. */
-    fun fixRejected(r: Rejected, title: String) { if (capture(title, r.day)) dropRejected(r) }
+    /** A rejected capture, written again. The new one enters and the old one leaves in one single write. */
+    fun fixRejected(r: Rejected, title: String): Boolean = queued(queue.fix(r.id, captureArgs(title, r.day)))
     fun dropRejected(r: Rejected) { queue.drop(r.id); showQueue() }
 
     fun complete(task: Task, done: Boolean = true): Unit = run {
@@ -305,30 +377,48 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
     var pendingPlan by mutableStateOf<PendingPlan?>(null); private set
 
+    /** True while the confirmation is travelling. */
+    var planSending by mutableStateOf(false); private set
+    // What the screen does when the service says yes. Kept here so it also
+    // happens when the answer is found later, by itself, on reconnecting.
+    private var planDone: () -> Unit = {}
+
     /**
      * Confirms a day. `seenToday` is the today the person had on screen
      * when they chose, not the one at the moment of pressing. `done` runs
      * only if the service said yes.
      */
-    fun plan(day: String, ids: List<String>, seenToday: String, rest: Boolean = false, done: () -> Unit = {}) = run(true) {
+    fun plan(day: String, ids: List<String>, seenToday: String, rest: Boolean = false, done: () -> Unit = {}) {
+        if (pendingPlan != null) return
         // The date being planned, the today it was seen with and the request
         // id stay with the attempt: a retry is the same request, never a new one.
         val args = JSONObject().put("day", day).put("expected_today", seenToday)
             .put("task_ids", JSONArray(ids)).put("rest", rest)
             .put("request_id", java.util.UUID.randomUUID().toString())
-        sendPlan(PendingPlan(day, args, sent = false), done)
+        val p = PendingPlan(day, args, sent = false)
+        pendingPlan = p        // from this very touch the choice is locked
+        planDone = done
+        run(true) { sendPlan(p) }
     }
 
-    private suspend fun sendPlan(p: PendingPlan, done: () -> Unit) {
-        try {
-            val r = write("plan_day", JSONObject(p.args.toString()))
-            pendingPlan = null
-            if (r.optBoolean("ok")) done()
+    private suspend fun sendPlan(p: PendingPlan) {
+        planSending = true
+        val r = try {
+            api.call("plan_day", JSONObject(p.args.toString()), write = true)
         } catch (e: Offline) {
             // Never say "confirmed" without the service's answer.
             pendingPlan = p.copy(sent = p.sent || e.sent)
             wentOffline()
+            return
+        } finally {
+            planSending = false
         }
+        // The service answered: the doubt is over, whatever happens to the reload after.
+        pendingPlan = null
+        val warnings = r.optJSONArray("warnings")
+        notice = if (r.optBoolean("ok") && warnings != null && warnings.length() > 0) warnings.getString(0) else r.optString("message")
+        reloadAfterWrite()
+        if (r.optBoolean("ok")) planDone()
     }
 
     /**
@@ -336,22 +426,19 @@ class Store(app: Application) : AndroidViewModel(app) {
      * ask the service whether that day got confirmed. It only asks. If the
      * day is not confirmed, the person decides with "Reintentar".
      */
-    fun checkPlan(done: () -> Unit = {}) = run(true) {
+    fun checkPlan() = run(true) {
         val p = pendingPlan ?: return@run
-        try {
-            val d = api.call("day", JSONObject().put("day", p.day))
-            val confirmed = d.getJSONObject("confirmation").getBoolean("confirmed")
-            load()
-            if (pendingPlan !== p) return@run
-            if (confirmed) {
-                pendingPlan = null
-                done()
-            } else {
-                pendingPlan = p.copy(sent = false)   // now it is known: it did not arrive
-            }
+        if (planSending) return@run
+        val confirmed = try {
+            api.call("day", JSONObject().put("day", p.day)).getJSONObject("confirmation").getBoolean("confirmed")
         } catch (e: Offline) {
             wentOffline()
+            return@run
         }
+        if (pendingPlan !== p) return@run
+        pendingPlan = if (confirmed) null else p.copy(sent = false)   // now it is known whether it arrived
+        reloadAfterWrite()
+        if (confirmed) planDone()
     }
 
     /** The day changed while the confirmation was in doubt. */
@@ -362,18 +449,21 @@ class Store(app: Application) : AndroidViewModel(app) {
      * passed and the day in doubt is now today ("Confirmar hoy"), it is a
      * new decision of the person, so it is a new request for today.
      */
-    fun retryPlan(done: () -> Unit) = run(true) {
+    fun retryPlan() = run(true) {
         val p = pendingPlan ?: return@run
-        if (!planDayChanged) { sendPlan(p, done); return@run }
+        if (planSending) return@run
+        if (!planDayChanged) { sendPlan(p); return@run }
         if (p.day != today) {
             pendingPlan = null
             notice = "Ese día ya pasó. No se confirmó."
-            load()
+            reloadAfterWrite()
             return@run
         }
         val args = JSONObject(p.args.toString()).put("expected_today", today)
             .put("request_id", java.util.UUID.randomUUID().toString())
-        sendPlan(PendingPlan(p.day, args, sent = false), done)
+        val again = PendingPlan(p.day, args, sent = false)
+        pendingPlan = again
+        sendPlan(again)
     }
 
     // ------------------------------------------------------ partner, profile

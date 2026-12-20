@@ -54,11 +54,48 @@ class CaptureQueueTest {
         assertEquals(listOf("2"), ids(q))
     }
 
-    @Test fun `the same request id is kept for every retry`() {
-        val q = CaptureQueue(Memory(), "ana")
+    @Test fun `one with no answer is sent again with the same request id, also after closing the app`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "ana")
         q.add(capture("1", "uno"))
-        assertEquals(q.waiting()[0].getString("request_id"), q.waiting()[0].getString("request_id"))
-        assertEquals("1", q.waiting()[0].getString("request_id"))
+        val firstTry = q.waiting()[0].getString("request_id")      // sent, the answer was lost: nothing is removed
+        val afterReopening = CaptureQueue(phone, "ana").waiting()
+        assertEquals(1, afterReopening.size)
+        assertEquals(firstTry, afterReopening[0].getString("request_id"))
+    }
+
+    @Test fun `correcting is one single write, the new one in and the old one out`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "ana")
+        q.add(capture("1", "malo"))
+        q.reject("1", "no")
+        assertTrue(q.fix("1", capture("2", "bueno")))
+        assertEquals(listOf("2"), ids(q))
+        assertTrue(q.rejected().isEmpty())
+    }
+
+    @Test fun `if correcting cannot be saved nothing changes, no copy and no loss`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "ana")
+        q.add(capture("1", "malo"))
+        q.reject("1", "no")
+        phone.broken = true
+        assertFalse(q.fix("1", capture("2", "bueno")))
+        phone.broken = false
+        assertTrue(ids(q).isEmpty())
+        assertEquals(listOf("1"), q.rejected().map { it.id })
+    }
+
+    @Test fun `what the version before kept in two texts is still read`() {
+        val phone = Memory()
+        phone.map["items_ana"] = JSONArray().put(capture("1", "uno")).toString()
+        phone.map["rejected_ana"] = JSONArray().put(capture("2", "dos").put("reason", "no")).toString()
+        val q = CaptureQueue(phone, "ana")
+        assertEquals(listOf("1"), ids(q))
+        assertEquals(listOf("2"), q.rejected().map { it.id })
+        assertTrue(q.add(capture("3", "tres")))
+        assertEquals(listOf("1", "3"), ids(q))
+        assertEquals(listOf("2"), q.rejected().map { it.id })
     }
 
     @Test fun `a rejected one is kept with its reason and does not block the next`() {
