@@ -684,6 +684,35 @@ probó todavía en la nube ni desde el teléfono.
 Los documentos ya recogen `expected_today`, el rechazo de campos
 desconocidos, la vista `eliminadas` y lo que el conector no recibe.
 
+## Novena ronda: Codex revisa el código de la racha
+
+El 19 de diciembre, Codex (solo lectura) revisó `spec/02-racha`
+(`0789017`): la racha por invitación y los arreglos de la ronda anterior.
+Informe: `diseno/auditorias/auditoria-codex-7.md`.
+
+**Veredicto:** aprobaría la rama con dos arreglos antes de invitar a otra
+persona. No encontró cómo leer tareas ajenas ni el descanso del
+compañero. La cuenta de la racha está bien para Lima.
+
+Dos arreglos antes de invitar:
+
+1. **La prueba sigue mandando una clave válida por la dirección.** Solo se
+   agregó un aviso. Hay que sacar esa prueba del script general.
+2. **Repetir una salida vieja puede terminar una pareja nueva,** porque el
+   conector inventa un `request_id` cuando falta. `salir` tiene que
+   exigirlo.
+
+De los cuatro arreglos de la ronda anterior: dos bien hechos
+(`outputSchema`, `client_id`), dos a medias (la clave en la dirección, y
+`expected_today`, que la base todavía deja pasar vacío).
+
+Sin urgencia: buscar entre las eliminadas por título, dos pedidos de
+invitación que se pueden trabar entre sí, y pruebas que faltan (dos
+personas aceptando el mismo código a la vez; permisos de las tablas
+nuevas).
+
+Codex no pudo correr las 155 pruebas: su copia no tenía Docker.
+
 ## Respuesta completa de Codex · primera ronda
 
 

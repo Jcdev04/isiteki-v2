@@ -69,7 +69,12 @@ poder trabajarlo. Primero tenemos que validar que funcione".
   reintentos, para que el código no quede escrito en `requests`. Por eso:
   repetir `invitar` da un código nuevo y anula el anterior; repetir
   `aceptar` con un código que esa misma persona ya aceptó responde que ya
-  son compañeros, no que el código no sirve. `salir` sí usa `request_id`.
+  son compañeros, no que el código no sirve. `salir` **exige** `request_id`
+  (el conector no inventa uno): si no, repetir una salida vieja podría
+  terminar una pareja nueva.
+- La frase sobre la racha que acompaña a una confirmación ("falta que
+  confirme Julio") no se guarda para reintentos: al repetir, se lee el
+  estado de ese momento.
 
 ### Salir
 
@@ -116,6 +121,9 @@ poder trabajarlo. Primero tenemos que validar que funcione".
   hicieron compañeros**. Un día todavía sin resolver no la rompe.
 - **Cada persona usa su propia zona horaria** para su medianoche. Hoy los
   dos están en Lima. Decidió Claude: es lo que ya guarda `profiles`.
+  Pendiente, lo señaló Codex: el cierre del día se calcula según quien
+  mira, así que dos compañeros en zonas distintas podrían ver resultados
+  distintos. No se arregla mientras todos estén en Lima.
 - Completar o no las tareas no afecta la racha. La racha premia planificar.
 - **Los hábitos y las horas no cuentan.** Un hábito no sirve como una de
   las 2 tareas, y marcarlos o no marcarlos no cambia la racha.
