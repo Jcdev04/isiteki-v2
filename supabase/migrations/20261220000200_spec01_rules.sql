@@ -953,7 +953,7 @@ create or replace function app.run(p_actor uuid, p_op text, p_args jsonb)
 returns jsonb language plpgsql volatile set search_path = pg_catalog, public, app as $$
 declare
   v_args jsonb := coalesce(p_args, '{}');
-  v_write boolean := p_op in ('capture', 'organize', 'complete', 'plan_day', 'invite', 'accept_invite', 'leave_duo');
+  v_write boolean := p_op in ('capture', 'organize', 'complete', 'plan_day', 'invite', 'accept_invite', 'leave_duo', 'save_profile');
   -- Invitation codes leave no trace: these two are not stored for replay.
   v_store boolean := p_op not in ('invite', 'accept_invite');
   v_rid text := nullif(v_args ->> 'request_id', '');
@@ -1035,6 +1035,7 @@ begin
       when 'invite' then app.op_invite(p_actor, v_args)
       when 'accept_invite' then app.op_accept_invite(p_actor, v_args)
       when 'leave_duo' then app.op_leave_duo(p_actor, v_args)
+      when 'save_profile' then app.op_save_profile(p_actor, v_args)
     end;
     set constraints all immediate;
 

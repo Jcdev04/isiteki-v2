@@ -1,0 +1,50 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Where the service lives and its public key come from local.properties,
+// which never enters the repository.
+val local = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun cfg(name: String) = "\"${local.getProperty(name, "")}\""
+
+android {
+    namespace = "app.isiteki"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "app.isiteki"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1"
+        buildConfigField("String", "SUPABASE_URL", cfg("supabase.url"))
+        buildConfigField("String", "SUPABASE_ANON_KEY", cfg("supabase.anonKey"))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", cfg("google.webClientId"))
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    implementation("androidx.credentials:credentials:1.6.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+}

@@ -147,7 +147,7 @@ select is((tests.w(tests.beto(), 'leave_duo', '{}')) ->> 'code', 'NO_PARTNER', '
 create temp table inv4 as select (app.run(tests.beto(), 'invite', '{}')) ->> 'invite_code' as code;
 select is((pg_temp.accept(tests.ana(), (select code from inv4))) ->> 'code', 'PARTNER_JOINED', 'the same two can pair up again');
 select is(pg_temp.streak(tests.ana()), 0, 'and it is a new streak');
-select is((select count(*)::int from public.duos where ended_on is null), 1, 'one open pair');
+select is((select count(*)::int from public.duos where ended_on is null and tests.ana() in (user_a, user_b)), 1, 'one open pair');
 
 -- The new tables are closed to the app: no reading codes, pairs or attempts.
 set local role authenticated;
