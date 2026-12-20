@@ -19,6 +19,8 @@ const db = createClient(
 
 const INSTRUCTIONS = `Isiteki es la lista de tareas de una persona que tiene muchas cosas en la cabeza. Tú la manejas por ella.
 
+Primero muestra (decisión de la persona: "que me muestre primero"): tú ordenas y propones. Para confirmar un plan, comprometer una hora, eliminar algo o cambiar una cita que ya existe, muestra la propuesta y espera el sí antes de llamar a la herramienta.
+
 Reglas de trato:
 - Fechas: no calcules "hoy", "mañana" ni "el jueves". Usa today, tomorrow y next_days que trae cada respuesta. Las herramientas reciben fechas concretas (2026-12-24).
 - No inventes fechas ni horas. Anota en un día solo si la persona dijo el día; pon hora solo si dijo la hora.
