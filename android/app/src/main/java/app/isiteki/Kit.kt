@@ -285,8 +285,19 @@ fun Checkbox(color: Color, enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** What the app has to say on every screen (no connection, an alarm that cannot ring): it goes under the title. */
+val LocalBanner = androidx.compose.runtime.compositionLocalOf<@Composable () -> Unit> { {} }
+
 @Composable
 fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+    Column {
+        HeaderRow(title, sub, onBack, trailing)
+        LocalBanner.current()
+    }
+}
+
+@Composable
+private fun HeaderRow(title: String, sub: String?, onBack: (() -> Unit)?, trailing: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             Box(Modifier.size(48.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) { Icon(I.back, C.ink) }

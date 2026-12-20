@@ -101,29 +101,11 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
 
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
-        val old = store.oldCopyDay
         // A confirmation in doubt already says it next to its button: one notice only there.
         val doubtShown = inner == Inner.Day && store.pendingPlan != null
-        if ((store.offline || old != null) && !doubtShown) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.ink)
-                .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(I.wifiOff, androidx.compose.ui.graphics.Color.White, 20.dp)
-                GapW(10.dp)
-                Text(when {
-                    old != null && !store.offline -> "Actualizando. Esto es del ${dayName(old)}."
-                    old != null -> "Sin conexión. Última copia del ${dayName(old)}."
-                    store.waiting == 1 -> "Sin conexión. 1 anotación por enviar."
-                    store.waiting > 1 -> "Sin conexión. ${store.waiting} anotaciones por enviar."
-                    else -> "Sin conexión. Puedes seguir anotando."
-                }, style = T.second, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
-            }
-        }
-        alarmProblem?.let { p ->
-            // An alarm that cannot ring must never be a surprise at night.
-            Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
-                .background(C.streakBg).clickable { runCatching { context.startActivity(p.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
-        }
+        val banner: @Composable () -> Unit = { Banners(store, doubtShown, alarmProblem) }
         Box(Modifier.weight(1f)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalBanner provides banner) {
             when (inner) {
                 Inner.Day -> DayScreen(store, onBack = { store.closeDay(); inner = Inner.None },
                     onConfirmedTomorrow = { store.closeDay(); inner = Inner.None; tab = Tab.Racha })
@@ -135,6 +117,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
                     Tab.Inbox -> InboxScreen(store, onLater = { inner = Inner.Later })
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })
                 }
+            }
             }
             Notice(store, Modifier.align(Alignment.BottomCenter))
         }
@@ -155,6 +138,32 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
             }
         }
     }
+    }
+}
+
+/** No connection, an old copy, an alarm that cannot ring: said under the title of the screen. */
+@Composable
+fun Banners(store: Store, doubtShown: Boolean, alarmProblem: PlanAlarm.Problem?) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val old = store.oldCopyDay
+    if ((store.offline || old != null) && !doubtShown) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.ink)
+            .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(I.wifiOff, androidx.compose.ui.graphics.Color.White, 20.dp)
+            GapW(10.dp)
+            Text(when {
+                old != null && !store.offline -> "Actualizando. Esto es del ${dayName(old)}."
+                old != null -> "Sin conexión. Última copia del ${dayName(old)}."
+                store.waiting == 1 -> "Sin conexión. 1 anotación por enviar."
+                store.waiting > 1 -> "Sin conexión. ${store.waiting} anotaciones por enviar."
+                else -> "Sin conexión. Puedes seguir anotando."
+            }, style = T.second, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+        }
+    }
+    alarmProblem?.let { p ->
+        // An alarm that cannot ring must never be a surprise at night.
+        Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
+            .background(C.streakBg).clickable { runCatching { context.startActivity(p.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
     }
 }
 
