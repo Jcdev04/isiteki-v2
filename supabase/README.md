@@ -29,9 +29,16 @@ Aquí vive todo lo del proyecto de Supabase. Lo crea la spec 01.
 Ninguna clave entra al repositorio: ni la del proyecto, ni la de
 servicio, ni las claves `isk_…` del conector. Las del proyecto se guardan
 en Supabase (`supabase secrets set`). La clave `isk_…` de cada persona se
-crea con `select app.issue_key('<id de la persona>')`. Una cuenta nace con las áreas Trabajo y Personal; para cargar otras al crearla, se pasan en `raw_app_meta_data.areas`, se muestra una sola
+crea con `select app.issue_key('<id de la persona>')`, se muestra una sola
 vez en la terminal y en la base solo queda su huella (SHA-256).
 `.gitignore` bloquea los archivos `.env`.
+
+## Cuentas
+
+El registro está cerrado: las cuentas se crean a mano. Una cuenta nace con
+las áreas Trabajo (la de trabajo) y Personal. Para cargar otras al
+crearla (Jesús: Trabajo, Tindivo, Finanzas y Personal), se pasan en
+`raw_app_meta_data.areas`.
 
 ## Pruebas
 
