@@ -713,6 +713,60 @@ nuevas).
 
 Codex no pudo correr las 155 pruebas: su copia no tenía Docker.
 
+## Décima ronda: Codex revisa la app Android
+
+El 20 de diciembre, Codex (solo lectura) revisó lo nuevo de `spec/03-app`
+(hasta `dc1e180`) frente a la racha ya revisada. Informe:
+`diseno/auditorias/auditoria-codex-8.md`.
+
+**Veredicto:** se puede seguir probando en local; todavía no con datos
+reales. El servicio mantiene separadas las cuentas y la racha de una
+cuenta nueva quedó bien. Los problemas están en la app.
+
+Ocho arreglos antes de usarla con datos reales:
+
+1. Al cambiar de cuenta en el mismo teléfono, una respuesta tardía puede
+   mostrar datos de la cuenta anterior, incluida su clave.
+2. Crear dos claves a la vez puede dejar las dos activas.
+3. Una captura puede perderse si Android cierra la app mientras se envía.
+4. La cola sin conexión borra capturas rechazadas y puede perder otras.
+5. Cerrar sesión borra todas las capturas pendientes.
+6. Las cuentas ficticias no están aisladas del todo: la entrada de prueba
+   está en el código normal, y la configuración local podría subirse a la
+   nube.
+7. Una confirmación perdida no se comprueba, y un reintento cuenta como
+   pedido nuevo.
+8. Se editaron migraciones viejas: una base ya creada no recibe esos
+   cambios. (Es la regla 6 de `REGLAS.md`.)
+
+Codex no pudo correr nada: su copia no tiene Docker ni Android.
+
+## Undécima ronda: Codex revisa los arreglos de la app y la alarma
+
+El 20 de diciembre, Codex revisó lo nuevo de `spec/03-app` desde
+`dc1e180` hasta `baefac8`. Informe: `diseno/auditorias/auditoria-codex-9.md`.
+
+**Veredicto:** todavía no con datos reales; sí seguir probando con las
+cuentas ficticias. De los ocho arreglos, dos quedaron bien (dos claves a
+la vez, migraciones) y seis a medias.
+
+Lo que falta antes de datos reales:
+
+1. La alarma usa su propio control de sesión: si alguien cambia de cuenta
+   mientras la alarma renueva la sesión, puede volver la cuenta anterior.
+2. Una captura rechazada (por ejemplo, demasiado larga) se pierde a los
+   cinco segundos; y capturas viejas quedan olvidadas al actualizar la app.
+3. "Comprobar" puede reenviar un plan que Jesús ya cambió, y el "hoy"
+   esperado se toma al confirmar, no al hacer el borrador.
+4. Sin conexión, la alarma calcula "mañana" con el reloj del teléfono y
+   puede sonar aunque el plan ya esté confirmado.
+5. La alarma puede quedarse muda si faltan permisos, sin avisar.
+6. Las cuentas ficticias en el servicio siguen protegidas solo por un
+   aviso escrito.
+
+La sesión de diseño comprobó con Git lo que Codex no pudo: las dos
+migraciones viejas son idénticas a las de `spec/02-racha`.
+
 ## Respuesta completa de Codex · primera ronda
 
 

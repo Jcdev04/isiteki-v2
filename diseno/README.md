@@ -10,7 +10,7 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   `fila6` con varias juntas. `fila6` tiene las del 19 de diciembre en la
   noche: entrar con Google, el compañero de racha por invitación y
   conectar con Claude. Ya no existe la de entrar con correo y código.
-- `auditorias/`: ocho informes, en orden.
+- `auditorias/`: diez informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
   - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
@@ -33,6 +33,12 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   - `auditoria-codex-7.md`: revisión del código de la racha por
     invitación (rama `spec/02-racha`). No encontró cómo ver datos de otra
     persona. Pidió dos arreglos antes de invitar a alguien.
+  - `auditoria-codex-8.md`: revisión de la **app Android** (rama
+    `spec/03-app`, hasta `dc1e180`). Se puede seguir probando en local;
+    pidió ocho arreglos antes de usarla con datos reales.
+  - `auditoria-codex-9.md`: revisión de esos arreglos y de la alarma
+    (hasta `baefac8`). Dos bien, seis a medias; todavía no con datos
+    reales.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son cuatro capas:
