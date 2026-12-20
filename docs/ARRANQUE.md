@@ -44,6 +44,10 @@ gh repo clone Jcdev04/isiteki-v2
 
 ## Quién hace qué
 
+Las reglas completas están en [`REGLAS.md`](REGLAS.md), aprobadas por
+Jesús el 20 de diciembre. Lo más importante: a `main` solo se entra por
+PR y con el sí de Jesús.
+
 - **Sesión de la PC:** escribe el código. No cambia `docs/`; si ve un
   error en una spec, lo avisa.
 - **Sesión de diseño (Mac):** escribe los documentos, corre a Codex y
