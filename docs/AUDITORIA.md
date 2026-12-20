@@ -741,6 +741,32 @@ Ocho arreglos antes de usarla con datos reales:
 
 Codex no pudo correr nada: su copia no tiene Docker ni Android.
 
+## Undécima ronda: Codex revisa los arreglos de la app y la alarma
+
+El 20 de diciembre, Codex revisó lo nuevo de `spec/03-app` desde
+`dc1e180` hasta `baefac8`. Informe: `diseno/auditorias/auditoria-codex-9.md`.
+
+**Veredicto:** todavía no con datos reales; sí seguir probando con las
+cuentas ficticias. De los ocho arreglos, dos quedaron bien (dos claves a
+la vez, migraciones) y seis a medias.
+
+Lo que falta antes de datos reales:
+
+1. La alarma usa su propio control de sesión: si alguien cambia de cuenta
+   mientras la alarma renueva la sesión, puede volver la cuenta anterior.
+2. Una captura rechazada (por ejemplo, demasiado larga) se pierde a los
+   cinco segundos; y capturas viejas quedan olvidadas al actualizar la app.
+3. "Comprobar" puede reenviar un plan que Jesús ya cambió, y el "hoy"
+   esperado se toma al confirmar, no al hacer el borrador.
+4. Sin conexión, la alarma calcula "mañana" con el reloj del teléfono y
+   puede sonar aunque el plan ya esté confirmado.
+5. La alarma puede quedarse muda si faltan permisos, sin avisar.
+6. Las cuentas ficticias en el servicio siguen protegidas solo por un
+   aviso escrito.
+
+La sesión de diseño comprobó con Git lo que Codex no pudo: las dos
+migraciones viejas son idénticas a las de `spec/02-racha`.
+
 ## Respuesta completa de Codex · primera ronda
 
 
