@@ -121,17 +121,36 @@ class Api private constructor(context: Context) {
     suspend fun call(op: String, args: JSONObject = JSONObject(), write: Boolean = false): JSONObject {
         val g = generation
         if (write && !args.has("request_id")) args.put("request_id", UUID.randomUUID().toString())
-        val answer = post("/rest/v1/rpc/isiteki", JSONObject().put("op", op).put("args", args), token(g))
+        val body = JSONObject().put("op", op).put("args", args)
+        val answer = renewingOnce(g) { post("/rest/v1/rpc/isiteki", body, it) }
         if (g != generation) throw Stale()   // the person changed while it travelled
         return answer
     }
 
     suspend fun newKey(): String {
         val g = generation
-        val key = postRaw("/rest/v1/rpc/isiteki_new_key", JSONObject(), token(g)).trim('"')
+        val key = renewingOnce(g) { postRaw("/rest/v1/rpc/isiteki_new_key", JSONObject(), it) }.trim('"')
         if (g != generation) throw Stale()
         return key
     }
+
+    /**
+     * The phone may think a token is still good when the service does not
+     * (the phone slept, its clock moved). A 401 means the service did not
+     * even look at the request: renew the session once and ask again. If the
+     * renewal is refused, the session is over (SignedOut).
+     */
+    private suspend fun <R> renewingOnce(g: Int, send: suspend (String) -> R): R =
+        try {
+            send(token(g))
+        } catch (e: HttpError) {
+            if (e.status != 401) throw e
+            synchronized(lock) {
+                if (g != generation) throw Stale()
+                prefs.edit().putLong("expires", 0).commit()
+            }
+            send(token(g))
+        }
 
     val connectorUrl: String get() = "$base/functions/v1/mcp"
 
@@ -142,7 +161,7 @@ class Api private constructor(context: Context) {
     }
 
     // The body is not kept: it may carry personal data and would end up in logs.
-    private class HttpError(val status: Int) : IOException("HTTP $status")
+    class HttpError(val status: Int) : IOException("HTTP $status")
 
     private suspend fun postRaw(path: String, body: JSONObject, bearer: String?): String = withContext(Dispatchers.IO) {
         val conn = try {
