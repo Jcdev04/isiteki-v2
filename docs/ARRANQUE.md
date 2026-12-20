@@ -75,18 +75,20 @@ PR y con el sí de Jesús.
 
 ## Sigue, en este orden
 
-1. **El proyecto de Supabase en la nube lo crea Jesús después.** Dijo:
-   "solo seguir con docker por ahora. luego crearé otro proyecto de
-   supabase". Hasta entonces no hay prueba desde el teléfono. No se crea
-   nada sin él.
-2. **Desplegar la spec 01 y hacer la prueba real:** Jesús, desde Claude en
-   su teléfono, dice "ya terminé lo del banco, mueve lo de Víctor para
-   mañana y dime qué hago ahora".
-3. Lo que quedó del "pronto" de la revisión de Codex: la vista
-   `eliminadas`, `last_position` al completar, eliminar y recuperar,
-   reemplazar por una ya elegida, y que las pruebas de dos conexiones
-   hagan fallar el proceso.
-4. La app (spec 03) viene después. Entra con Google.
+1. **Jesús une el PR #1** (conector y racha) a `main`. Después la PC abre
+   el de `spec/03-app`.
+2. **El proyecto de Supabase en la nube lo crea Jesús.** Dijo: "solo
+   seguir con docker por ahora. luego crearé otro proyecto de supabase".
+   Hasta entonces no hay prueba desde el teléfono ni desde Claude. No se
+   crea nada sin él. Al crearlo: los cuatro pasos de `supabase/README.md`
+   (solo Google, sin cuentas ficticias) y la regla 6 de `REGLAS.md`.
+3. **La prueba real:** Jesús, desde Claude en su teléfono, dice "ya
+   terminé lo del banco, mueve lo de Víctor para mañana y dime qué hago
+   ahora". Y en su teléfono: la alarma y entrar con Google.
+4. Lo que quedó de la app: horas sugeridas y hora ocupada en ¿Cuándo?,
+   "Deshacer" del reemplazo, y lo de "otra cuenta en el mismo teléfono"
+   antes de que alguien más la use (informe 12).
+5. Después, la spec 04 (semana y misiones).
 
 ## Lee antes de programar
 
