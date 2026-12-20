@@ -146,7 +146,7 @@ begin
    for update;
   if not found then
     perform app.reject('NOT_FOUND',
-      'No encontré esa tarea. Búscala con listar_tareas y el filtro "texto", y usa su id.');
+      'No encontré esa tarea. Búscala con listar_tareas y el filtro "text", y usa su id.');
   end if;
   return v_task;
 end $$;
@@ -620,7 +620,9 @@ begin
   if v_day is null then
     perform app.reject('INVALID_INPUT', 'Falta el día (day) como fecha concreta, por ejemplo 2026-12-24.');
   end if;
-  if v_day < v_today then
+  -- The caller says which 'today' the person saw when choosing. If midnight
+  -- passed since then, a plan for 'tomorrow' must not turn into one for today.
+  if v_day < v_today or app.parse_date(p_args -> 'expected_today', 'expected_today') <> v_today then
     perform app.reject('DATE_CHANGED',
       format('La fecha cambió: ahora hoy es %s (%s). No se confirmó nada; pregunta de nuevo con la fecha correcta.',
              app.fmt_day(v_today), v_today),
@@ -638,7 +640,7 @@ begin
       perform app.reject('INVALID_PLAN', 'Un descanso va sin tareas. Elige tareas o descanso, no las dos cosas.');
     end if;
     insert into public.day_plans (user_id, day, confirmed_at, rest)
-    values (p_actor, v_day, app.instant(p_actor), true)
+    values (p_actor, v_day, v_now at time zone (select timezone from public.profiles where id = p_actor), true)
     on conflict (user_id, day) do nothing;
     v_inserted := found;
     return jsonb_build_object(
@@ -698,7 +700,7 @@ begin
   perform app.assert_no_overlap(p_actor, v_since);
 
   insert into public.day_plans (user_id, day, confirmed_at, rest)
-  values (p_actor, v_day, app.instant(p_actor), false)
+  values (p_actor, v_day, v_now at time zone (select timezone from public.profiles where id = p_actor), false)
   on conflict (user_id, day) do nothing;
   v_inserted := found;
 
@@ -934,7 +936,9 @@ create or replace function app.run(p_actor uuid, p_op text, p_args jsonb)
 returns jsonb language plpgsql volatile set search_path = pg_catalog, public, app as $$
 declare
   v_args jsonb := coalesce(p_args, '{}');
-  v_write boolean := p_op in ('capture', 'organize', 'complete', 'plan_day');
+  v_write boolean := p_op in ('capture', 'organize', 'complete', 'plan_day', 'invite', 'accept_invite', 'leave_duo');
+  -- Invitation codes leave no trace: these two are not stored for replay.
+  v_store boolean := p_op not in ('invite', 'accept_invite');
   v_rid text := nullif(v_args ->> 'request_id', '');
   v_hash text;
   v_prev public.requests;
@@ -972,7 +976,9 @@ begin
     return v_response || app.dates(p_actor);
   end if;
 
-  if v_rid is null or char_length(v_rid) > 100 then
+  if not v_store then
+    v_rid := null;
+  elsif v_rid is null or char_length(v_rid) > 100 then
     return jsonb_build_object('ok', false, 'code', 'INVALID_INPUT',
              'message', 'Toda escritura lleva un request_id (el mismo si se reintenta).',
              'changed', '[]'::jsonb) || app.dates(p_actor);
@@ -1002,9 +1008,15 @@ begin
       when 'organize' then app.op_organize(p_actor, v_args)
       when 'complete' then app.op_complete(p_actor, v_args)
       when 'plan_day' then app.op_plan_day(p_actor, v_args)
+      when 'invite' then app.op_invite(p_actor, v_args)
+      when 'accept_invite' then app.op_accept_invite(p_actor, v_args)
+      when 'leave_duo' then app.op_leave_duo(p_actor, v_args)
     end;
     set constraints all immediate;
 
+    if v_result ? 'ok' then
+      v_response := v_result;
+    else
     select coalesce(array_agg(x::uuid), '{}') into v_ids from jsonb_array_elements_text(v_result -> 'ids') x;
     v_response := jsonb_build_object(
       'ok', true,
@@ -1014,6 +1026,7 @@ begin
                     from public.tasks t
                    where t.user_id = p_actor and (t.updated_at >= v_since or t.id = any(v_ids))),
       'warnings', coalesce(v_result -> 'warnings', '[]'));
+    end if;
   exception
     when sqlstate 'ISK01' then
       get stacked diagnostics v_detail = pg_exception_detail;
@@ -1028,8 +1041,10 @@ begin
   end;
   set constraints all deferred;
 
-  insert into public.requests (user_id, request_id, op, args_hash, response)
-  values (p_actor, v_rid, p_op, v_hash, v_response);
+  if v_store then
+    insert into public.requests (user_id, request_id, op, args_hash, response)
+    values (p_actor, v_rid, p_op, v_hash, v_response);
+  end if;
 
   return v_response || app.dates(p_actor);
 end $$;

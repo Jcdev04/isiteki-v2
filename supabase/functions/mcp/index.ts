@@ -32,8 +32,8 @@ Reglas de trato:
 - Muestra las tareas en el orden del plan. La hora no cambia cuál es lo primero.
 - No puedes prender alarmas. Si un cambio trae un aviso de alarma, repítelo.
 - Al planificar mañana, propone dos o tres y pregunta cuál va primero. Para hoy puede bastar una. No exijas limpiar el Inbox. Muestra la propuesta y espera el sí antes de confirmar.
-- En día laboral, si hay candidatas del área de trabajo (group 2), pregunta si alguna va primero antes de elegir otra cosa.
-- La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea.
+- En día laboral, si hay candidatas del área de trabajo (mira el campo area en los grupos 1 y 2), pregunta si alguna va primero antes de elegir otra cosa.
+- La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea. Nunca digas quién falló: "Se reinició: faltó un plan." Si no hay compañero, dilo y ofrece invitar a uno.
 - Cada escritura lleva un request_id nuevo. Si reintentas la misma llamada, usa el mismo request_id.
 - Cada respuesta trae "message": puedes repetirlo tal cual.`;
 
@@ -83,16 +83,15 @@ function buildServer(key: string): McpServer {
       "No la uses para cambiar una tarea que ya existe (eso es organizar_tareas). Todas se guardan juntas o ninguna.",
     inputSchema: {
       request_id: requestId,
-      items: z.array(z.object({
+      items: z.array(z.strictObject({
         title: z.string().min(1).max(200).describe("El texto de la tarea, corto."),
         area_id: z.string().nullable().optional().describe("id de un área (vista \"areas\")."),
         day: date.nullable().optional(),
         start_time: time.nullable().optional(),
         duration_min: duration.optional(),
-        client_id: z.string().max(100).optional().describe("Opcional. Identificador propio para no duplicar."),
       })).min(1).max(30),
     },
-    outputSchema: answer.shape,
+    outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   }, (a) => call("capture", a as Args));
 
@@ -113,7 +112,7 @@ function buildServer(key: string): McpServer {
       limit: z.number().int().min(1).max(50).optional(),
       cursor: z.string().optional().describe("El next_cursor de la respuesta anterior."),
     },
-    outputSchema: answer.shape,
+    outputSchema: answer,
     annotations: { readOnlyHint: true },
   }, (a) => {
     const page = { limit: a.limit, cursor: a.cursor };
@@ -133,14 +132,14 @@ function buildServer(key: string): McpServer {
     title: "Organizar tareas",
     description:
       "Cambia una o varias tareas en una llamada, por su id. Cada cambio dice su acción: " +
-      "\"editar\" (title, area_id, duration_min, rings), \"mover\" (place: inbox/day/later, day, start_time; start_time null quita la hora; cambiar de día conserva la hora y la deja como anotada), " +
+      "\"editar\" (title, area_id, duration_min), \"mover\" (place: inbox/day/later, day, start_time; start_time null quita la hora; cambiar de día conserva la hora y la deja como anotada), " +
       "\"elegir\" (la mete en el plan de un día ya confirmado; position opcional, si no va al final), \"sacar\" (la saca del plan, sigue anotada), " +
       "\"reemplazar\" (id sale, new_id entra en su lugar), \"eliminar\" (se puede recuperar) y \"recuperar\". " +
       "Un campo que no viene se conserva; null lo borra. Todos los cambios se guardan juntos o ninguno. " +
       "No la uses para la primera confirmación de un plan (eso es planificar_dia) ni para marcar hecha (completar_tarea).",
     inputSchema: {
       request_id: requestId,
-      changes: z.array(z.object({
+      changes: z.array(z.strictObject({
         action: z.enum(["editar", "mover", "elegir", "sacar", "reemplazar", "eliminar", "recuperar"]),
         id: z.string(),
         title: z.string().min(1).max(200).optional(),
@@ -149,12 +148,11 @@ function buildServer(key: string): McpServer {
         day: date.optional(),
         start_time: time.nullable().optional(),
         duration_min: duration.optional(),
-        rings: z.boolean().optional(),
         position: z.number().int().min(1).max(3).optional(),
         new_id: z.string().optional().describe("Con \"reemplazar\": la tarea que entra."),
       })).min(1).max(50),
     },
-    outputSchema: answer.shape,
+    outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   }, (a) => call("organize", a as Args));
 
@@ -168,7 +166,7 @@ function buildServer(key: string): McpServer {
       id: z.string(),
       done: z.boolean().default(true),
     },
-    outputSchema: answer.shape,
+    outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   }, (a) => call("complete", a as Args));
 
@@ -182,12 +180,13 @@ function buildServer(key: string): McpServer {
     inputSchema: {
       request_id: requestId,
       day: date,
+      expected_today: date.describe("El today que trajo la respuesta con la que armaste la propuesta. Si ya pasó la medianoche, no se confirma."),
       task_ids: z.array(z.string()).max(3).default([]),
       rest: z.boolean().default(false).describe("Solo para mañana, y solo si la persona dijo que descansa."),
     },
-    outputSchema: answer.shape,
+    outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-  }, (a) => call("plan_day", { request_id: a.request_id, day: a.day, task_ids: a.task_ids, rest: a.rest }));
+  }, (a) => call("plan_day", { request_id: a.request_id, day: a.day, expected_today: a.expected_today, task_ids: a.task_ids, rest: a.rest }));
 
   server.registerTool("ver_racha", {
     title: "Ver la racha",
@@ -195,9 +194,29 @@ function buildServer(key: string): McpServer {
       "Muestra la racha con el compañero: cuántos días seguidos los dos confirmaron su plan a tiempo, si cada uno ya confirmó mañana y las últimas siete fechas. " +
       "Úsala cuando pregunten \"¿cómo va la racha?\". Nunca muestra tareas del compañero. La vista \"resumen\" de listar_tareas ya trae la racha.",
     inputSchema: {},
-    outputSchema: answer.shape,
+    outputSchema: answer,
     annotations: { readOnlyHint: true },
   }, () => call("streak", {}));
+
+  server.registerTool("companero_racha", {
+    title: "Compañero de racha",
+    description:
+      "Maneja al compañero de racha. action \"invitar\": crea un código de invitación; muéstralo y di \"Pásaselo a tu compañero. Vale 7 días.\" (no ofrezcas mandarlo: el servicio no envía nada). " +
+      "\"aceptar\": con el code que le pasó otra persona, se vuelven compañeros; el primer día que cuenta es mañana. " +
+      "\"salir\": termina la racha para los dos. Antes de salir, di con quién y cuántos días se pierden (ver_racha) y espera el sí. " +
+      "Un compañero a la vez. Del compañero solo se ve su nombre, si confirmó y a qué hora; nunca sus tareas.",
+    inputSchema: {
+      action: z.enum(["invitar", "aceptar", "salir"]),
+      code: z.string().max(20).optional().describe("Con \"aceptar\": el código, por ejemplo K7QM-2RXD."),
+      request_id: requestId.optional(),
+    },
+    outputSchema: answer,
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+  }, (a) => {
+    if (a.action === "invitar") return call("invite", {});
+    if (a.action === "aceptar") return call("accept_invite", { code: a.code ?? "" });
+    return call("leave_duo", { request_id: a.request_id ?? crypto.randomUUID() });
+  });
 
   return server;
 }

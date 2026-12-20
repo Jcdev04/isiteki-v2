@@ -1,7 +1,9 @@
 // End-to-end smoke test of the connector, against a LOCAL or test base.
 // Usage: node supabase/functions/mcp/smoke.mjs <url> <file with key 1> <file with key 2>
 // Keys are read from files so they never appear on the command line.
-// It creates and changes tasks of the two (fictitious) accounts.
+// It creates and changes tasks of the two accounts, and sends key 1 in a URL
+// on purpose (to check it is refused), where it can end up in logs. So: ONLY
+// throwaway keys of fictitious accounts, revoked afterwards. Never a real one.
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
@@ -37,7 +39,7 @@ check(typeof init.body.result?.instructions === "string", "server sends instruct
 const list = await rpc(key1, "tools/list", {});
 const names = (list.body.result?.tools ?? []).map((t) => t.name).sort();
 check(JSON.stringify(names) === JSON.stringify(
-  ["agregar_tareas", "completar_tarea", "listar_tareas", "organizar_tareas", "planificar_dia", "ver_racha"]), "six tools");
+  ["agregar_tareas", "companero_racha", "completar_tarea", "listar_tareas", "organizar_tareas", "planificar_dia", "ver_racha"]), "seven tools");
 
 // Read
 const summary = await tool(key1, "listar_tareas", { view: "resumen" });
@@ -63,13 +65,13 @@ check(clash.structuredContent.message.includes("Llamar al banco"), "the rejectio
 // Search, plan, complete
 const found = await tool(key1, "listar_tareas", { text: "victor" });
 check(found.structuredContent.total === 1 && found.structuredContent.items[0].id === pr.id, "search finds by text without accents");
-const plan = await tool(key1, "planificar_dia", { request_id: randomUUID(), day: tomorrow, task_ids: [pr.id, recibo.id] });
+const plan = await tool(key1, "planificar_dia", { request_id: randomUUID(), day: tomorrow, expected_today: today, task_ids: [pr.id, recibo.id] });
 check(plan.isError === false && plan.structuredContent.code === "DAY_PLANNED", "planificar_dia confirms tomorrow");
 const swap = await tool(key1, "organizar_tareas", { request_id: randomUUID(), changes: [{ action: "reemplazar", id: recibo.id, new_id: banco.id }] });
 check(swap.structuredContent.changed.some((t) => t.id === banco.id && t.position === 2), "reemplazar keeps the position");
 const done = await tool(key1, "completar_tarea", { request_id: randomUUID(), id: pr.id });
 check(done.structuredContent.changed.some((t) => t.id === banco.id && t.position === 1), "completing moves the next one up");
-const old = await tool(key1, "planificar_dia", { request_id: randomUUID(), day: "2000-01-01", task_ids: [banco.id] });
+const old = await tool(key1, "planificar_dia", { request_id: randomUUID(), day: "2000-01-01", expected_today: today, task_ids: [banco.id] });
 check(old.structuredContent.code === "DATE_CHANGED", "a past date gives DATE_CHANGED");
 
 // Two accounts, alternating
@@ -82,6 +84,21 @@ check(mine.structuredContent.total === 1, "and the first account still sees its 
 
 const racha = await tool(key1, "ver_racha", {});
 check(racha.isError === false && typeof racha.structuredContent.streak === "number", "ver_racha answers");
+
+// Partner by invitation
+const inv = await tool(key1, "companero_racha", { action: "invitar" });
+check(inv.isError === false && /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(inv.structuredContent.invite_code), "invitar gives a code");
+const own = await tool(key1, "companero_racha", { action: "aceptar", code: inv.structuredContent.invite_code });
+check(own.structuredContent.code === "OWN_CODE", "nobody accepts their own code");
+const bad = await tool(key2, "companero_racha", { action: "aceptar", code: "AAAA-AAAA" });
+check(bad.isError === true && bad.structuredContent.code === "INVALID_CODE", "a wrong code is refused");
+const join = await tool(key2, "companero_racha", { action: "aceptar", code: inv.structuredContent.invite_code.toLowerCase() });
+check(join.structuredContent.code === "PARTNER_JOINED", "aceptar makes the pair");
+const both = await tool(key1, "ver_racha", {});
+check(both.structuredContent.has_partner === true && !JSON.stringify(both.structuredContent).includes("Llamar al banco"),
+  "ver_racha shows the partner and no tasks");
+const leave = await tool(key2, "companero_racha", { action: "salir" });
+check(leave.structuredContent.code === "PARTNER_LEFT", "salir ends it");
 
 console.log(failures ? `${failures} failed` : "all ok");
 process.exit(failures ? 1 : 0);
