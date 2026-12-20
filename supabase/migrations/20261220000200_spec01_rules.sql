@@ -644,7 +644,7 @@ begin
     return jsonb_build_object(
       'code', 'REST_CONFIRMED',
       'message', case when v_inserted
-        then format('Mañana, %s, queda como descanso. Las tareas anotadas no se movieron.', app.fmt_day(v_day))
+        then format('Mañana, %s, queda como descanso. Las tareas anotadas no se movieron.', app.fmt_day(v_day)) || app.pair_note(p_actor, v_day)
         else format('El %s ya estaba confirmado; se mantiene la primera confirmación.', app.fmt_day(v_day)) end,
       'ids', '[]'::jsonb,
       'warnings', '[]'::jsonb);
@@ -700,10 +700,12 @@ begin
   insert into public.day_plans (user_id, day, confirmed_at, rest)
   values (p_actor, v_day, app.instant(p_actor), false)
   on conflict (user_id, day) do nothing;
+  v_inserted := found;
 
   return jsonb_build_object(
     'code', 'DAY_PLANNED',
-    'message', format('Plan del %s confirmado: %s.', app.fmt_day(v_day), array_to_string(v_names, ', ')),
+    'message', format('Plan del %s confirmado: %s.', app.fmt_day(v_day), array_to_string(v_names, ', '))
+               || case when v_inserted then app.pair_note(p_actor, v_day) else '' end,
     'ids', to_jsonb(v_ids),
     'warnings', '[]'::jsonb);
 end $$;
@@ -949,7 +951,8 @@ begin
   if not v_write then
     begin
       v_result := case p_op
-        when 'summary'    then app.op_summary(p_actor, v_args)
+        when 'summary'    then app.op_summary(p_actor, v_args) || jsonb_build_object('streak', app.op_streak(p_actor, v_args))
+        when 'streak'     then app.op_streak(p_actor, v_args)
         when 'day'        then app.op_day(p_actor, v_args)
         when 'inbox'      then app.op_list(p_actor, 'inbox', v_args)
         when 'later'      then app.op_list(p_actor, 'later', v_args)

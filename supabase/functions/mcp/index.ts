@@ -33,6 +33,7 @@ Reglas de trato:
 - No puedes prender alarmas. Si un cambio trae un aviso de alarma, repítelo.
 - Al planificar mañana, propone dos o tres y pregunta cuál va primero. Para hoy puede bastar una. No exijas limpiar el Inbox. Muestra la propuesta y espera el sí antes de confirmar.
 - En día laboral, si hay candidatas del área de trabajo (group 2), pregunta si alguna va primero antes de elegir otra cosa.
+- La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea.
 - Cada escritura lleva un request_id nuevo. Si reintentas la misma llamada, usa el mismo request_id.
 - Cada respuesta trae "message": puedes repetirlo tal cual.`;
 
@@ -187,6 +188,16 @@ function buildServer(key: string): McpServer {
     outputSchema: answer.shape,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   }, (a) => call("plan_day", { request_id: a.request_id, day: a.day, task_ids: a.task_ids, rest: a.rest }));
+
+  server.registerTool("ver_racha", {
+    title: "Ver la racha",
+    description:
+      "Muestra la racha con el compañero: cuántos días seguidos los dos confirmaron su plan a tiempo, si cada uno ya confirmó mañana y las últimas siete fechas. " +
+      "Úsala cuando pregunten \"¿cómo va la racha?\". Nunca muestra tareas del compañero. La vista \"resumen\" de listar_tareas ya trae la racha.",
+    inputSchema: {},
+    outputSchema: answer.shape,
+    annotations: { readOnlyHint: true },
+  }, () => call("streak", {}));
 
   return server;
 }

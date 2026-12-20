@@ -37,7 +37,7 @@ check(typeof init.body.result?.instructions === "string", "server sends instruct
 const list = await rpc(key1, "tools/list", {});
 const names = (list.body.result?.tools ?? []).map((t) => t.name).sort();
 check(JSON.stringify(names) === JSON.stringify(
-  ["agregar_tareas", "completar_tarea", "listar_tareas", "organizar_tareas", "planificar_dia"]), "five tools");
+  ["agregar_tareas", "completar_tarea", "listar_tareas", "organizar_tareas", "planificar_dia", "ver_racha"]), "six tools");
 
 // Read
 const summary = await tool(key1, "listar_tareas", { view: "resumen" });
@@ -79,6 +79,9 @@ const steal = await tool(key2, "completar_tarea", { request_id: randomUUID(), id
 check(steal.structuredContent.code === "NOT_FOUND", "the second account cannot touch them");
 const mine = await tool(key1, "listar_tareas", { text: "banco" });
 check(mine.structuredContent.total === 1, "and the first account still sees its own");
+
+const racha = await tool(key1, "ver_racha", {});
+check(racha.isError === false && typeof racha.structuredContent.streak === "number", "ver_racha answers");
 
 console.log(failures ? `${failures} failed` : "all ok");
 process.exit(failures ? 1 : 0);
