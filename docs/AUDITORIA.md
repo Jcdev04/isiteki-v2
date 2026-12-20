@@ -767,6 +767,32 @@ Lo que falta antes de datos reales:
 La sesión de diseño comprobó con Git lo que Codex no pudo: las dos
 migraciones viejas son idénticas a las de `spec/02-racha`.
 
+## Duodécima ronda: tercera revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `baefac8` a `4999ed9`.
+Informe: `diseno/auditorias/auditoria-codex-10.md`. Avisos de permisos:
+bien hechos. Lo demás, a medias; sin secretos nuevos ni forma de elegir
+de quién son los datos.
+
+Las revisiones empezaban a encontrar casos cada vez más raros. La sesión
+de diseño separó lo que importa para como Jesús la va a usar (una sola
+cuenta, su teléfono) y lo pidió primero:
+
+- **Antes de datos reales:** las recargas de pestañas (una respuesta vieja
+  puede pisar una nueva y mostrar "mañana pendiente" cuando ya se
+  confirmó), y confirmar con duda (bloquear la selección desde el primer
+  toque; no tratar una recarga fallida como confirmación fallida).
+- **Antes de que Julio u otra persona use el mismo teléfono que otra
+  cuenta:** los tres caminos de sesión (borrado de credenciales sin
+  comprobar, alarma tardía tras salir, dos entradas a la vez).
+- **Pronto:** corrección de una captura rechazada en un solo guardado, la
+  fecha en la repetición de la alarma, y volver a Racha al reconectar.
+- **Al crear el proyecto en la nube:** separar de verdad las cuentas
+  ficticias.
+
+Por qué: Jesús quiere usarla ya, sin perfeccionar. Lo que solo pasa al
+cambiar de cuenta en el mismo teléfono no le pasa a él.
+
 ## Respuesta completa de Codex · primera ronda
 
 
