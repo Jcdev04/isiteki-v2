@@ -22,7 +22,7 @@ Rama: `spec/03-app` · Última pasada: 2026-12-20, 2:40 pm.
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
 | Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (15 pruebas) | 15 de 15 |
 | La cola de capturas | la misma orden (14 pruebas) | 14 de 14 |
-| Horas libres de ¿Cuándo? | la misma orden (6 pruebas) | 6 de 6 |
+| Horas libres de ¿Cuándo? | la misma orden (8 pruebas) | 8 de 8 |
 | App en el emulador, a mano | ver abajo | 86 probadas, 4 sin probar |
 | App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
@@ -272,6 +272,21 @@ Android avise "volvió la conexión", apagar y prender el wifi del emulador.
 Sin probar: el aviso "Plan confirmado. Falta actualizar la racha." Sale
 solo si la recarga falla justo después de una confirmación buena; dura
 milisegundos y no se puede provocar a mano.
+
+### Revisión del código de esta sesión
+
+Una revisión aparte (sin ver mis conclusiones) leyó los cambios desde
+`fe182dc`. Lo que encontró y lo que se hizo:
+
+| Qué | Arreglo | Probado |
+|---|---|---|
+| Al eliminar con conexión lenta, el "Deshacer" podía quedar pegado a un aviso posterior y recuperar la tarea sin querer | El aviso y su "Deshacer" salen juntos, después de recargar | ok: "P quedó eliminada… Deshacer" |
+| La alarma abre mañana sobre "Planificar hoy": sin conexión seguía mostrando hoy con "Confirmar hoy" | Al abrir otro día, el anterior se cierra antes | ok: sin conexión dice "Este día se abre…"; al volver abre el martes 22 |
+| Yo había quitado el borrado de la copia guardada tras una escritura cuya recarga falla (lo pidió la revisión Codex 11) | Vuelve el borrado | — |
+| Tras reiniciar, la repetición vencida preguntaba por "mañana" y no por su fecha | Lleva su fecha | Solo revisado en el código |
+| La línea "X ya confirmó su día" podía hablar de otro día | Solo sale si la alarma es de ese mismo día | Solo revisado en el código |
+| ¿Cuándo? con dos huecos en la mañana perdía la opción de las 3:00 pm | Primero la de la tarde; si no hay, la siguiente libre | 2 pruebas automáticas nuevas (37 en total) |
+| Doble toque en "Guardar" al mover una tarea con hora podía enviar dos veces | Un segundo toque espera | Solo revisado en el código |
 
 **Diferencia con la captura Dia-sin-conexion:** la captura dice "Tu plan
 todavía no se confirmó. Para la racha, conéctate antes de las 11:59 pm.";

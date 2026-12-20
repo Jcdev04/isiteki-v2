@@ -303,6 +303,8 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     fun open(day: String) {
+        // Another day was on screen (the alarm opens tomorrow over "Planificar hoy"): it goes, never shown as the new one.
+        if (openDay != null && openDay?.day != day) closeDay()
         wantedDay = day
         run(true) { loadTurn.withLock { loadDay(day, withCandidates = true).let { if (it.day == wantedDay) openDay = it } } }
     }
@@ -329,9 +331,10 @@ class Store(app: Application) : AndroidViewModel(app) {
         try {
             load()
         } catch (e: Offline) {
-            // The kept copy stays: without it, opening without internet would
-            // show nothing at all. It says when it was taken ("Última actualización").
             wentOffline()
+            // What is on screen and in the kept copy is from before this write: not to be shown again as if it were current
+            // (Codex review 11). What is on screen now stays, with the offline notice.
+            if (queue.usable) copyPrefs.edit().remove("copy_" + queue.owner).apply()
         }
     }
 
@@ -471,8 +474,12 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     fun delete(task: Task): Unit = run {
-        val r = write("organize", changes(change("eliminar", task.id)))
-        if (r.optBoolean("ok")) undo = { run { write("organize", changes(change("recuperar", task.id))) } }
+        // The notice and its "Deshacer" come together, after the reload: never a "Deshacer" left for a later notice.
+        val r = write("organize", changes(change("eliminar", task.id)), say = false)
+        if (r.optBoolean("ok")) {
+            undo = { run { write("organize", changes(change("recuperar", task.id))) } }
+            notice = r.optString("message")
+        }
     }
 
     /** A confirmation that was sent, or could not be sent, and has no answer yet. */

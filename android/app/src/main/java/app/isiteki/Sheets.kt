@@ -206,10 +206,13 @@ fun firstFit(slots: List<Pair<Int, Int>>, duration: Int, after: Int): Int? =
  * free ones from `from`, and the first one in the afternoon (3:00 pm), so a
  * morning and an afternoon choice show when there is room for both.
  */
-fun suggestedHours(slots: List<Pair<Int, Int>>, duration: Int, from: Int): List<Int> =
-    (slots.mapNotNull { (s, e) -> maxOf(s, from).takeIf { it + duration <= e } }.take(2) +
-        listOfNotNull(firstFit(slots, duration, maxOf(from, 15 * 60))))
-        .distinct().sorted().take(2)
+fun suggestedHours(slots: List<Pair<Int, Int>>, duration: Int, from: Int): List<Int> {
+    val first = firstFit(slots, duration, from) ?: return emptyList()
+    // The afternoon one first; if there is none, the next free one.
+    val second = firstFit(slots, duration, maxOf(from, 15 * 60))?.takeIf { it != first }
+        ?: slots.mapNotNull { (s, e) -> maxOf(s, from).takeIf { it + duration <= e } }.firstOrNull { it != first }
+    return listOfNotNull(first, second).sorted()
+}
 
 /** "1 hora", "2 h 30". */
 fun durationText(min: Int): String = when {
@@ -244,6 +247,7 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
     var seeing by remember { mutableStateOf<Task?>(null) }
     // Moving a task with an hour to a day where that hour is taken: the day, and what is there.
     var moving by remember { mutableStateOf<Pair<String, Task>?>(null) }
+    var checking by remember { mutableStateOf(false) }   // asking what is on that day: a second tap waits
 
     // The tasks of the chosen day, asked again when the day changes and after any change.
     var known by remember { mutableStateOf<Pair<String, List<Task>>?>(null) }
@@ -278,7 +282,10 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
         // Only the day changes. A task with an hour keeps it; if there it is taken, ask first.
         val st = task.startTime
         if (st == null || target == task.day) { store.move(task, "day", target); onClose(); return }
+        if (checking) return
+        checking = true
         store.dayTasks(target) { tasks ->
+            checking = false
             val other = tasks?.firstOrNull { it.id != task.id && !it.done && it.overlaps(minutes(st), task.durationMin ?: 60) }
             if (other == null) { store.move(task, "day", target); onClose() } else moving = target to other
         }

@@ -22,6 +22,18 @@ class FreeHoursTest {
         assertEquals(listOf(at(11), at(16, 30)), suggestedHours(slots, 60, at(11)))
     }
 
+    @Test fun twoMorningGapsStillLeaveTheAfternoon() {
+        // Busy 10–11 and 12–3 pm: 9:00 and 11:00 are free, but the second choice is 3:00 pm.
+        val slots = freeSlots(listOf(task("10:00", 60), task("12:00", 180)), at(9))
+        assertEquals(listOf(at(9), at(15)), suggestedHours(slots, 60, at(9)))
+    }
+
+    @Test fun withNoAfternoonTheNextFreeOne() {
+        // From 4:00 pm: 4:00 and then the next free stretch after the 5–6 pm task.
+        val slots = freeSlots(listOf(task("17:00", 60)), at(16))
+        assertEquals(listOf(at(16), at(18)), suggestedHours(slots, 60, at(16)))
+    }
+
     @Test fun aGapTooShortIsSkipped() {
         // Free 10:00–10:30 only fits half an hour: two hours go after 11:00.
         val busy = listOf(task("09:00", 60), task("10:30", 30))

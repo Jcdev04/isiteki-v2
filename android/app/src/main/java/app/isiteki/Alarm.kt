@@ -146,7 +146,8 @@ object PlanAlarm {
         val at = prefs(c).getLong("repeat_at", 0)
         if (at > System.currentTimeMillis()) setAt(c, REPEAT, at, prefs(c).getString("repeat_day", null))
         else if (at > 0 && Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now())
-            c.sendBroadcast(Intent(c, AlarmReceiver::class.java))   // it was due while the phone was off: check now
+            // It was due while the phone was off: check now, for the date it was set for.
+            c.sendBroadcast(Intent(c, AlarmReceiver::class.java).apply { prefs(c).getString("repeat_day", null)?.let { putExtra(EXTRA_TARGET, it) } })
     }
 
     /** Signing out: no alarm for someone who is not here, and nothing of theirs remembered. */
@@ -235,7 +236,8 @@ class AlarmReceiver : BroadcastReceiver() {
                             .getJSONObject("confirmation").getBoolean("confirmed")
                     }
                     val streak = s.optJSONObject("streak")
-                    if (streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true)
+                    // The partner's line is about the service's tomorrow: only said when ringing for that same day.
+                    if (day == s.getString("tomorrow") && streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true)
                         partnerLine = "${streak.optString("partner_name")} ya confirmó su día. Faltas tú."
                     val n = streak?.optInt("streak") ?: 0
                     if (n > 0) streakLine = if (streak?.optBoolean("has_partner") == true) "Llevan ${if (n == 1) "1 día" else "$n días"} juntos"
