@@ -162,5 +162,12 @@ reset role;
 select is((app.run(tests.ana(), 'plan_day', '{"request_id":"no-exp","day":"2026-12-25","rest":true}')) ->> 'code', 'INVALID_INPUT',
   'plan_day without expected_today is refused');
 
+-- A new person: days before the account existed are not shown as resets.
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+values ('00000000-0000-0000-0000-0000000000f7', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'nueva@test.invalid', '{"name":"Caro"}');
+update public.profiles set created_at = app.instant('00000000-0000-0000-0000-0000000000f7') where id = '00000000-0000-0000-0000-0000000000f7';
+select is(jsonb_array_length((app.run('00000000-0000-0000-0000-0000000000f7', 'streak', '{}')) -> 'days'), 1, 'a new person sees only tomorrow');
+select is((app.run('00000000-0000-0000-0000-0000000000f7', 'streak', '{}')) #>> '{days,0,status}', 'pendiente', 'and it is pending, not a reset');
+
 select * from finish();
 rollback;

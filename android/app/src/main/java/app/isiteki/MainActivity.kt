@@ -77,7 +77,7 @@ fun App(store: Store = viewModel()) {
 
     Column(Modifier.fillMaxSize().background(C.bg).systemBarsPadding().imePadding()) {
         if (store.offline) {
-            Text("Sin conexión. Lo que ves puede estar viejo.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
+            Text(if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
                 style = T.second, color = androidx.compose.ui.graphics.Color.White)
         }
         Box(Modifier.weight(1f)) {

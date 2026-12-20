@@ -19,6 +19,10 @@ data class DayView(
 /** Everything the screens show. Loaded from the service; the app decides nothing. */
 class Store(app: Application) : AndroidViewModel(app) {
     val api = Api(app)
+    private val queuePrefs = app.getSharedPreferences("capture_queue", android.content.Context.MODE_PRIVATE)
+    private fun readQueue() = JSONArray(queuePrefs.getString("items", "[]"))
+    private fun saveQueue(q: JSONArray) { queuePrefs.edit().putString("items", q.toString()).apply(); waiting = q.length() }
+    var waiting by mutableStateOf(readQueue().length()); private set
 
     var signedIn by mutableStateOf(api.signedIn); private set
     var offline by mutableStateOf(false); private set
@@ -85,7 +89,7 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
-        today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
+        saveQueue(JSONArray()); today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
         tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
         streak = null; name = ""; inviteCode = null; connectorKey = null; notice = null; undo = null
     }
@@ -95,6 +99,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     fun refresh() = run { load() }
 
     private suspend fun load() {
+        flush()
         val summary = api.call("summary")
         today = summary.getString("today")
         tomorrow = summary.getString("tomorrow")
@@ -143,10 +148,31 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun changes(vararg change: JSONObject) = JSONObject().put("changes", JSONArray(change.toList()))
     private fun change(action: String, id: String) = JSONObject().put("action", action).put("id", id)
 
+    // Captures never get lost: without connection they wait in the phone, each with
+    // its own request id, so sending one twice never makes two tasks.
     fun capture(title: String, day: String? = null) = run {
         val item = JSONObject().put("title", title)
         if (day != null) item.put("day", day)
-        write("capture", JSONObject().put("items", JSONArray().put(item)), say = false)
+        val args = JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
+        try {
+            write("capture", args, say = false)
+        } catch (e: Offline) {
+            saveQueue(readQueue().put(args))
+            offline = true
+            notice = if (waiting == 1) "Guardada en este teléfono. Se enviará al volver la conexión."
+                     else "$waiting anotaciones pendientes de enviar"
+        }
+    }
+
+    /** Sends what was waiting, oldest first. Stops at the first one that cannot go. */
+    private suspend fun flush() {
+        while (true) {
+            val q = readQueue()
+            if (q.length() == 0) return
+            api.call("capture", q.getJSONObject(0), write = true)
+            q.remove(0)
+            saveQueue(q)
+        }
     }
 
     fun complete(task: Task, done: Boolean = true): Unit = run {

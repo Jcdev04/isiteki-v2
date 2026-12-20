@@ -10,6 +10,8 @@ values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000
         'authenticated', 'authenticated', 'ana@test.invalid', '{"name":"Ana"}'),
        ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000',
         'authenticated', 'authenticated', 'beto@test.invalid', '{"name":"Beto"}');
+-- Their accounts are old, so the test clock is always after they were made.
+update public.profiles set created_at = '2026-01-01' where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b');
 select set_config('isiteki.fake_now', '2026-12-21 10:00:00', true);
 
 create function tests.ana() returns uuid language sql immutable as

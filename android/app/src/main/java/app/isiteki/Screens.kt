@@ -420,7 +420,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                 Text("Confirmado la noche antes", Modifier.padding(bottom = 8.dp), style = T.small)
             }
             Card {
-                s.optJSONArray("days").objects().dropLastWhile { it.getString("status") == "reiniciada" }.forEachIndexed { i, d ->
+                s.optJSONArray("days").objects().forEachIndexed { i, d ->
                     if (i > 0) Divider()
                     val status = d.getString("status")
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
