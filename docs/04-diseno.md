@@ -301,6 +301,11 @@ animaciones decorativas, rojo para lo atrasado.
   Inbox y con seis hábitos y seis áreas.
 - **Estados que faltan dibujar.** Las reglas ya están en las specs; lo que
   falta es el dibujo:
+  - **Entrar con Google:** una sola pantalla. Las dos de correo y código
+    quedaron viejas (decisión 36).
+  - **Compañero de racha:** Racha sin compañero, invitar (el código y
+    compartir), "Tengo un código", y salir de la racha (spec 02).
+  - **Conectar con Claude,** en Perfil: la dirección y la clave.
   - "Mañana descanso" y su pregunta de confirmar.
   - Planificar con 0, 1 y 3 elegidas (con "Ver otras tareas" plegado).
   - Racha cuando Jesús ya confirmó y falta Julio: "Tu plan está listo.

@@ -619,6 +619,37 @@ exige su credencial antes de ejecutar una función.
    o te muestra la propuesta y espera tu sí? **Respondida (2026-12-19):
    "que me muestre primero"** (decisión 33).
 
+## Después: lanzar el fin de semana, compañero por invitación y Google
+
+El 19 de diciembre, a la sesión que programa en su PC, Jesús le dijo
+(lo relató esa sesión; la sesión de diseño no lo oyó directo):
+
+- "voy a necesitar que podamos lanzarlo cuanto antes sin perfeccionarlo.
+  La idea es que podamos tener listo el proyecto este finde para
+  organizarme."
+- "sea login con google. Enviar invitación a julio para poder trabajar.
+  en realidad no quiero que sea inherente a julio nada más. puede ser
+  cualquier otro usuario."
+- Entre compañero de racha o compartir tareas: "A. compañero de racha.
+  pero ahora pensándolo bien hay que manejarlo internamente en la db para
+  poder trabajarlo. Primero tenemos que validar que funcione."
+- "las pruebas hazlo desde supabase docker."
+
+Qué cambió (decisiones 34, 35 y 36, y la 5):
+
+- **Este fin de semana sale la spec 01,** usada desde Claude. Ya está
+  programada. Falta el proyecto en la nube.
+- **La spec 02 se reescribió:** racha con cualquier usuario, por un
+  código de invitación que la persona comparte. Tablas `duos` y
+  `duo_invites`, herramienta nueva `companero_racha`. Son doce
+  herramientas.
+- **Se entra con Google.** Sale el código por correo, y con él la prueba
+  y el riesgo del servicio de correo. El registro queda abierto.
+- Perfil gana "Conectar con Claude", para que cada persona cree su clave.
+
+Cómo se hace cada cosa lo decidió Claude y **nadie lo revisó**. Faltan
+los dibujos de Entrar, del compañero y de la clave.
+
 ## Respuesta completa de Codex · primera ronda
 
 
