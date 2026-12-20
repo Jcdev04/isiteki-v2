@@ -379,14 +379,18 @@ Que una tarea suene a su hora llega en la spec 05.
 
 ## Entrar
 
-Dos pasos, una sola vez:
+**Con Google** (decisión 36, Jesús el 2026-12-19: "sea login con
+google"). Un solo paso, una sola vez:
 
-1. El correo y el botón "Enviarme un código". "Te llega un código de 6
-   números. No hay contraseña."
-2. "Revisa tu correo": seis casillas y "Entrar", que se activa al
-   completar las seis. Se puede pegar el código entero. Debajo, "¿No
-   llegó? Podrás pedir otro código en 0:42" y "Usar otro correo". Con un código
-   equivocado: "Ese código no es. Revísalo o pide otro."
+- Un botón: "Continuar con Google". Debajo: "No hay contraseña. Usamos tu
+  cuenta de Google solo para saber quién eres."
+- Si es la primera vez, se crea la cuenta con las áreas Trabajo y
+  Personal, y entra directo a Hoy.
+- Si algo falla: "No pudimos entrar con Google. Prueba otra vez."
+- **Ya no hay código por correo.** Las dos pantallas dibujadas ("Entrar" y
+  "Entrar, con el código") quedan viejas: hay que redibujar una sola.
+- Cualquiera con una cuenta de Google puede entrar. Ya no son solo dos
+  cuentas.
 
 ## Perfil
 
@@ -395,7 +399,14 @@ Se abre desde el círculo con la inicial, en Hoy. En esta spec tiene:
 - Nombre y correo. Un lápiz al lado cambia el nombre; el correo no se
   cambia. Un correo largo baja a dos líneas. El nombre también se puede
   cambiar desde Claude (`guardar_perfil`, spec 05).
-- **Racha con:** dice "Julio". Solo informa; no lleva flecha.
+- **Racha con:** el nombre del compañero, por ejemplo "Julio". Al tocar:
+  "Salir de la racha", que pregunta antes ("Se pierde la racha de 5
+  días"). Sin compañero dice "Sin compañero" y al tocar ofrece "Invitar"
+  (muestra el código y un botón para compartirlo) y "Tengo un código"
+  (spec 02).
+- **Conectar con Claude:** muestra la dirección del conector y un botón
+  "Crear mi clave". La clave se ve una sola vez, con "Copiar". "Crear
+  otra" anula la anterior, y lo avisa antes.
 - **Alarma para planificar:** la hora.
 - **Cerrar sesión.**
 
@@ -420,12 +431,10 @@ sonidos propios, tablets.
 Tres pruebas que pidió Codex. Lo que dice de Supabase y de Android sale de
 la documentación que revisó Codex; Claude no lo comprobó.
 
-1. **Entrar con código, con los dos correos reales** (Jesús y Julio).
-   Según Codex, el correo que trae Supabase por defecto solo envía a
-   miembros del proyecto, tiene un límite bajo de envíos por hora y manda
-   un enlace en vez de un código. Hay que configurar un servicio de
-   correo y el formato de código de seis números. Probar también pedir
-   otro código.
+1. **Entrar con Google, con dos cuentas reales.** Reemplaza a la prueba
+   del código por correo. Probar: la primera entrada crea la cuenta; una
+   cuenta creada antes a mano con ese mismo correo queda unida y no
+   duplicada; cerrar sesión y volver a entrar.
 2. **La clave del conector:** que se valide antes de tocar datos.
 3. **La alarma de planificar en el teléfono real:** bloqueado,
    desbloqueado, con el permiso rechazado, después de reiniciar, sin

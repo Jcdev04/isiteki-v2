@@ -229,7 +229,9 @@ Las instrucciones del conector le piden a Claude:
   `verify_jwt = false`. Sin eso, según Codex, Supabase rechaza la clave
   `isk_…` antes de llegar al código.
 - No se guardan claves, cabeceras ni contenidos privados en los registros.
-- El registro de cuentas nuevas queda cerrado: solo las creadas a mano.
+- El registro de cuentas nuevas queda cerrado mientras no exista la app:
+  solo las creadas a mano. Se abre con el acceso con Google (spec 03,
+  decisión 36).
 - Jesús agrega el conector en Claude con la URL y la clave. Pega `isk_…`
   sola, sin escribir "Bearer".
 - Dos cuentas ficticias para las pruebas de privacidad, desde esta spec.
