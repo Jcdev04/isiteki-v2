@@ -18,14 +18,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.runBlocking
@@ -78,6 +81,9 @@ object PlanAlarm {
     const val NOTIFICATION = 10
     const val EXTRA_DAY = "day"
     const val EXTRA_PARTNER = "partner"
+    const val EXTRA_STREAK = "streak"
+    /** The date a repeat is for: it asks about that date, not about whatever "tomorrow" is when it rings. */
+    private const val EXTRA_TARGET = "target"
 
     private fun prefs(c: Context) = c.getSharedPreferences("alarm", Context.MODE_PRIVATE)
     fun hour(c: Context) = prefs(c).getInt("hour", 21)
@@ -100,33 +106,37 @@ object PlanAlarm {
         return AlarmTimes.withoutConnection(LocalDate.now(zone), p.getString("day", null), p.getBoolean("confirmed", false))
     }
 
-    private fun fire(c: Context, code: Int) = PendingIntent.getBroadcast(
-        c, code, Intent(c, AlarmReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun fire(c: Context, code: Int, target: String? = null) = PendingIntent.getBroadcast(
+        c, code, Intent(c, AlarmReceiver::class.java).apply { if (target != null) putExtra(EXTRA_TARGET, target) },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    fun target(intent: Intent): String? = intent.getStringExtra(EXTRA_TARGET)
 
     /** Tapping the alarm in the phone's own clock area only opens the app. It never fires the alarm. */
     private fun show(c: Context) = PendingIntent.getActivity(
         c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-    private fun setAt(c: Context, code: Int, millis: Long) {
+    private fun setAt(c: Context, code: Int, millis: Long, target: String? = null) {
         val am = c.getSystemService(AlarmManager::class.java)
         // An alarm clock: exact, and it rings in battery saving too.
-        runCatching { am.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show(c)), fire(c, code)) }
-            .onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, fire(c, code)) }   // exact alarms refused: it may come late
+        runCatching { am.setAlarmClock(AlarmManager.AlarmClockInfo(millis, show(c)), fire(c, code, target)) }
+            .onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, fire(c, code, target)) }   // exact alarms refused: it may come late
     }
 
     private fun millis(at: LocalDateTime) = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     fun scheduleDaily(c: Context) = setAt(c, DAILY, millis(AlarmTimes.next(LocalDateTime.now(), hour(c), minute(c))))
 
-    fun scheduleRepeat(c: Context) {
+    fun scheduleRepeat(c: Context, day: String) {
         val again = AlarmTimes.repeat(LocalDateTime.now())
         if (again == null) { cancelRepeat(c); return }
-        prefs(c).edit().putLong("repeat_at", millis(again)).apply()   // kept: a restart must not lose it
-        setAt(c, REPEAT, millis(again))
+        // Kept, with the date it is for: a restart must not lose it.
+        prefs(c).edit().putLong("repeat_at", millis(again)).putString("repeat_day", day).apply()
+        setAt(c, REPEAT, millis(again), day)
     }
 
     fun cancelRepeat(c: Context) {
-        prefs(c).edit().remove("repeat_at").apply()
+        prefs(c).edit().remove("repeat_at").remove("repeat_day").apply()
         c.getSystemService(AlarmManager::class.java).cancel(fire(c, REPEAT))
     }
 
@@ -134,7 +144,7 @@ object PlanAlarm {
     fun restore(c: Context) {
         scheduleDaily(c)
         val at = prefs(c).getLong("repeat_at", 0)
-        if (at > System.currentTimeMillis()) setAt(c, REPEAT, at)
+        if (at > System.currentTimeMillis()) setAt(c, REPEAT, at, prefs(c).getString("repeat_day", null))
         else if (at > 0 && Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now())
             c.sendBroadcast(Intent(c, AlarmReceiver::class.java))   // it was due while the phone was off: check now
     }
@@ -143,7 +153,7 @@ object PlanAlarm {
     fun cancelAll(c: Context) {
         val am = c.getSystemService(AlarmManager::class.java)
         am.cancel(fire(c, DAILY)); am.cancel(fire(c, REPEAT))
-        prefs(c).edit().remove("repeat_at").remove("day").remove("timezone").remove("confirmed").apply()
+        prefs(c).edit().remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
     }
 
@@ -175,10 +185,10 @@ object PlanAlarm {
         return null
     }
 
-    fun ring(c: Context, day: String, partnerLine: String?) {
+    fun ring(c: Context, day: String, partnerLine: String?, streakLine: String?) {
         val nm = channel(c)
         val open = PendingIntent.getActivity(c, 1,
-            Intent(c, AlarmActivity::class.java).putExtra(EXTRA_DAY, day).putExtra(EXTRA_PARTNER, partnerLine)
+            Intent(c, AlarmActivity::class.java).putExtra(EXTRA_DAY, day).putExtra(EXTRA_PARTNER, partnerLine).putExtra(EXTRA_STREAK, streakLine)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, CHANNEL)
@@ -204,23 +214,36 @@ class AlarmReceiver : BroadcastReceiver() {
         if (!api.signedIn) { PlanAlarm.cancelAll(c); return }
         PlanAlarm.scheduleDaily(c)
         val session = api.session
+        val target = PlanAlarm.target(intent)   // a repeat: the date it was set for
         val result = goAsync()
         thread {
             try {
                 var day: String
                 var confirmed: Boolean
                 var partnerLine: String? = null
+                var streakLine: String? = null
                 try {
                     val s = runBlocking { api.call("summary") }
                     day = s.getString("tomorrow")
                     confirmed = s.getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed")
                     if (api.session != session) return@thread
                     PlanAlarm.remember(c, day, s.optString("timezone"), confirmed)
+                    // A repeat asks about the date it was set for, even if "tomorrow" moved meanwhile.
+                    if (target != null && target != day) {
+                        day = target
+                        confirmed = runBlocking { api.call("day", org.json.JSONObject().put("day", target)) }
+                            .getJSONObject("confirmation").getBoolean("confirmed")
+                    }
                     val streak = s.optJSONObject("streak")
                     if (streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true)
                         partnerLine = "${streak.optString("partner_name")} ya confirmó su día. Faltas tú."
+                    val n = streak?.optInt("streak") ?: 0
+                    if (n > 0) streakLine = if (streak?.optBoolean("has_partner") == true) "Llevan ${if (n == 1) "1 día" else "$n días"} juntos"
+                                            else "Llevas ${if (n == 1) "1 día" else "$n días"} planificando"
                 } catch (e: SignedOut) {
                     PlanAlarm.cancelAll(c)   // the session ended: nobody to ring for
+                    // ...and nothing of that person stays to be shown: the same closing as signing out by hand.
+                    c.getSharedPreferences("last_copy", Context.MODE_PRIVATE).edit().clear().apply()
                     return@thread
                 } catch (e: java.util.concurrent.CancellationException) {
                     return@thread            // someone else signed in meanwhile: this answer is nobody's
@@ -228,14 +251,14 @@ class AlarmReceiver : BroadcastReceiver() {
                     // The service cannot be asked. Go by the last thing it said:
                     // silent if that day was confirmed, ringing if not known.
                     val known = PlanAlarm.withoutConnection(c)
-                    day = known.first; confirmed = known.second
+                    day = target ?: known.first; confirmed = known.first == day && known.second
                 }
                 if (api.session != session) return@thread   // never ring with the previous person's data
                 if (confirmed) {
                     PlanAlarm.cancelRepeat(c)
                 } else {
-                    PlanAlarm.ring(c, day, partnerLine)
-                    PlanAlarm.scheduleRepeat(c)   // not answered: again in 30 minutes
+                    PlanAlarm.ring(c, day, partnerLine, streakLine)
+                    PlanAlarm.scheduleRepeat(c, day)   // not answered: again in 30 minutes, for this same date
                 }
             } finally {
                 result.finish()
@@ -265,18 +288,29 @@ class AlarmActivity : ComponentActivity() {
         }
         val day = intent.getStringExtra(PlanAlarm.EXTRA_DAY)
         val partner = intent.getStringExtra(PlanAlarm.EXTRA_PARTNER)
+        val streak = intent.getStringExtra(PlanAlarm.EXTRA_STREAK)
         val now = LocalDateTime.now()
         fun silence() = getSystemService(NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
         setContent {
-            Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Text(clock("%02d:%02d".format(now.hour, now.minute)), fontFamily = Jakarta, fontSize = 68.sp, fontWeight = FontWeight.ExtraBold, color = C.streakInk)
-                Gap(8.dp)
-                Text("Hora de planificar mañana", style = T.first, color = C.streakInk)
-                Gap(8.dp)
-                Text(partner ?: "Tienes hasta las 11:59 pm", style = T.row, color = C.streakInk)
-                if (partner != null) Text("Tienes hasta las 11:59 pm", style = T.second, color = C.streakInk)
-                Gap(32.dp)
-                MainButton("Planificar ahora") {
+            Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(I.alarm, C.streakInk, 44.dp)
+                    Gap(24.dp)
+                    Text(clock("%02d:%02d".format(now.hour, now.minute)), style = T.big)
+                    Gap(8.dp)
+                    Text("Hora de planificar mañana", style = T.first.copy(fontSize = 28.sp, lineHeight = 32.sp), color = C.streakInk, textAlign = TextAlign.Center)
+                    Gap(16.dp)
+                    if (partner != null) Text(partner, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
+                    Text("Tienes hasta las 11:59 pm.", style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
+                    if (streak != null) {
+                        Gap(32.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(I.flame, C.streakInk, 22.dp); GapW(10.dp)
+                            Text(streak, style = T.row, color = C.streakInk)
+                        }
+                    }
+                }
+                MainButton("Planificar ahora", icon = I.sunrise) {
                     silence()
                     PlanAlarm.cancelRepeat(this@AlarmActivity)
                     startActivity(Intent(this@AlarmActivity, MainActivity::class.java).putExtra(PlanAlarm.EXTRA_DAY, day)
@@ -284,7 +318,7 @@ class AlarmActivity : ComponentActivity() {
                     finish()
                 }
                 if (AlarmTimes.canSnooze(now)) {
-                    Gap(12.dp)
+                    Gap(8.dp)
                     Quiet("Recordarme en 30 minutos", C.streakInk, Modifier.fillMaxWidth()) {
                         silence()   // the next ring is already set
                         finish()
