@@ -337,8 +337,10 @@ funcionó.
   desde ayer, o abre con una copia vieja, se compara el día en que se
   cargaron los datos con el de ahora. Si cambió: se puede leer y capturar,
   pero mover, completar o planificar espera a tener los datos de hoy. Si
-  se toca antes: "Estabas viendo una copia de otro día. Repite cuando se
-  actualice." Con datos de otro día no se muestra "Mañana listo".
+  se toca antes, la app primero se actualiza y no envía nada; después
+  dice: "Estabas viendo una copia de otro día. Ya está al día: repite lo
+  que querías hacer." Sin conexión sale el aviso normal. Con datos de
+  otro día no se muestra "Mañana listo".
 - La copia es de cada persona, se borra al cerrar sesión y no sale del
   teléfono: ni copias en la nube ni traspaso a otro teléfono.
 
@@ -392,8 +394,10 @@ Hay dos casos y no son lo mismo:
   ya estaba confirmado. Con la sesión cerrada no suena.
 - Si falta un permiso (avisos, alarma exacta o pantalla completa), una
   franja lo dice en toda la app y en Perfil, y al tocarla abre el ajuste.
-- Al instalar, la app pide los permisos de alarma exacta y de pantalla
-  completa y explica para qué.
+- Al abrir, la app pide solo el permiso de avisos, con el diálogo del
+  sistema. Alarma exacta y pantalla completa vienen dados al instalar; si
+  alguno falta, lo dice la franja. Decidió Claude: un texto propio antes
+  del diálogo sería una pantalla más, y la franja ya explica qué falta.
 - **Se prueba en el teléfono real antes del día 3,** no al final: es lo
   más incierto de toda la app (ver "Antes de empezar").
 
@@ -496,4 +500,7 @@ la documentación que revisó Codex; Claude no lo comprobó.
    escribió de nuevo, corta (`android/.../Alarm.kt`).
 3. **Falta probar en el teléfono de Jesús:** la alarma (bloqueado,
    reiniciado, sin internet, cerca de medianoche) y entrar con Google. En
-   el emulador y en su tablet ya se probó lo demás.
+   el emulador y en su tablet ya se probó lo demás. **Nadie probó
+   todavía:** que la alarma vuelva tras reiniciar el teléfono, y que la
+   repetición suene de verdad a los 30 minutos (solo se comprobó que
+   queda programada).
