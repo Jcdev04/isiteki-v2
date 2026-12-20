@@ -1,0 +1,40 @@
+-- Shared setup for the SQL tests. Included by every test file inside its
+-- transaction (\ir helpers/setup.psql). Each file ends with ROLLBACK, so
+-- neither the helpers nor the fictitious people stay in the base.
+
+create schema tests;
+
+-- Two fictitious people: Ana and Beto. Monday 21 Dec 2026, 10:00 in Lima.
+insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data)
+values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'ana@test.invalid', '{"name":"Ana"}'),
+       ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'beto@test.invalid', '{"name":"Beto"}');
+select set_config('isiteki.fake_now', '2026-12-21 10:00:00', true);
+
+create function tests.ana() returns uuid language sql immutable as
+  $$ select '00000000-0000-0000-0000-00000000000a'::uuid $$;
+create function tests.beto() returns uuid language sql immutable as
+  $$ select '00000000-0000-0000-0000-00000000000b'::uuid $$;
+
+-- A write with a fresh request_id.
+create function tests.w(p_actor uuid, p_op text, p_args jsonb) returns jsonb language sql as
+  $$ select app.run(p_actor, p_op, p_args || jsonb_build_object('request_id', gen_random_uuid()::text)) $$;
+
+-- Capture one task and return its id.
+create function tests.task(p_actor uuid, p_item jsonb) returns uuid language sql as
+  $$ select ((tests.w(p_actor, 'capture', jsonb_build_object('items', jsonb_build_array(p_item))))
+             -> 'changed' -> 0 ->> 'id')::uuid $$;
+
+create function tests.get(p_id uuid) returns public.tasks language sql as
+  $$ select * from public.tasks where id = p_id $$;
+
+create function tests.area(p_actor uuid, p_name text) returns uuid language sql as
+  $$ select id from public.areas where user_id = p_actor and name = p_name $$;
+
+create function tests.at(p_local text) returns void language sql as
+  $$ select set_config('isiteki.fake_now', p_local, true); select null::void $$;
+
+-- Tests switch to the app roles; let them see the helpers (not the rules).
+grant usage on schema tests to anon, authenticated;
+grant execute on all functions in schema tests to anon, authenticated;

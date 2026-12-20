@@ -1,0 +1,43 @@
+-- Two requests at the same time for the same hour leave only one saved.
+-- Needs two real connections, so it cannot run inside one ROLLBACK like
+-- the other tests. It uses its own fictitious person and deletes her at
+-- the end. Run only against a test base:
+--   docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/concurrency/two_writers.psql
+\set QUIET on
+create extension if not exists dblink with schema extensions;
+
+insert into auth.users (id, instance_id, aud, role, email)
+values ('00000000-0000-0000-0000-0000000000cc', '00000000-0000-0000-0000-000000000000',
+        'authenticated', 'authenticated', 'carla@test.invalid');
+
+select extensions.dblink_connect('c1', 'host=127.0.0.1 dbname=postgres user=postgres password=postgres');
+select extensions.dblink_connect('c2', 'host=127.0.0.1 dbname=postgres user=postgres password=postgres');
+
+-- c1 opens a transaction and saves 10:00 without committing yet.
+select extensions.dblink_exec('c1', 'begin');
+select * from extensions.dblink('c1', $q$
+  select (app.run('00000000-0000-0000-0000-0000000000cc', 'capture',
+    '{"request_id":"c1","items":[{"title":"Primero","day":"2030-01-07","start_time":"10:00"}]}')) ->> 'code'
+$q$) as r(code text);
+
+-- c2 asks for the same hour; it must wait for c1.
+select extensions.dblink_send_query('c2', $q$
+  select (app.run('00000000-0000-0000-0000-0000000000cc', 'capture',
+    '{"request_id":"c2","items":[{"title":"Segundo","day":"2030-01-07","start_time":"10:30"}]}')) ->> 'code'
+$q$);
+select pg_sleep(0.5);
+select case when extensions.dblink_is_busy('c2') = 1 then 'ok: c2 waits for the lock'
+            else 'FAIL: c2 did not wait' end as check_wait;
+
+select extensions.dblink_exec('c1', 'commit');
+select case when code = 'TIME_CONFLICT' then 'ok: the second one got TIME_CONFLICT'
+            else 'FAIL: second answered ' || coalesce(code, 'null') end as check_second
+  from extensions.dblink_get_result('c2') as r(code text);
+
+select case when count(*) = 1 then 'ok: only one task saved at that hour'
+            else 'FAIL: ' || count(*) || ' tasks saved' end as check_count
+  from public.tasks where user_id = '00000000-0000-0000-0000-0000000000cc' and day = '2030-01-07';
+
+select extensions.dblink_disconnect('c1');
+select extensions.dblink_disconnect('c2');
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000cc';
