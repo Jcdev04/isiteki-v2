@@ -55,6 +55,9 @@ class Store(app: Application) : AndroidViewModel(app) {
     // Grows with every answer to a write. A read that began before is of
     // the world as it was: it is thrown away and asked again.
     private var writes = 0
+    // The day it was, in the service's zone, when what is on screen was loaded.
+    private var loadedOn by mutableStateOf("")
+    private var clockLooks by mutableStateOf(0)
     /** True while what is on screen is the kept copy, not an answer from the service in this opening. */
     var fromCopy by mutableStateOf(false); private set
 
@@ -166,12 +169,13 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun forget() {
         waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
         tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
-        streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; inviteCode = null; connectorKey = null; notice = null; undo = null
+        streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; undo = null
     }
 
     // -------------------------------------------------------------- reads
 
     fun refresh() {
+        clockLooks++
         if (reloading) { reloadAgain = true; return }
         reloading = true
         run {
@@ -196,6 +200,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 .put("areas", api.call("areas"))
                 .put("profile", api.call("profile"))
                 .put("saved_at", System.currentTimeMillis())
+                .put("loaded_on", dayNow(summary.optString("timezone")))
             val open = openDay?.let { dayAnswers(it.day, summary.getString("today"), summary.getString("tomorrow")) }
             if (before != writes) continue   // something was written meanwhile: this is already old
             show(copy, live = true)
@@ -227,6 +232,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         }
         name = copy.getJSONObject("profile").getJSONObject("profile").getString("name")
         savedAt = copy.optLong("saved_at")
+        loadedOn = copy.optString("loaded_on")
     }
 
     /**
@@ -234,10 +240,18 @@ class Store(app: Application) : AndroidViewModel(app) {
      * is never presented as today: this is the date it is of. Null: it is today's.
      */
     val oldCopyDay: String? get() {
-        // It is a copy from the moment the app opens with it, not only once the network is known to be down.
-        if (!(offline || fromCopy) || today.isEmpty()) return null
-        val zone = runCatching { java.time.ZoneId.of(timezone) }.getOrDefault(java.time.ZoneId.systemDefault())
-        return if (java.time.LocalDate.now(zone).toString() == today) null else today
+        clockLooks   // read so the screens look again each time the app comes back
+        // Always checked, with or without connection, copy or not: the app
+        // may have stayed open since yesterday. What counts is whether the
+        // day changed since these data were loaded. Both moments are read
+        // from the same clock, so a phone with a wrong date is not locked out.
+        if (today.isEmpty()) return null
+        return if (dayNow(timezone) == loadedOn) null else today
+    }
+
+    private fun dayNow(zoneName: String): String {
+        val zone = runCatching { java.time.ZoneId.of(zoneName) }.getOrDefault(java.time.ZoneId.systemDefault())
+        return java.time.LocalDate.now(zone).toString()
     }
 
     private fun dayView(day: String, d: JSONObject, c: JSONObject?): DayView {

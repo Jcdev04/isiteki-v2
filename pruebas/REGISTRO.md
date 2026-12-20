@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-20, 1:00 am.
+Rama: `spec/03-app` · Última pasada: 2026-12-20, 1:10 am.
 
 ## Resumen
 
@@ -22,7 +22,7 @@ Rama: `spec/03-app` · Última pasada: 2026-12-20, 1:00 am.
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
 | Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (15 pruebas) | 15 de 15 |
 | La cola de capturas | la misma orden (14 pruebas) | 14 de 14 |
-| App en el emulador, a mano | ver abajo | 55 probadas, 5 sin probar |
+| App en el emulador, a mano | ver abajo | 58 probadas, 5 sin probar |
 | App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
 Las pruebas del conector se repitieron **después** del último cambio del
@@ -113,6 +113,9 @@ cada paso se leyó la pantalla y, donde aplica, se miró la base.
 | 53 | Con esa copia, tocar "Mañana" en una tarea del Inbox | ok: no se envía nada; en la base la tarea sigue en el Inbox |
 | 54 | Vuelve el servicio y se toca "Mañana" | ok: primero se pone al día y pide repetir; no mueve nada |
 | 55 | Tocar "Mañana" otra vez, ya con datos de hoy | ok: queda anotada para el mañana correcto |
+| 56 | App abierta **con conexión**, a segundo plano, reloj del emulador un día adelante, servicio congelado, volver a la app | ok: franja "Actualizando. Esto es del domingo 20.", encabezado "Última copia" y ya no dice "Mañana listo" |
+| 57 | En esa vuelta, tocar "Mañana" en una tarea del Inbox | ok: no se envía nada; en la base sigue en el Inbox |
+| 58 | Vuelve el servicio | ok: se pone al día sola, quita la franja y el encabezado vuelve a "Hoy"; el siguiente toque sí mueve la tarea |
 
 ### En la tablet real
 
@@ -202,6 +205,7 @@ También nuevo: **la app abre sin internet** con la última copia (46, 47).
 | 2 | Una confirmación buena no se ve "pendiente" | Hecho: al llegar el sí, la pantalla y la alarma lo saben al momento; una lectura empezada antes de una escritura se descarta y se repite. Sin probar en pantalla: el cruce no se puede provocar a mano |
 | 3 | En duda se muestra lo que se envió, en su orden | Hecho. Sin probar girando el teléfono |
 | — | Otra cuenta en el mismo teléfono | Hecho: una sola entrada en curso; la copia se guarda con el dueño anotado al empezar y nunca sin dueño; al caducar la sesión se borra la copia correcta. Nada de la app se copia a la nube ni a otro teléfono (`data_extraction_rules.xml`). Sin probar en pantalla |
+| 12 | (revisión 12) Volver a la app al día siguiente, con datos en vivo de ayer | Hecho y probado (56 a 58). Se compara el día en que se cargaron los datos con el día de ahora, los dos con el reloj del teléfono en la zona del servicio: así un teléfono con la fecha mal puesta no queda bloqueado. En la prueba 58 el servicio seguía en el mismo día, así que la fecha final no distingue; lo que prueba el bloqueo es la 57 |
 | — | Pronto | Hecho: orden de creación de `loadTurn`, y la hoja de corregir solo se cierra si se guardó. Sigue pendiente la fecha de la repetición de la alarma |
 
 ## Incidentes de la sesión de pruebas
@@ -217,6 +221,8 @@ También nuevo: **la app abre sin internet** con la última copia (46, 47).
 - Para probar "sin respuesta" congelé unos segundos la puerta del servicio local
   (`docker pause supabase_kong_isiteki-v2`) y la devolví (`docker unpause`).
   Con el cable (`adb reverse`), el modo avión no corta la conexión a la PC.
+- Para simular "el día siguiente" adelanté el reloj del emulador y al final lo
+  devolví a la hora automática.
 - Para repetir pruebas borré a mano la confirmación de mañana de la cuenta
   ficticia en la base local.
 

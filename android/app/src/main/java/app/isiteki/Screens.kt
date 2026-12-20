@@ -178,7 +178,9 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
             }
 
             Gap(16.dp)
-            if (store.tomorrowConfirmed) {
+            if (store.oldCopyDay != null) {
+                // These data are of another day: their "mañana" is not tomorrow. Nothing is said about it.
+            } else if (store.tomorrowConfirmed) {
                 Row(Modifier.fillMaxWidth().clickable { onDay(store.tomorrow) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(I.check, C.done); GapW(12.dp)
                     Text("Mañana listo", Modifier.weight(1f), style = T.row, color = C.doneInk)
@@ -429,7 +431,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
     val s = store.streak
     Column(Modifier.fillMaxSize()) {
         // Without connection the streak may be old: say from when it is.
-        Header("Racha", if ((store.offline || store.fromCopy) && store.savedAt > 0) "Última actualización, " + clock(
+        Header("Racha", if ((store.offline || store.fromCopy || store.oldCopyDay != null) && store.savedAt > 0) "Última actualización, " + clock(
             java.time.Instant.ofEpochMilli(store.savedAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }) else null)
         if (s == null) return@Column
         val n = s.optInt("streak")

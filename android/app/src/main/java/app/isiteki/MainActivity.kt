@@ -101,7 +101,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
         val old = store.oldCopyDay
         if (store.offline || old != null) {
-            Text(if (old != null && !store.offline) "Actualizando. Esto es la última copia, del ${dayName(old)}." else if (old != null) "Sin conexión. Última copia del ${dayName(old)}." else if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
+            Text(if (old != null && !store.offline) "Actualizando. Esto es del ${dayName(old)}." else if (old != null) "Sin conexión. Última copia del ${dayName(old)}." else if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
                 style = T.second, color = androidx.compose.ui.graphics.Color.White)
         }
         alarmProblem?.let { p ->
