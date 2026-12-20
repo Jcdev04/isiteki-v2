@@ -238,11 +238,16 @@ una está en las specs; aquí va solo qué manda.
 | Hábito de hoy (hoja) | Las cuatro acciones | 06 |
 | Hábito: cambiar hora solo hoy (hoja) | La hora de hoy y "Mañana vuelve a las 4:00 pm." | 06 |
 | Racha (pendiente y confirmada) | El número | 03 |
+| Racha sin compañero | "Invitar a alguien" | 02 |
+| Racha: invitar (hoja) | El código | 02 |
+| Racha: tengo un código (hoja) | El campo y "Aceptar" | 02 |
 | Alarma para planificar | La hora y "Planificar ahora" | 03 |
 | Perfil | — | 03 y 07 |
+| Perfil: compañero de racha (hoja) | Con quién es la racha | 02 |
+| Conectar con Claude | La clave, que se ve una sola vez | 03 |
 | Áreas | La lista | 07 |
 | Áreas: editar una | El nombre | 07 |
-| Entrar (correo y código) | El campo | 03 |
+| Entrar | "Continuar con Google" | 03 |
 
 ### Las mismas palabras para lo mismo
 
@@ -301,11 +306,9 @@ animaciones decorativas, rojo para lo atrasado.
   Inbox y con seis hábitos y seis áreas.
 - **Estados que faltan dibujar.** Las reglas ya están en las specs; lo que
   falta es el dibujo:
-  - **Entrar con Google:** una sola pantalla. Las dos de correo y código
-    quedaron viejas (decisión 36).
-  - **Compañero de racha:** Racha sin compañero, invitar (el código y
-    compartir), "Tengo un código", y salir de la racha (spec 02).
-  - **Conectar con Claude,** en Perfil: la dirección y la clave.
+  - La pregunta antes de salir de la racha, y lo que ve el otro: "Julio
+    salió de la racha."
+  - Racha con compañero recién aceptado (empieza a contar mañana).
   - "Mañana descanso" y su pregunta de confirmar.
   - Planificar con 0, 1 y 3 elegidas (con "Ver otras tareas" plegado).
   - Racha cuando Jesús ya confirmó y falta Julio: "Tu plan está listo.
