@@ -192,6 +192,9 @@ class Store(app: Application) : AndroidViewModel(app) {
         while (true) {
             send()
             val before = writes
+            // The moment is taken before asking. If the load crosses midnight, the
+            // data comes out marked as of the day before and is loaded again: the safe side.
+            val startedAt = java.time.Instant.now()
             val summary = api.call("summary")
             val copy = JSONObject().put("summary", summary)
                 .put("day", api.call("day", JSONObject().put("day", summary.getString("today"))))
@@ -200,7 +203,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 .put("areas", api.call("areas"))
                 .put("profile", api.call("profile"))
                 .put("saved_at", System.currentTimeMillis())
-                .put("loaded_on", dayNow(summary.optString("timezone")))
+                .put("loaded_on", dayAt(startedAt, summary.optString("timezone")))
             val open = openDay?.let { dayAnswers(it.day, summary.getString("today"), summary.getString("tomorrow")) }
             if (before != writes) continue   // something was written meanwhile: this is already old
             show(copy, live = true)
@@ -249,9 +252,11 @@ class Store(app: Application) : AndroidViewModel(app) {
         return if (dayNow(timezone) == loadedOn) null else today
     }
 
-    private fun dayNow(zoneName: String): String {
+    private fun dayNow(zoneName: String) = dayAt(java.time.Instant.now(), zoneName)
+
+    private fun dayAt(moment: java.time.Instant, zoneName: String): String {
         val zone = runCatching { java.time.ZoneId.of(zoneName) }.getOrDefault(java.time.ZoneId.systemDefault())
-        return java.time.LocalDate.now(zone).toString()
+        return moment.atZone(zone).toLocalDate().toString()
     }
 
     private fun dayView(day: String, d: JSONObject, c: JSONObject?): DayView {
