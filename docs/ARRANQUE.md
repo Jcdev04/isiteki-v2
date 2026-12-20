@@ -22,8 +22,14 @@ tiene que ser bien hecho". Y: "lo que más me interesa es el MCP".
   ganaron herramientas (specs 06 y 07).
 - Qué quiere decir "bien hecho": siete reglas en `docs/03-arquitectura.md`,
   sección "La IA primero". Léelas antes de escribir la spec 01.
-- Esto lo decidió la sesión de diseño a partir de sus palabras. No lo
-  revisó nadie: pídele a Codex que lo mire junto con la spec 01.
+- Codex ya lo revisó (quinta auditoría, 19 de diciembre): **sí se puede
+  empezar, con correcciones que ya están aplicadas** en la arquitectura y
+  en las specs. El resumen está en `docs/AUDITORIA.md`, "Séptima ronda".
+  El informe completo, en `diseno/auditorias/auditoria-codex-5.md`.
+- Antes de escribir las funciones SQL lee, en `docs/03-arquitectura.md`:
+  "Una cosa a la vez", "Reglas del plan" (posiciones), "Fechas", "Repetir
+  no duplica ni deshace" y "Cómo se protege la identidad". Y en la spec
+  01, "El contrato".
 
 ## Estado (19 de diciembre de 2026, noche)
 
@@ -56,8 +62,9 @@ tiene que ser bien hecho". Y: "lo que más me interesa es el MCP".
    uno de esos dos. Si no, va en una organización de pago, unos 25 dólares
    al mes. La arquitectura dice que no va en la organización de Tindivo.
    Con su sí, se actualiza la decisión 5 de `docs/02-producto.md`.
-3. **Revisión de Codex de la spec 01: no se hizo.** Se lanzó y se detuvo
-   antes de que respondiera. Hay que hacerla antes de escribir código.
+3. **Revisión de Codex de la spec 01: hecha** el 19 de diciembre, desde la
+   Mac (ver "Lo más importante"). Lo que sigue en este punto quedó como
+   lista de lo que se le pidió mirar.
    Puntos que valen la pena pedirle que mire: el límite de 3 y las
    posiciones en `plan_day`, `organize` y `complete`; cómo garantizar en
    Postgres que dos pedidos a la vez por la misma hora dejen uno solo;

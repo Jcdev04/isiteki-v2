@@ -109,6 +109,9 @@ no existen todavía: llegan con las specs 07, 06 y 04.
   "Deshacer" unos segundos; el servicio no la borra de verdad hasta
   después. **No se elimina deslizando:** hay una sola forma de borrar.
 - **Otro día** abre la hoja **¿Cuándo?** (abajo).
+- **Hoy con sitio en el plan:** si hoy ya está confirmado y hay menos de
+  3 elegidas pendientes, la tarea entra al final del plan, como elegida.
+  Si hoy no tiene plan confirmado, queda anotada para hoy y nada más.
 - **Hoy con el plan lleno:** abre la hoja **"¿Qué tarea reemplazas?"**.
   Dice 'Entra "Responder a Víctor".' y muestra las tres elegidas, cada
   una con "Sacar". Debajo: "La que saques seguirá anotada para hoy." y la
@@ -149,23 +152,24 @@ día", desde "Poner hora" y desde la fecha de un paso de misión.
   duración completa. Se buscan desde ahora si el día es hoy, o desde las
   9:00 am si es otro día, y se vuelven a calcular al cambiar la duración.
   Si no hay ninguna, no se muestra ninguna: queda solo "Otra hora".
-- **Hora ocupada:** dos tareas no pueden ir a la vez. Si con "Otra hora" o
-  al alargar la duración se pisa otra tarea o un hábito con hora (spec
-  06), bajo las horas sale un aviso rojo suave que dice qué hay ahí:
-  '"Avanzar login de Tindivo" ocupa de 11:00 am a 12:00 pm.' Sirve igual
-  si el cruce empieza antes o después. Al lado de la hora elegida aparece
-  la siguiente libre, para arreglarlo con un toque. El botón de guardar se
-  apaga y dice "Elige otra hora".
-- **El aviso trae una salida,** en una línea debajo:
-  - Si estorba una tarea: **Ver esa tarea.** Abre su hoja de acciones,
-    donde se le puede quitar la hora o cambiársela. Es lo que sirve
-    cuando una reunión se alarga: se le quita la hora a lo que venía
-    después, sin reordenar el día entero.
-- **Si la hora elegida es la de un hábito, no hay freno.** La hora de un
-  hábito es sugerida. Sale un aviso gris, no rojo, con el ícono de
-  repetir: 'A esta hora sueles caminar. Hoy "Caminar 20 minutos" queda sin
-  hora.' El botón de guardar sigue prendido. Vale para cualquier fecha
-  ("Ese día…"). Las horas que la app sugiere nunca caen sobre un hábito.
+- **Hora ocupada por otra tarea:** dos tareas pendientes no pueden ir a
+  la vez. Si con "Otra hora" o al alargar la duración se pisa otra tarea
+  pendiente, bajo las horas sale un aviso rojo suave que dice qué hay
+  ahí: '"Avanzar login de Tindivo" ocupa de 11:00 am a 12:00 pm.' Sirve
+  igual si el cruce empieza antes o después. Al lado de la hora elegida
+  aparece la siguiente libre, para arreglarlo con un toque. El botón de
+  guardar se apaga y dice "Elige otra hora". Una tarea ya hecha no
+  estorba.
+- **El aviso trae una salida,** en una línea debajo: **Ver esa tarea.**
+  Abre su hoja de acciones, donde se le puede quitar la hora o
+  cambiársela. Es lo que sirve cuando una reunión se alarga: se le quita
+  la hora a lo que venía después, sin reordenar el día entero.
+- **Si la hora elegida es la de un hábito, no hay freno** (decisión 31).
+  La hora de un hábito es sugerida. Sale un aviso gris, no rojo, con el
+  ícono de repetir: 'A esta hora sueles caminar. Hoy "Caminar 20 minutos"
+  queda sin hora.' El botón de guardar sigue prendido y no hay nada que
+  elegir. Vale para cualquier fecha ("Ese día…"). Las horas que la app
+  sugiere nunca caen sobre un hábito.
 - **Si no queda sitio:** "Hoy ya no quedan 2 horas seguidas." con dos
   botones: **Guardar sin hora** y **Cambiar de día**.
 - **Un rato no pasa de medianoche.** Si la duración se pasa del día:
@@ -177,10 +181,11 @@ día", desde "Poner hora" y desde la fecha de un paso de misión.
 - "Otra hora" abre el reloj del sistema. "Otra fecha" abre el calendario
   del sistema.
 - **Mover de día una tarea que ya tiene hora:** conserva su hora. Si allá
-  ese rato está ocupado, la app pregunta antes de mover: 'El jueves a las
-  3:00 pm ya tienes "Reunión".' con tres botones: **Cambiar hora**,
-  **Mover sin hora** y **Cancelar**. Nunca le quita la hora ni le apaga
-  la alarma sin que Jesús lo elija.
+  ese rato lo ocupa otra tarea pendiente, la app pregunta antes de mover:
+  'El jueves a las 3:00 pm ya tienes "Reunión".' con tres botones:
+  **Cambiar hora**, **Mover sin hora** y **Cancelar**. Nunca le quita la
+  hora ni le apaga la alarma sin que Jesús lo elija. Si allá lo que hay
+  es un hábito, se mueve sin preguntar y sale el aviso gris.
 - El botón dice lo que va a pasar: "Guardar para el sábado 26, 3:00 pm".
 - El interruptor de la alarma aparece recién con la spec 05.
 - "Para después, sin fecha" manda la tarea a Para después.
@@ -231,6 +236,9 @@ la alarma y, en la spec 04, tocando un día en Semana.
 - Tocar la hora (o "Poner hora") abre ¿Cuándo? en la parte de la hora.
 - Lo que ya estaba anotado para ese día sale primero y ya elegido, hasta
   tres. Si no hay nada que cambiar, confirmar es un toque.
+- **Lo que viene elegido es un borrador hasta confirmar.** No se guarda
+  como plan hasta tocar el botón. Si el día ya estaba confirmado, la
+  pantalla carga el plan real, con su orden, y no una propuesta nueva.
 - **Las candidatas** van bajo "Otras tareas" y dicen de dónde vienen:
   "Inbox", "Pendiente del martes", "Pendiente de hoy". Se muestran tres y
   "Ver 7 más", con el número real. **El orden es el del servicio,** el
@@ -333,6 +341,10 @@ Hay dos casos y no son lo mismo:
   día ya quedó confirmado. Si sí, va a Racha como siempre. Solo si no,
   ofrece "Reintentar". Así no dice "no se confirmó" de algo que sí se
   confirmó a las 11:59:52 pm.
+- **Cómo pregunta:** "Comprobar" y la vuelta de la conexión llaman a
+  `day(date)` con la fecha que se estaba planificando. La respuesta trae
+  la confirmación propia de esa fecha: `confirmed_at` (vacío si no hay) y
+  `rest` (si fue descanso).
 - **Se conserva la fecha que se estaba planificando.** Si la conexión
   vuelve después de la medianoche, no se confirma el día siguiente por
   error. La app dice: "Ya pasó el plazo de la racha. Puedes organizar
@@ -381,7 +393,8 @@ Dos pasos, una sola vez:
 Se abre desde el círculo con la inicial, en Hoy. En esta spec tiene:
 
 - Nombre y correo. Un lápiz al lado cambia el nombre; el correo no se
-  cambia. Un correo largo baja a dos líneas.
+  cambia. Un correo largo baja a dos líneas. El nombre también se puede
+  cambiar desde Claude (`guardar_perfil`, spec 05).
 - **Racha con:** dice "Julio". Solo informa; no lleva flecha.
 - **Alarma para planificar:** la hora.
 - **Cerrar sesión.**
@@ -417,7 +430,9 @@ la documentación que revisó Codex; Claude no lo comprobó.
 3. **La alarma de planificar en el teléfono real:** bloqueado,
    desbloqueado, con el permiso rechazado, después de reiniciar, sin
    internet, habiendo confirmado antes desde Claude y cerca de
-   medianoche.
+   medianoche. **Antes de esta prueba se decide** si el código de
+   alarmas de la app anterior se adapta o se reescribe lo mínimo: sin
+   esa decisión no hay alarma que probar.
 
 ## Cómo se prueba
 
@@ -445,4 +460,5 @@ la documentación que revisó Codex; Claude no lo comprobó.
    estar resuelto antes del día 3.
 2. ¿Cuánto del código viejo de alarmas se puede aprovechar? Codex revisó
    que depende de hábitos, repositorios y estilos de la app anterior. Se
-   decide al empezar el día 4: adaptar o reescribir lo mínimo.
+   decide antes de la prueba de la alarma en el teléfono real (antes del
+   día 3), no el día 4: adaptar o reescribir lo mínimo.
