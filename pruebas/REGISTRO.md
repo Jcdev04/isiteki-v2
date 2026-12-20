@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-20, 1:10 am.
+Rama: `spec/03-app` · Última pasada: 2026-12-20, 2:40 pm.
 
 ## Resumen
 
@@ -22,7 +22,8 @@ Rama: `spec/03-app` · Última pasada: 2026-12-20, 1:10 am.
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
 | Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (15 pruebas) | 15 de 15 |
 | La cola de capturas | la misma orden (14 pruebas) | 14 de 14 |
-| App en el emulador, a mano | ver abajo | 58 probadas, 5 sin probar |
+| Horas libres de ¿Cuándo? | la misma orden (6 pruebas) | 6 de 6 |
+| App en el emulador, a mano | ver abajo | 86 probadas, 4 sin probar |
 | App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
 Las pruebas del conector se repitieron **después** del último cambio del
@@ -128,11 +129,9 @@ una columna de 600 al centro. No se repitió ahí el recorrido completo.
 | # | Qué | Por qué |
 |---|---|---|
 | 4 | La alarma en el teléfono de Jesús (sonido, pantalla bloqueada, permisos de su Android) | En el emulador pasó. En la tablet no la hice sonar: era de madrugada |
-| 5 | La alarma después de reiniciar el teléfono | Falta reiniciar un dispositivo con la sesión abierta |
 | 6 | Que la repetición suene de verdad a los 30 minutos | Se comprobó que queda puesta; no se esperó la media hora |
 | 7 | Salir y entrar con otra cuenta justo mientras se renueva la sesión | Dura milisegundos; no se puede provocar a mano. Está cubierto en el código (un solo control de sesión) |
 | 2 | Volver la conexión pasada la medianoche | Hay que cambiar la hora del teléfono |
-| 3 | Teléfono angosto (360 de ancho) y títulos largos | Falta un emulador de ese tamaño |
 
 ### No se puede probar en local
 
@@ -240,9 +239,44 @@ Arreglos de esta sesión:
   mientras sonaba, también borra la copia guardada.
 - **Cálculo de horas libres** con pruebas automáticas (6 nuevas, 35 en total).
 
-Sin probar en esta sesión: el día de descanso, la confirmación sin
-conexión con el diseño nuevo y el mensaje de "puede estar atrasada" de la
-racha. La lógica no cambió; cambió cómo se ven.
+## Lo que faltaba (20 dic, tarde)
+
+Antes, de nuevo las automáticas: `supabase test db` 171 de 171,
+`app-mcp-check.mjs` 10 de 10 y las 35 de la app. El emulador se había
+puesto muy lento (un servicio de sensores del sistema usaba un núcleo
+entero desde hacía horas, y Android marcaba hasta su propia interfaz como
+"no responde"). Se reinició.
+
+| # | Qué | Resultado |
+|---|---|---|
+| 72 | Reiniciar el teléfono con la sesión abierta | ok: la alarma de las 9:30 pm vuelve a quedar puesta sola, una sola vez |
+| 73 | "Mañana descanso" → "Confirmar descanso" | ok: en la base queda `rest`; las tareas de mañana siguen donde estaban; Racha sube a 1 y dice "Mañana descanso" |
+| 74 | Confirmar mañana con el servicio congelado | ok: "Confirmando…", luego "No pudimos comprobar la confirmación." y "Comprobar" |
+| 75 | "Comprobar" cuando **no** llegó | ok: "Tu plan todavía no se confirmó." y "Reintentar"; Reintentar confirma (una fila en la base) |
+| 76 | Confirmar mañana sabiendo ya que no hay conexión | ok: "Sin conexión. Tu plan todavía no se confirmó." y el botón apagado "Esperando conexión", como Dia-sin-conexion |
+| 77 | Vuelve la conexión con esa confirmación pendiente | ok: pregunta sola, no reenvía nada y ofrece "Reintentar" |
+| 78 | Abrir "Planificar mañana" sin conexión | **fallaba**: página en blanco. Arreglado: dice "Este día se abre al volver la conexión." y se abre solo al volver |
+| 79 | Racha sin conexión | ok: "Última actualización, 2:20 pm" y la franja; con conexión vuelve "Tú y Julio" |
+| 80 | Teléfono angosto (360 de ancho) | Hoy, Inbox, Perfil y ¿Cuándo? ok. **Fallaban** "Poner primera" (cortado) y las duraciones ("30 …", "2 ho…"). Arreglado: "Poner primera" baja a otra línea y las duraciones caben |
+| 81 | Título muy largo en "Otras tareas" | ok: tres líneas y puntos suspensivos; "Elegir" no se mueve |
+| 82 | ¿Cuándo? con una hora ocupada | ok, como Cuando-ocupado: "… ocupa de 3:00 pm a 4:30 pm.", "Ver esa tarea" abre esa tarea, el botón dice "Elige otra hora" |
+| 83 | Elegir hora a mano | El reloj de Android salía verde azulado. Arreglado: sale en el color de la app |
+| 84 | Mover a mañana una tarea de las 3:00 pm cuando mañana a las 3:00 pm ya hay otra | ok: "El lunes 21 a las 3:00 pm ya tienes …", "Cambiar hora", "Mover sin hora", "Cancelar"; Cancelar no mueve nada |
+| 85 | Hoy sin plan → "Planificar hoy" → "Confirmar hoy" | ok, como Hoy-sin-plan; después Hoy queda con las mismas tareas elegidas |
+| 86 | Marcar hechas las tres elegidas | ok, como Hoy-listo: "Listo por hoy" y "Ver 4 hechas y 3 anotadas" |
+
+Para probar "sin conexión" con el cable puesto: quitar el `adb reverse`,
+reiniciar adb (corta las conexiones que ya estaban abiertas) y, para que
+Android avise "volvió la conexión", apagar y prender el wifi del emulador.
+
+Sin probar: el aviso "Plan confirmado. Falta actualizar la racha." Sale
+solo si la recarga falla justo después de una confirmación buena; dura
+milisegundos y no se puede provocar a mano.
+
+**Diferencia con la captura Dia-sin-conexion:** la captura dice "Tu plan
+todavía no se confirmó. Para la racha, conéctate antes de las 11:59 pm.";
+la spec 03 dice "Sin conexión. Tu plan todavía no se confirmó." Quedó el
+texto de la spec. Lo decide Jesús.
 
 ## Incidentes de la sesión de pruebas
 
