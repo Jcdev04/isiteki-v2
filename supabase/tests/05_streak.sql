@@ -100,7 +100,7 @@ select is((app.run(tests.ana(), 'summary', '{}')) -> 'streak' ->> 'streak', '1',
 
 -- Next night: Ana confirmed, Beto not yet. The previous streak is shown.
 select tests.at('2026-12-22 22:00:00');
-select ok((pg_temp.rest(tests.ana(), '2026-12-23')) ->> 'message' like '%falta que confirme Beto%', 'the first one is told who is missing');
+select ok((app.run(tests.ana(), 'plan_day', '{"request_id":"r-23","day":"2026-12-23","expected_today":"2026-12-22","rest":true}')) ->> 'message' like '%falta que confirme Beto%', 'the first one is told who is missing');
 select is(pg_temp.streak(tests.ana()), 1, 'while the day is open the previous streak is shown');
 select is((app.run(tests.ana(), 'streak', '{}')) ->> 'message', 'Racha: 1 día. Tú ya cumpliste mañana. Beto todavía no.',
   'the message says how it goes');
@@ -112,6 +112,9 @@ select is((tests.w(tests.beto(), 'plan_day', jsonb_build_object('day','2026-12-2
   'task_ids',(select jsonb_build_array(y,z) from bt)))) ->> 'code', 'DATE_CHANGED',
   'a yes that arrives after midnight is not saved as a plan for today');
 select is((select count(*)::int from public.day_plans where user_id = tests.beto() and day = '2026-12-23'), 0, 'and nothing was confirmed');
+
+select ok((app.run(tests.ana(), 'plan_day', '{"request_id":"r-23","day":"2026-12-23","expected_today":"2026-12-22","rest":true}')) ->> 'message' not like '%falta que confirme%',
+  'a retry after midnight does not repeat the old streak sentence');
 
 -- Midnight: Beto plans the day itself. It organizes his day but does not count.
 select tests.at('2026-12-23 00:00:00');
@@ -145,6 +148,19 @@ create temp table inv4 as select (app.run(tests.beto(), 'invite', '{}')) ->> 'in
 select is((pg_temp.accept(tests.ana(), (select code from inv4))) ->> 'code', 'PARTNER_JOINED', 'the same two can pair up again');
 select is(pg_temp.streak(tests.ana()), 0, 'and it is a new streak');
 select is((select count(*)::int from public.duos where ended_on is null), 1, 'one open pair');
+
+-- The new tables are closed to the app: no reading codes, pairs or attempts.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000a","role":"authenticated"}', true);
+select throws_ok($$ select * from public.duos $$, '42501', null, 'the app cannot read pairs directly');
+select throws_ok($$ select * from public.duo_invites $$, '42501', null, 'nor invitations');
+select throws_ok($$ select * from public.duo_invite_attempts $$, '42501', null, 'nor attempts');
+select throws_ok($$ select app.op_invite(tests.ana(), '{}') $$, '42501', null, 'nor call the internal functions');
+reset role;
+
+-- A plan without expected_today is refused; a retry tells the streak as it is now.
+select is((app.run(tests.ana(), 'plan_day', '{"request_id":"no-exp","day":"2026-12-25","rest":true}')) ->> 'code', 'INVALID_INPUT',
+  'plan_day without expected_today is refused');
 
 select * from finish();
 rollback;

@@ -1,9 +1,8 @@
 // End-to-end smoke test of the connector, against a LOCAL or test base.
 // Usage: node supabase/functions/mcp/smoke.mjs <url> <file with key 1> <file with key 2>
 // Keys are read from files so they never appear on the command line.
-// It creates and changes tasks of the two accounts, and sends key 1 in a URL
-// on purpose (to check it is refused), where it can end up in logs. So: ONLY
-// throwaway keys of fictitious accounts, revoked afterwards. Never a real one.
+// It creates and changes tasks of the two accounts: only fictitious ones.
+// (That a key in the URL is refused is checked apart: tools/key-in-url-check.mjs.)
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 
@@ -27,8 +26,6 @@ const tool = async (key, name, args) => (await rpc(key, "tools/call", { name, ar
 // Keys
 check((await rpc(null, "tools/list", {})).status === 401, "no key: 401");
 check((await rpc("isk_" + "0".repeat(64), "tools/list", {})).status === 401, "wrong key: 401");
-const keyInUrl = await fetch(`${url}?key=${encodeURIComponent(key1)}`, { method: "POST", body: "{}" });
-check(keyInUrl.status === 401, "key in the URL is not accepted: 401");
 
 // Protocol
 const init = await rpc(key1, "initialize", {
@@ -97,8 +94,10 @@ check(join.structuredContent.code === "PARTNER_JOINED", "aceptar makes the pair"
 const both = await tool(key1, "ver_racha", {});
 check(both.structuredContent.has_partner === true && !JSON.stringify(both.structuredContent).includes("Llamar al banco"),
   "ver_racha shows the partner and no tasks");
-const leave = await tool(key2, "companero_racha", { action: "salir" });
+const leave = await tool(key2, "companero_racha", { action: "salir", request_id: randomUUID() });
 check(leave.structuredContent.code === "PARTNER_LEFT", "salir ends it");
+const noRid = await tool(key2, "companero_racha", { action: "salir" });
+check(noRid.structuredContent.code === "INVALID_INPUT", "salir without request_id is refused");
 
 console.log(failures ? `${failures} failed` : "all ok");
 process.exit(failures ? 1 : 0);

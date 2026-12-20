@@ -632,9 +632,12 @@ begin
   if v_day is null then
     perform app.reject('INVALID_INPUT', 'Falta el día (day) como fecha concreta, por ejemplo 2026-12-24.');
   end if;
+  if app.parse_date(p_args -> 'expected_today', 'expected_today') is null then
+    perform app.reject('INVALID_INPUT', 'Falta expected_today: el today que trajo la respuesta con la que se armó la propuesta.');
+  end if;
   -- The caller says which 'today' the person saw when choosing. If midnight
   -- passed since then, a plan for 'tomorrow' must not turn into one for today.
-  if v_day < v_today or app.parse_date(p_args -> 'expected_today', 'expected_today') <> v_today then
+  if v_day < v_today or app.parse_date(p_args -> 'expected_today', 'expected_today') is distinct from v_today then
     perform app.reject('DATE_CHANGED',
       format('La fecha cambió: ahora hoy es %s (%s). No se confirmó nada; pregunta de nuevo con la fecha correcta.',
              app.fmt_day(v_today), v_today),
@@ -658,7 +661,7 @@ begin
     return jsonb_build_object(
       'code', 'REST_CONFIRMED',
       'message', case when v_inserted
-        then format('Mañana, %s, queda como descanso. Las tareas anotadas no se movieron.', app.fmt_day(v_day)) || app.pair_note(p_actor, v_day)
+        then format('Mañana, %s, queda como descanso. Las tareas anotadas no se movieron.', app.fmt_day(v_day))
         else format('El %s ya estaba confirmado; se mantiene la primera confirmación.', app.fmt_day(v_day)) end,
       'ids', '[]'::jsonb,
       'warnings', '[]'::jsonb);
@@ -718,8 +721,7 @@ begin
 
   return jsonb_build_object(
     'code', 'DAY_PLANNED',
-    'message', format('Plan del %s confirmado: %s.', app.fmt_day(v_day), array_to_string(v_names, ', '))
-               || case when v_inserted then app.pair_note(p_actor, v_day) else '' end,
+    'message', format('Plan del %s confirmado: %s.', app.fmt_day(v_day), array_to_string(v_names, ', ')),
     'ids', to_jsonb(v_ids),
     'warnings', '[]'::jsonb);
 end $$;
@@ -874,7 +876,7 @@ begin
     end if;
     v_work := extract(isodow from v_day) between 1 and 5;
   end if;
-  if p_kind = 'find' and p_args ? 'id' then
+  if p_kind in ('find', 'deleted') and p_args ? 'id' then
     begin
       v_id := (p_args ->> 'id')::uuid;
     exception when invalid_text_representation then
@@ -897,7 +899,9 @@ begin
       from public.tasks t
      where t.user_id = p_actor and (t.deleted_at is not null) = (p_kind = 'deleted')
        and case p_kind
-         when 'deleted' then true
+         when 'deleted' then (v_id is null or t.id = v_id)
+           and (v_text is null or extensions.unaccent(lower(t.title)) like
+                '%' || extensions.unaccent(lower(v_text)) || '%')
          when 'inbox' then t.place = 'inbox' and t.completed_at is null
          when 'later' then t.place = 'later' and t.completed_at is null
          when 'candidates' then t.completed_at is null
@@ -999,7 +1003,13 @@ begin
   end if;
 
   -- One writer per person at a time. Read the clock only after this.
-  perform 1 from public.profiles where id = p_actor for update;
+  -- Accepting an invitation touches two people: lock both, always in the
+  -- same order, before looking at the invitation.
+  perform 1 from public.profiles
+   where id = p_actor
+      or (p_op = 'accept_invite' and id = (select i.inviter from public.duo_invites i
+                                             where i.code_hash = app.code_hash(v_args ->> 'code')))
+   order by id for update;
   set constraints all deferred;
 
   delete from public.requests where user_id = p_actor and created_at < now() - interval '7 days';
@@ -1008,7 +1018,7 @@ begin
   select * into v_prev from public.requests where user_id = p_actor and request_id = v_rid;
   if found then
     if v_prev.args_hash = v_hash then
-      return v_prev.response || jsonb_build_object('replayed', true) || app.dates(p_actor);
+      return app.live(p_actor, p_op, v_args, v_prev.response) || jsonb_build_object('replayed', true) || app.dates(p_actor);
     end if;
     return jsonb_build_object('ok', false, 'code', 'REQUEST_REUSED',
              'message', 'Ese request_id ya se usó para otro pedido. Usa uno nuevo.',
@@ -1060,7 +1070,7 @@ begin
     values (p_actor, v_rid, p_op, v_hash, v_response);
   end if;
 
-  return v_response || app.dates(p_actor);
+  return app.live(p_actor, p_op, v_args, v_response) || app.dates(p_actor);
 end $$;
 
 -- ===========================================================================

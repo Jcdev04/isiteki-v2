@@ -101,7 +101,7 @@ function buildServer(key: string): McpServer {
       "La única herramienta que lee. Vistas (view): \"resumen\" (fechas, lo primero de hoy, elegidas de hoy y mañana, cantidades; empieza por aquí), " +
       "\"inbox\", \"despues\" (Para después), \"dia\" (con day: todo ese día, su confirmación y, con duration_min, los ratos libres), " +
       "\"candidatas\" (con day: qué proponer al planificar, en orden), \"eliminadas\" (para encontrar una tarea borrada y recuperarla), \"areas\" y \"perfil\". " +
-      "Con \"text\" o \"id\" busca una tarea, sin importar la vista: úsalo antes de cambiar algo que la persona nombró. " +
+      "Con \"text\" o \"id\" busca una tarea (en \"eliminadas\" busca entre las borradas; en las demás vistas, entre las que existen): úsalo antes de cambiar algo que la persona nombró. " +
       "Las listas traen 20 por defecto (máximo 50), con total y next_cursor: si hay next_cursor, la lista sigue.",
     inputSchema: {
       view: z.enum(["resumen", "inbox", "dia", "despues", "candidatas", "eliminadas", "areas", "perfil"]).default("resumen"),
@@ -116,6 +116,7 @@ function buildServer(key: string): McpServer {
     annotations: { readOnlyHint: true },
   }, (a) => {
     const page = { limit: a.limit, cursor: a.cursor };
+    if (a.view === "eliminadas") return call("deleted", { text: a.text, id: a.id, ...page });
     if (a.text || a.id) return call("find", { text: a.text, id: a.id, ...page });
     switch (a.view) {
       case "inbox": return call("inbox", page);
@@ -209,14 +210,14 @@ function buildServer(key: string): McpServer {
     inputSchema: {
       action: z.enum(["invitar", "aceptar", "salir"]),
       code: z.string().max(20).optional().describe("Con \"aceptar\": el código, por ejemplo K7QM-2RXD."),
-      request_id: requestId.optional(),
+      request_id: requestId.optional().describe("Obligatorio con \"salir\": uno nuevo por pedido; el mismo si reintentas."),
     },
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
   }, (a) => {
     if (a.action === "invitar") return call("invite", {});
     if (a.action === "aceptar") return call("accept_invite", { code: a.code ?? "" });
-    return call("leave_duo", { request_id: a.request_id ?? crypto.randomUUID() });
+    return call("leave_duo", { request_id: a.request_id });
   });
 
   return server;

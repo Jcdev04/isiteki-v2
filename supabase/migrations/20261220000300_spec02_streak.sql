@@ -156,7 +156,22 @@ begin
   if app.fulfilled_at(v_partner, p_day) is not null then
     return format(' ¡Los dos cumplieron! Racha: %s.', app.fmt_days(app.streak_count(p_actor)));
   end if;
+  if p_day <= app.local_now(p_actor)::date then
+    return '';   -- that day is already resolved
+  end if;
   return format(' Para la racha falta que confirme %s.', app.person_name(v_partner));
+end $$;
+
+-- What is added to an answer at the moment it is given, never stored: a
+-- retry of plan_day must tell the streak as it is now, not as it was.
+create or replace function app.live(p_actor uuid, p_op text, p_args jsonb, p_response jsonb)
+returns jsonb language plpgsql stable set search_path = pg_catalog, public, app as $$
+begin
+  if p_op = 'plan_day' and (p_response ->> 'ok')::boolean then
+    return p_response || jsonb_build_object('message',
+      (p_response ->> 'message') || app.pair_note(p_actor, (p_args ->> 'day')::date));
+  end if;
+  return p_response;
 end $$;
 
 create or replace function app.op_streak(p_actor uuid, p_args jsonb)
@@ -203,10 +218,10 @@ begin
 
   if v_partner is null then
     -- If the last partner left, say it.
-    select app.person_name(d.ended_by) into v_left
+    select case when d.ended_by is distinct from p_actor then app.person_name(d.ended_by) end into v_left
       from public.duos d
-     where p_actor in (d.user_a, d.user_b) and d.ended_by is distinct from p_actor
-       and d.ended_on = (select max(ended_on) from public.duos where p_actor in (user_a, user_b));
+     where p_actor in (d.user_a, d.user_b)
+     order by d.ended_on desc, d.created_at desc limit 1;
     v_message := coalesce(v_left || ' salió de la racha. ', '')
       || format('Vas %s planificando. Todavía no tienes compañero.', app.fmt_days(v_n));
   else

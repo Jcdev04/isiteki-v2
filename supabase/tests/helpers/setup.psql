@@ -17,9 +17,11 @@ create function tests.ana() returns uuid language sql immutable as
 create function tests.beto() returns uuid language sql immutable as
   $$ select '00000000-0000-0000-0000-00000000000b'::uuid $$;
 
--- A write with a fresh request_id.
+-- A write with a fresh request_id (and, for plan_day, the today the person saw).
 create function tests.w(p_actor uuid, p_op text, p_args jsonb) returns jsonb language sql as
-  $$ select app.run(p_actor, p_op, p_args || jsonb_build_object('request_id', gen_random_uuid()::text)) $$;
+  $$ select app.run(p_actor, p_op,
+       case when p_op = 'plan_day' then jsonb_build_object('expected_today', app.local_now(p_actor)::date) else '{}'::jsonb end
+       || p_args || jsonb_build_object('request_id', gen_random_uuid()::text)) $$;
 
 -- Capture one task and return its id.
 create function tests.task(p_actor uuid, p_item jsonb) returns uuid language sql as
