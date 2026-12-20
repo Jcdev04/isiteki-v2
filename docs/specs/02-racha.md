@@ -63,14 +63,24 @@ poder trabajarlo. Primero tenemos que validar que funcione".
   | Cinco códigos equivocados en una hora | "Demasiados intentos. Prueba en una hora." |
 
 - El mensaje de un código que no sirve es siempre el mismo. No dice si
-  existió, de quién era ni por qué falló.
+  existió, de quién era ni por qué falló. Vale también si quien invitó
+  consiguió compañero antes de que aceptaran su código.
+- **Reintentos.** `invitar` y `aceptar` no guardan su respuesta para
+  reintentos, para que el código no quede escrito en `requests`. Por eso:
+  repetir `invitar` da un código nuevo y anula el anterior; repetir
+  `aceptar` con un código que esa misma persona ya aceptó responde que ya
+  son compañeros, no que el código no sirve. `salir` sí usa `request_id`.
 
 ### Salir
 
 - Cualquiera de los dos puede salir. Claude pregunta antes: "Vas a salir
   de la racha con Julio. Se pierde la racha de 5 días. ¿Sigo?"
 - Al salir, la racha termina para los dos. El otro lo ve la próxima vez
-  que mira: "Julio salió de la racha."
+  que mira: "Julio salió de la racha." El aviso se queda mientras esa
+  persona no tenga un compañero nuevo.
+- Después cada uno sigue con su racha sola, que cuenta **desde el día
+  siguiente a salir**, igual que al aceptar. Si ya había confirmado
+  mañana, esa misma noche ve 1.
 - Lo que pasó queda guardado. No se muestra en la primera versión.
 
 ### Sin compañero
@@ -132,7 +142,8 @@ poder trabajarlo. Primero tenemos que validar que funcione".
 | Confirma, pierde la conexión antes de ver la respuesta y vuelve a las 12:02 am | Cuenta: se guardó a tiempo. La app lo comprueba al volver (spec 03) |
 | La pareja se crea hoy | Hoy y los días anteriores no cuentan. El primero que cuenta es mañana |
 | Se aceptó la invitación hoy a las 10 pm y los dos ya habían confirmado mañana | Mañana cuenta: los dos cumplieron antes de la medianoche |
-| Uno sale de la racha | Termina para los dos. Cada uno queda con su racha sola, en 0 |
+| Uno sale de la racha | Termina para los dos. Cada uno sigue con su racha sola, que cuenta desde el día siguiente |
+| Un día se reinició | En esa fecha no se muestra la hora de ninguno, para no decir quién faltó |
 | Los mismos dos vuelven a ser compañeros | Racha nueva, desde ese día |
 | Confirma pasada la medianoche o en la mañana | El día se organiza igual, pero ya no cuenta |
 

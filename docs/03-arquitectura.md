@@ -596,10 +596,12 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 
 1. **Dónde vive el servicio.** Supabase. Las pruebas corren en la base
    local con Docker (Jesús, 2026-12-19: "las pruebas hazlo desde supabase
-   docker"). **El proyecto en la nube todavía no existe:** Jesús no quiso
-   crearlo aún. Es lo único que impide usar Isiteki desde el teléfono. Su
-   cuenta tiene los dos proyectos gratis ocupados (`tindivo-dev` y
-   `tindivo-prod`); ya no se espera la cuenta de Julio.
+   docker"). **El proyecto en la nube todavía no existe:** Jesús decidió
+   seguir solo con Docker por ahora y crear otro proyecto después ("luego
+   crearé otro proyecto de supabase"). Es lo único que impide usar Isiteki
+   desde el teléfono. Ya no se espera la cuenta de Julio. **Ojo:** la
+   base de Docker es de pruebas; si se usa con tareas reales, no se
+   reinicia, y hay que pasar esos datos al proyecto nuevo.
 2. **Esta Mac no tiene Java ni el SDK de Android.** Hay que instalarlos
    antes del día 3.
 3. **Pantalla completa de la alarma.** Android puede pedir permisos para
