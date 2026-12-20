@@ -650,6 +650,69 @@ Qué cambió (decisiones 34, 35 y 36, y la 5):
 Cómo se hace cada cosa lo decidió Claude y **nadie lo revisó**. Faltan
 los dibujos de Entrar, del compañero y de la clave.
 
+## Octava ronda: Codex revisa el código de la spec 01
+
+El 19 de diciembre, Codex (solo lectura) revisó el código subido a
+`spec/01-servicio` (`92a9af0`), buscando solo lo peligroso o lo que falle
+al usarlo de verdad. Informe: `diseno/auditorias/auditoria-codex-6.md`.
+
+**Veredicto:** "Sí, con estos arreglos." La base está bien protegida: no
+encontró cómo leer ni cambiar datos de otra persona.
+
+Cuatro arreglos antes de usarlo:
+
+1. **Claude rechazaría las respuestas de las cinco herramientas.** El
+   formato publicado prohíbe campos que el servicio siempre devuelve. Un
+   cambio se guardaría y Claude diría que falló. Las 19 pruebas no lo
+   ven porque no usan el cliente oficial. Es un cambio de una línea, cinco
+   veces.
+2. **Una prueba manda una clave válida por la dirección.** Puede quedar en
+   registros. Usar una clave de prueba y anularla.
+3. **Un plan de "mañana" aceptado después de medianoche** se guarda como
+   plan de hoy. Se arregla mandando `expected_today`.
+4. **Dos tareas distintas con el mismo `client_id`:** se guarda una y la
+   otra se pierde sin aviso. Se quita ese campo del conector.
+
+También, sin urgencia: campos equivocados que se ignoran en silencio,
+Claude podía prender una alarma, las eliminadas no se podían buscar para
+recuperarlas, y tres casos raros de posiciones y horas al recuperar.
+
+Codex no pudo correr las 99 pruebas de la base ni las 19 del conector: su
+copia no tenía Docker. Sí probó el fallo 1 con el cliente oficial. Nadie
+probó todavía en la nube ni desde el teléfono.
+
+Los documentos ya recogen `expected_today`, el rechazo de campos
+desconocidos, la vista `eliminadas` y lo que el conector no recibe.
+
+## Novena ronda: Codex revisa el código de la racha
+
+El 19 de diciembre, Codex (solo lectura) revisó `spec/02-racha`
+(`0789017`): la racha por invitación y los arreglos de la ronda anterior.
+Informe: `diseno/auditorias/auditoria-codex-7.md`.
+
+**Veredicto:** aprobaría la rama con dos arreglos antes de invitar a otra
+persona. No encontró cómo leer tareas ajenas ni el descanso del
+compañero. La cuenta de la racha está bien para Lima.
+
+Dos arreglos antes de invitar:
+
+1. **La prueba sigue mandando una clave válida por la dirección.** Solo se
+   agregó un aviso. Hay que sacar esa prueba del script general.
+2. **Repetir una salida vieja puede terminar una pareja nueva,** porque el
+   conector inventa un `request_id` cuando falta. `salir` tiene que
+   exigirlo.
+
+De los cuatro arreglos de la ronda anterior: dos bien hechos
+(`outputSchema`, `client_id`), dos a medias (la clave en la dirección, y
+`expected_today`, que la base todavía deja pasar vacío).
+
+Sin urgencia: buscar entre las eliminadas por título, dos pedidos de
+invitación que se pueden trabar entre sí, y pruebas que faltan (dos
+personas aceptando el mismo código a la vez; permisos de las tablas
+nuevas).
+
+Codex no pudo correr las 155 pruebas: su copia no tenía Docker.
+
 ## Respuesta completa de Codex · primera ronda
 
 

@@ -23,7 +23,10 @@ diseño. Si algo aquí no coincide con una spec, vale la spec.
   que `main` sea igual a `diseno/prototipo`. Los documentos se siguen
   cambiando en `diseno/prototipo`; `main` se pone al día cuando él lo
   pida.
-- `spec/01-servicio`: el código de la spec 01 (`supabase/`).
+- `spec/01-servicio`: el código de la spec 01 (`supabase/`), sin los
+  arreglos de la revisión de Codex.
+- `spec/02-racha`: sale de la anterior. Tiene la spec 02 **y** los cuatro
+  arreglos de la spec 01. Es la rama al día.
 - Copias: en la Mac de Jesús (documentos) y en su PC (código).
 
 Para clonarlo:
@@ -48,19 +51,27 @@ gh repo clone Jcdev04/isiteki-v2
   diseño no las corrió.
 - Quinta auditoría de Codex, aplicada a los documentos
   (`docs/AUDITORIA.md`, "Séptima ronda").
-- Spec 02 reescrita: compañero de racha por invitación.
+- Spec 02 reescrita y **programada** en `spec/02-racha`: compañero de
+  racha por invitación. Según la sesión de la PC pasan 145 pruebas de la
+  base, la del conector y una con el cliente oficial de MCP, en Docker.
+- Revisión de Codex del código de la spec 01
+  (`diseno/auditorias/auditoria-codex-6.md`): los cuatro arreglos
+  urgentes están hechos, según la PC. Nadie revisó el código de la spec
+  02.
 
 ## Sigue, en este orden
 
-1. **Crear el proyecto de Supabase en la nube.** Es lo único que impide
-   usar Isiteki desde el teléfono este fin de semana. Falta la decisión
-   de Jesús (decisión 5 de `docs/02-producto.md`): sus dos proyectos
-   gratis están ocupados. Sin su sí no se crea.
+1. **El proyecto de Supabase en la nube lo crea Jesús después.** Dijo:
+   "solo seguir con docker por ahora. luego crearé otro proyecto de
+   supabase". Hasta entonces no hay prueba desde el teléfono. No se crea
+   nada sin él.
 2. **Desplegar la spec 01 y hacer la prueba real:** Jesús, desde Claude en
    su teléfono, dice "ya terminé lo del banco, mueve lo de Víctor para
    mañana y dime qué hago ahora".
-3. **Spec 02** (`docs/specs/02-racha.md`): compañero por invitación, en la
-   base y desde Claude.
+3. Lo que quedó del "pronto" de la revisión de Codex: la vista
+   `eliminadas`, `last_position` al completar, eliminar y recuperar,
+   reemplazar por una ya elegida, y que las pruebas de dos conexiones
+   hagan fallar el proceso.
 4. La app (spec 03) viene después. Entra con Google.
 
 ## Lee antes de programar
