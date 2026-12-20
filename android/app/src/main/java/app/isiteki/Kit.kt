@@ -65,14 +65,24 @@ fun tone(color: String?): Tone = when (color) {
     else -> Tone(Color(0xFF4B5565), Color(0xFF4B5565), Color(0xFFE2E6EE))
 }
 
+// Plus Jakarta Sans (SIL Open Font License, see android/licenses). One
+// variable file; the four weights the design uses.
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+val Jakarta = androidx.compose.ui.text.font.FontFamily(
+    listOf(500, 600, 700, 800).map { w ->
+        androidx.compose.ui.text.font.Font(R.font.plus_jakarta_sans, FontWeight(w),
+            variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)))
+    }
+)
+
 object T {
-    val screen = TextStyle(fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, color = C.ink)
-    val inner = TextStyle(fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, color = C.ink)
-    val first = TextStyle(fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, color = C.ink)
-    val button = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold)
-    val row = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = C.ink)
-    val second = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = C.soft)
-    val small = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = C.soft)
+    val screen = TextStyle(fontFamily = Jakarta, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, color = C.ink)
+    val inner = TextStyle(fontFamily = Jakarta, fontSize = 26.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, color = C.ink)
+    val first = TextStyle(fontFamily = Jakarta, fontSize = 25.sp, lineHeight = 30.sp, fontWeight = FontWeight.ExtraBold, color = C.ink)
+    val button = TextStyle(fontFamily = Jakarta, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    val row = TextStyle(fontFamily = Jakarta, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, color = C.ink)
+    val second = TextStyle(fontFamily = Jakarta, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = C.soft)
+    val small = TextStyle(fontFamily = Jakarta, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, color = C.soft)
 }
 
 // Tabler icons, as strokes. Only the ones used.

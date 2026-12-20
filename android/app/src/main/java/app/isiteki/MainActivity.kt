@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -75,7 +76,8 @@ fun App(store: Store = viewModel()) {
     }
     fun openDay(day: String) { store.open(day); inner = Inner.Day }
 
-    Column(Modifier.fillMaxSize().background(C.bg).systemBarsPadding().imePadding()) {
+    Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
+    Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
         if (store.offline) {
             Text(if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
                 style = T.second, color = androidx.compose.ui.graphics.Color.White)
@@ -110,6 +112,7 @@ fun App(store: Store = viewModel()) {
                 }
             }
         }
+    }
     }
 }
 
@@ -163,7 +166,8 @@ fun Notice(store: Store, modifier: Modifier = Modifier) {
 fun SignIn(store: Store) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().background(C.bg).systemBarsPadding().padding(24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+    Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.Center) {
+    Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().padding(24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
         Text("Isiteki", style = T.screen)
         Gap(8.dp)
         Text("Pocas cosas, bien elegidas.", style = T.second)
@@ -175,5 +179,6 @@ fun SignIn(store: Store) {
         }
         DevSignIn(store)   // empty in the real app; test accounts only in the debug build
         store.notice?.let { Gap(16.dp); Text(it, style = T.second, color = C.danger) }
+    }
     }
 }

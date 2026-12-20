@@ -404,7 +404,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
         Screen {
             Card(big = true, color = C.streakBg) {
                 Column(Modifier.padding(24.dp)) {
-                    Text("$n", fontSize = androidx.compose.ui.unit.TextUnit(68f, androidx.compose.ui.unit.TextUnitType.Sp), fontWeight = FontWeight.ExtraBold, color = C.streakInk)
+                    Text("$n", fontSize = androidx.compose.ui.unit.TextUnit(68f, androidx.compose.ui.unit.TextUnitType.Sp), fontFamily = Jakarta, fontWeight = FontWeight.ExtraBold, color = C.streakInk)
                     Text((if (n == 1) "día" else "días") + (if (has) " juntos" else " planificando"), style = T.row, color = C.streakInk)
                     Gap(8.dp)
                     Text(if (bothDone) "Mañana listo · ${dayName(store.tomorrow)}"
