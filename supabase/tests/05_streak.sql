@@ -46,6 +46,8 @@ select is((pg_temp.accept(tests.beto(), 'ZZZZ-ZZZZ')) ->> 'message', 'Ese códig
 -- Beto accepts (lowercase, no dash): the pair exists, first day is tomorrow.
 select is((pg_temp.accept(tests.beto(), lower(replace((select code from inv2), '-', '')))) ->> 'code', 'PARTNER_JOINED',
   'accepting makes the pair');
+select is((pg_temp.accept(tests.beto(), (select code from inv2))) ->> 'message', 'Ana y tú ya son compañeros de racha.',
+  'repeating the accept that worked answers well again');
 select is((select starts_on from public.duos where user_b = tests.beto()), '2026-12-22'::date, 'the first day that counts is tomorrow');
 select is((pg_temp.accept(tests.caro(), (select code from inv2))) ->> 'message', 'Ese código no sirve. Pide otro.',
   'a code works only once');

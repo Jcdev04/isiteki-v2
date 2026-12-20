@@ -4,6 +4,7 @@
 -- Run only against the local base:
 --   docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/concurrency/fake_now_locked.psql
 \set QUIET on
+create temp table results (msg text);
 create extension if not exists dblink with schema extensions;
 
 insert into auth.users (id, instance_id, aud, role, email)
@@ -19,16 +20,20 @@ select extensions.dblink_exec('app', $q$
   set request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
   set isiteki.fake_now = '2030-01-01 10:00:00'
 $q$);
-select case when today <> '2030-01-01' then 'ok: the app session cannot pin the clock'
+insert into results select case when today <> '2030-01-01' then 'ok: the app session cannot pin the clock'
             else 'FAIL: the app session pinned the clock' end
   from extensions.dblink('app', $q$ select public.isiteki('summary', '{}') ->> 'today' $q$) as r(today text);
 
 -- As the connector: service_role with a valid key tries the same.
 select extensions.dblink_exec('app', 'reset role; set role service_role');
-select case when today <> '2030-01-01' then 'ok: the connector cannot pin the clock'
+insert into results select case when today <> '2030-01-01' then 'ok: the connector cannot pin the clock'
             else 'FAIL: the connector pinned the clock' end
   from extensions.dblink('app', format($q$ select public.isiteki_mcp(%L, 'summary', '{}') ->> 'today' $q$,
                                        (select key from k))) as r(today text);
 
 select extensions.dblink_disconnect('app');
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000f1';
+
+-- Show the results and fail the process if any check failed.
+select msg from results;
+do $$ begin if exists (select 1 from results where msg like 'FAIL%') or (select count(*) from results) = 0 then raise exception 'checks failed'; end if; end $$;

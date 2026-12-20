@@ -363,6 +363,7 @@ declare
   v_since timestamptz := clock_timestamp();
   v_messages text[] := '{}';
   v_id uuid;
+  v_recovered uuid[] := '{}';
 begin
   if v_changes is null or jsonb_typeof(v_changes) <> 'array' or jsonb_array_length(v_changes) = 0 then
     perform app.reject('INVALID_INPUT', 'Falta la lista de cambios (changes).');
@@ -491,13 +492,17 @@ begin
         perform app.reject('INVALID_PLAN', format('"%s" ya está hecha.', n.title));
       end if;
       v_ids := v_ids || n.id;
+      if n.position is not null and n.day = t.day then
+        perform app.reject('INVALID_PLAN', format(
+          '"%s" ya es una elegida de ese día. Para cambiar el orden usa la acción "elegir" con position.', n.title));
+      end if;
       update public.tasks set position = null where id = t.id;
       update public.tasks set place = 'day', day = t.day, position = t.position where id = n.id;
       if n.position is not null and n.day <> t.day then perform app.renumber(p_actor, n.day); end if;
       perform app.renumber(p_actor, t.day);
 
     when 'eliminar' then
-      update public.tasks set deleted_at = clock_timestamp(), last_position = position, position = null
+      update public.tasks set deleted_at = clock_timestamp(), last_position = coalesce(position, last_position), position = null
        where id = t.id;
       if t.position is not null then perform app.renumber(p_actor, t.day); end if;
       if t.completed_at is null and t.start_time is not null then
@@ -510,12 +515,7 @@ begin
         update public.tasks set deleted_at = null where id = t.id;
         if t.place = 'day' and t.completed_at is null then
           if t.start_time is not null then
-            o := app.find_overlap(p_actor, t.id);
-            if o.id is not null then
-              update public.tasks set start_time = null, duration_min = null, rings = null where id = t.id;
-              v_warnings := v_warnings || to_jsonb(format(
-                'Su hora ya la ocupa "%s", así que "%s" volvió sin hora.', o.title, t.title));
-            end if;
+            v_recovered := v_recovered || t.id;   -- its time is checked when the batch ends
           end if;
           if t.last_position is not null
              and exists (select 1 from public.day_plans dp where dp.user_id = p_actor and dp.day = t.day) then
@@ -526,13 +526,25 @@ begin
             end if;
           end if;
         end if;
-        update public.tasks set last_position = null where id = t.id;
+        update public.tasks set last_position = null where id = t.id and completed_at is null;
       end if;
 
     else
       perform app.reject('INVALID_INPUT',
         'Cada cambio lleva "action": editar, mover, elegir, sacar, reemplazar, eliminar o recuperar.');
     end case;
+  end loop;
+
+  -- A recovered task keeps its time only if, after the whole batch, the
+  -- stretch is free. If not, it comes back without time and says so.
+  foreach v_id in array v_recovered loop
+    o := app.find_overlap(p_actor, v_id);
+    if o.id is not null then
+      update public.tasks set start_time = null, duration_min = null, rings = null where id = v_id
+      returning * into t;
+      v_warnings := v_warnings || to_jsonb(format(
+        'Su hora ya la ocupa "%s", así que "%s" volvió sin hora.', o.title, t.title));
+    end if;
   end loop;
 
   perform app.assert_no_overlap(p_actor, v_since);
@@ -883,8 +895,9 @@ begin
           else 4 end
         else 0 end as grp
       from public.tasks t
-     where t.user_id = p_actor and t.deleted_at is null
+     where t.user_id = p_actor and (t.deleted_at is not null) = (p_kind = 'deleted')
        and case p_kind
+         when 'deleted' then true
          when 'inbox' then t.place = 'inbox' and t.completed_at is null
          when 'later' then t.place = 'later' and t.completed_at is null
          when 'candidates' then t.completed_at is null
@@ -898,7 +911,7 @@ begin
       row_number() over (order by
         b.grp,
         case when p_kind = 'find' then (b.completed_at is not null) end,
-        case when p_kind in ('inbox', 'later', 'find') then b.created_at end desc,
+        case when p_kind in ('inbox', 'later', 'find', 'deleted') then b.created_at end desc,
         b.day nulls last, b.created_at) as rn
       from base b
   )
@@ -962,6 +975,7 @@ begin
         when 'later'      then app.op_list(p_actor, 'later', v_args)
         when 'candidates' then app.op_list(p_actor, 'candidates', v_args)
         when 'find'       then app.op_list(p_actor, 'find', v_args)
+        when 'deleted'    then app.op_list(p_actor, 'deleted', v_args)
         when 'areas'      then app.op_areas(p_actor, v_args)
         when 'profile'    then app.op_profile(p_actor, v_args)
       end;

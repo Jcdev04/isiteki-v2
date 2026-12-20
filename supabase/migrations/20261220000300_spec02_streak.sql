@@ -277,6 +277,17 @@ declare
   v_bad constant jsonb := jsonb_build_object('ok', false, 'code', 'INVALID_CODE', 'changed', '[]'::jsonb,
     'message', 'Ese código no sirve. Pide otro.');
 begin
+  -- Repeating an accept that already worked answers well again (a lost
+  -- answer and a retry must not scare anyone). Only for that same person.
+  select i.* into v_invite from public.duo_invites i
+   where i.code_hash = app.code_hash(p_args ->> 'code') and i.accepted_by = p_actor
+     and exists (select 1 from public.duos d
+                  where d.ended_on is null and d.user_a = i.inviter and d.user_b = p_actor);
+  if found then
+    return jsonb_build_object('ok', true, 'code', 'PARTNER_JOINED', 'changed', '[]'::jsonb, 'warnings', '[]'::jsonb,
+      'message', format('%s y tú ya son compañeros de racha.', app.person_name(v_invite.inviter)),
+      'streak', app.op_streak(p_actor, '{}'));
+  end if;
   if (select count(*) from public.duo_invite_attempts
        where user_id = p_actor and at > v_now - interval '1 hour') >= 5 then
     return jsonb_build_object('ok', false, 'code', 'TOO_MANY_ATTEMPTS', 'changed', '[]'::jsonb,

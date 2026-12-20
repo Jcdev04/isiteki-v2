@@ -4,6 +4,7 @@
 -- the end. Run only against a test base:
 --   docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/concurrency/two_writers.psql
 \set QUIET on
+create temp table results (msg text);
 create extension if not exists dblink with schema extensions;
 
 insert into auth.users (id, instance_id, aud, role, email)
@@ -26,18 +27,22 @@ select extensions.dblink_send_query('c2', $q$
     '{"request_id":"c2","items":[{"title":"Segundo","day":"2030-01-07","start_time":"10:30"}]}')) ->> 'code'
 $q$);
 select pg_sleep(0.5);
-select case when extensions.dblink_is_busy('c2') = 1 then 'ok: c2 waits for the lock'
+insert into results select case when extensions.dblink_is_busy('c2') = 1 then 'ok: c2 waits for the lock'
             else 'FAIL: c2 did not wait' end as check_wait;
 
 select extensions.dblink_exec('c1', 'commit');
-select case when code = 'TIME_CONFLICT' then 'ok: the second one got TIME_CONFLICT'
+insert into results select case when code = 'TIME_CONFLICT' then 'ok: the second one got TIME_CONFLICT'
             else 'FAIL: second answered ' || coalesce(code, 'null') end as check_second
   from extensions.dblink_get_result('c2') as r(code text);
 
-select case when count(*) = 1 then 'ok: only one task saved at that hour'
+insert into results select case when count(*) = 1 then 'ok: only one task saved at that hour'
             else 'FAIL: ' || count(*) || ' tasks saved' end as check_count
   from public.tasks where user_id = '00000000-0000-0000-0000-0000000000cc' and day = '2030-01-07';
 
 select extensions.dblink_disconnect('c1');
 select extensions.dblink_disconnect('c2');
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000cc';
+
+-- Show the results and fail the process if any check failed.
+select msg from results;
+do $$ begin if exists (select 1 from results where msg like 'FAIL%') or (select count(*) from results) = 0 then raise exception 'checks failed'; end if; end $$;

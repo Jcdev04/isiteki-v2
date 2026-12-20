@@ -100,11 +100,11 @@ function buildServer(key: string): McpServer {
     description:
       "La única herramienta que lee. Vistas (view): \"resumen\" (fechas, lo primero de hoy, elegidas de hoy y mañana, cantidades; empieza por aquí), " +
       "\"inbox\", \"despues\" (Para después), \"dia\" (con day: todo ese día, su confirmación y, con duration_min, los ratos libres), " +
-      "\"candidatas\" (con day: qué proponer al planificar, en orden), \"areas\" y \"perfil\". " +
+      "\"candidatas\" (con day: qué proponer al planificar, en orden), \"eliminadas\" (para encontrar una tarea borrada y recuperarla), \"areas\" y \"perfil\". " +
       "Con \"text\" o \"id\" busca una tarea, sin importar la vista: úsalo antes de cambiar algo que la persona nombró. " +
       "Las listas traen 20 por defecto (máximo 50), con total y next_cursor: si hay next_cursor, la lista sigue.",
     inputSchema: {
-      view: z.enum(["resumen", "inbox", "dia", "despues", "candidatas", "areas", "perfil"]).default("resumen"),
+      view: z.enum(["resumen", "inbox", "dia", "despues", "candidatas", "eliminadas", "areas", "perfil"]).default("resumen"),
       day: date.optional().describe("Para las vistas \"dia\" y \"candidatas\"."),
       duration_min: duration.optional().describe("Con la vista \"dia\": devuelve los ratos libres donde cabe entera."),
       text: z.string().max(200).optional().describe("Busca tareas cuyo título contenga este texto (sin importar tildes)."),
@@ -120,6 +120,7 @@ function buildServer(key: string): McpServer {
     switch (a.view) {
       case "inbox": return call("inbox", page);
       case "despues": return call("later", page);
+      case "eliminadas": return call("deleted", page);
       case "dia": return call("day", { day: a.day, duration_min: a.duration_min });
       case "candidatas": return call("candidates", { day: a.day, ...page });
       case "areas": return call("areas", {});
