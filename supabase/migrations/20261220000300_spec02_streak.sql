@@ -105,11 +105,7 @@ begin
   end if;
   users := array[p_actor];
   -- Alone: after leaving a pair, the count starts again the next day.
-  -- Never in a pair: the first day that could be planned the night before
-  -- is the day after the account was made. Earlier days are not "resets".
-  select coalesce(max(d.ended_on) + 1,
-                  (select (p.created_at at time zone p.timezone)::date + 1 from public.profiles p where p.id = p_actor))
-    into first_day
+  select coalesce(max(d.ended_on) + 1, '2000-01-01') into first_day
     from public.duos d where p_actor in (d.user_a, d.user_b);
 end $$;
 

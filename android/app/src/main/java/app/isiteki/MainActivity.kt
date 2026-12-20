@@ -173,15 +173,7 @@ fun SignIn(store: Store) {
             Gap(12.dp)
             Text("No hay contraseña. Usamos tu cuenta de Google solo para saber quién eres.", style = T.second)
         }
-        if (BuildConfig.DEBUG) {
-            // Local accounts of the Docker base, to try the app without Google.
-            Gap(24.dp)
-            Text("Cuentas de prueba locales", style = T.small)
-            Gap(8.dp)
-            Chip("Entrar como Jesús (prueba)", modifier = Modifier.fillMaxWidth()) { store.signInLocal("jesus@isiteki.local") }
-            Gap(8.dp)
-            Chip("Entrar como Julio (prueba)", modifier = Modifier.fillMaxWidth()) { store.signInLocal("julio@isiteki.local") }
-        }
+        DevSignIn(store)   // empty in the real app; test accounts only in the debug build
         store.notice?.let { Gap(16.dp); Text(it, style = T.second, color = C.danger) }
     }
 }

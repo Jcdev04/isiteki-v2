@@ -71,3 +71,16 @@ docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres \
 
 Sin Docker: `pg_prove` contra la base del proyecto, con los datos de
 conexión fuera del repositorio. Cada archivo ya termina con `ROLLBACK`.
+
+## Lo que es solo local y nunca va a la nube
+
+- `seed.sql` crea dos cuentas ficticias con una contraseña conocida. Solo
+  corre con `supabase db reset --local`. **Nunca** se usa `--include-seed`
+  ni `db reset --linked` contra un proyecto real.
+- `config.toml` deja prendido el proveedor de correo para esas cuentas.
+  **Nunca** se corre `supabase config push` con este archivo tal cual.
+  Cuando exista el proyecto real, se agrega un bloque `[remotes.<nombre>]`
+  con su `project_id` y `auth.email.enable_signup = false`, y la entrada
+  es solo con Google.
+- La app real no trae la entrada con cuentas de prueba: ese código vive en
+  `android/app/src/debug/` y no se compila en la versión de publicación.

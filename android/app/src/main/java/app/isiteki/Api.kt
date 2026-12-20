@@ -10,8 +10,11 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-/** No connection, or the service did not answer. */
-class Offline(cause: Throwable) : IOException(cause)
+/**
+ * No connection, or the service did not answer. `sent` tells whether the
+ * request may have reached the service (the answer was lost) or never left.
+ */
+class Offline(cause: Throwable, val sent: Boolean = false) : IOException(cause)
 
 /** The session ended and could not be renewed. */
 class SignedOut : IOException("signed out")
@@ -27,9 +30,16 @@ class Api(context: Context) {
 
     val signedIn: Boolean get() = prefs.getString("refresh", null) != null
     val email: String get() = prefs.getString("email", "") ?: ""
+    val userId: String get() = prefs.getString("user_id", "") ?: ""
 
-    private fun saveSession(json: JSONObject) {
+    // Grows each time someone signs out. An answer that started before is
+    // from the previous person and is thrown away.
+    @Volatile private var generation = 0
+
+    private fun saveSession(json: JSONObject, startedIn: Int) {
+        if (startedIn != generation) throw SignedOut()
         prefs.edit()
+            .putString("user_id", json.optJSONObject("user")?.optString("id") ?: userId)
             .putString("access", json.getString("access_token"))
             .putString("refresh", json.getString("refresh_token"))
             .putLong("expires", System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000)
@@ -37,24 +47,31 @@ class Api(context: Context) {
             .apply()
     }
 
-    fun signOut() = prefs.edit().clear().apply()
+    fun signOut() {
+        generation++
+        prefs.edit().clear().apply()
+    }
 
     /** Google gives an id token; the service turns it into a session. */
     suspend fun signInWithGoogle(idToken: String) =
-        saveSession(post("/auth/v1/token?grant_type=id_token", JSONObject().put("provider", "google").put("id_token", idToken), null))
+        generation.let { g -> saveSession(post("/auth/v1/token?grant_type=id_token", JSONObject().put("provider", "google").put("id_token", idToken), null), g) }
 
-    /** Only for the local test accounts (debug builds). */
-    suspend fun signInLocal(email: String, password: String) =
-        saveSession(post("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), null))
+    /** Email and password. The app itself never offers it: only the debug build does, for local test accounts. */
+    suspend fun signInWithPassword(email: String, password: String) =
+        generation.let { g -> saveSession(post("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), null), g) }
 
     private suspend fun token(): String {
         val expires = prefs.getLong("expires", 0)
         if (System.currentTimeMillis() < expires - 60_000) return prefs.getString("access", "")!!
         val refresh = prefs.getString("refresh", null) ?: throw SignedOut()
+        val g = generation
         try {
-            saveSession(post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", refresh), null))
+            saveSession(post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", refresh), null), g)
         } catch (e: HttpError) {
-            signOut()
+            // Only a clear "no" from the service ends the session. A passing
+            // failure (the service is down, a bad gateway) does not.
+            if (e.status !in 400..499 || e.status == 429) throw Offline(e)
+            if (g == generation) signOut()
             throw SignedOut()
         }
         return prefs.getString("access", "")!!
@@ -73,7 +90,8 @@ class Api(context: Context) {
     private suspend fun post(path: String, body: JSONObject, bearer: String?): JSONObject =
         JSONObject(postRaw(path, body, bearer))
 
-    private class HttpError(val status: Int, body: String) : IOException("HTTP $status $body")
+    // The body is not kept: it may carry personal data and would end up in logs.
+    private class HttpError(val status: Int) : IOException("HTTP $status")
 
     private suspend fun postRaw(path: String, body: JSONObject, bearer: String?): String = withContext(Dispatchers.IO) {
         val conn = try {
@@ -91,10 +109,10 @@ class Api(context: Context) {
             throw Offline(e)
         }
         try {
-            val status = try { conn.responseCode } catch (e: IOException) { throw Offline(e) }
-            val text = (if (status < 400) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
-            if (status >= 400) throw HttpError(status, text.take(200))
-            text
+            // From here the request left: if the answer is lost, the service may have done it.
+            val status = try { conn.responseCode } catch (e: IOException) { throw Offline(e, sent = true) }
+            if (status >= 400) throw HttpError(status)
+            try { conn.inputStream.bufferedReader().use { it.readText() } } catch (e: IOException) { throw Offline(e, sent = true) }
         } finally {
             conn.disconnect()
         }

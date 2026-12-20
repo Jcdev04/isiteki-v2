@@ -4,21 +4,26 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-19, noche.
+Rama: `spec/03-app` · Última pasada: 2026-12-19, 11:35 pm.
 
 ## Resumen
 
 | Qué | Cómo | Resultado |
 |---|---|---|
 | Reglas del servicio | `supabase test db` (7 archivos) | 171 de 171 pasan |
+| Actualizar una base que ya existe, sin reiniciarla | base en la spec 02 + `supabase migration up` + las 171 | pasan |
 | Dos escrituras a la vez | `supabase/tests/concurrency/two_writers.psql` | 3 de 3 |
 | El reloj de pruebas no se puede usar desde fuera | `concurrency/fake_now_locked.psql` | 2 de 2 |
 | Dos personas aceptan el mismo código | `concurrency/two_accepts.psql` | 4 de 4 |
+| Dos "Crear mi clave" a la vez | `concurrency/two_keys.psql` | 4 de 4, queda una sola clave |
 | Conector (MCP) de punta a punta | `supabase/functions/mcp/smoke.mjs` | todo ok |
 | Conector con el cliente oficial de MCP | `tools/mcp-client-check.mjs` | todo ok |
 | Una clave en la dirección web se rechaza | `tools/key-in-url-check.mjs` | 2 de 2, clave anulada después |
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
-| App en el emulador, a mano | ver abajo | 14 probadas, 9 sin probar |
+| App en el emulador, a mano | ver abajo | 26 probadas, 3 sin probar |
+
+Las pruebas del conector se repitieron **después** del último cambio del
+servicio.
 
 ## La app y el conector (MCP)
 
@@ -43,40 +48,46 @@ pública, y por ahora todo es local.
 ## La app en el emulador, a mano
 
 Teléfono emulado de 1080 × 2400, contra el servicio en Docker. Después de
-cada paso se miró la pantalla y, donde aplica, la base.
+cada paso se leyó la pantalla y, donde aplica, se miró la base.
 
 ### Probado
 
 | # | Qué | Resultado |
 |---|---|---|
 | 1 | Entrar con la cuenta de prueba | ok |
-| 2 | Capturar tres tareas seguidas desde el campo de abajo | ok, quedan en el Inbox |
-| 3 | Inbox: "Mañana" en dos tareas | ok, quedan anotadas para mañana |
+| 2 | Capturar varias tareas seguidas desde el campo de abajo | ok, quedan en el Inbox |
+| 3 | Inbox: "Mañana" | ok, queda anotada para mañana |
 | 4 | Inbox: "Otro día" abre ¿Cuándo?; elegir un día y guardar | ok |
 | 5 | Tocar una tarea abre sus acciones | ok |
 | 6 | Cambiar área (se ven las cuatro con su color e ícono) | ok |
-| 7 | Planificar mañana: vienen elegidas las anotadas; elegir una del Inbox; confirmar | ok, 3 elegidas en orden y lleva a Racha |
+| 7 | Planificar mañana: vienen elegidas las anotadas; elegir una del Inbox; confirmar | ok, quedan en orden y lleva a Racha |
 | 8 | Racha: el número sube a 1 y dice la hora en que confirmé | ok |
-| 9 | Planificar hoy y confirmar con una tarea | ok |
+| 9 | Planificar hoy y confirmar | ok |
 | 10 | "Hecha" en lo primero | ok, sale "Listo por hoy" |
-| 11 | Perfil: "Invitar" muestra un código | ok |
-| 12 | Con la otra cuenta: "Tengo un código" y aceptar | ok, queda "Racha con Jesús" y ve que Jesús ya confirmó |
-| 13 | Perfil: "Crear mi clave" | ok, se ve una vez |
-| 14 | Capturar dos tareas en modo avión y volver a tener red | ok, 0 guardadas sin red y 2 al volver, sin repetir |
+| 11 | "Deshacer" después de "Hecha" | ok, vuelve a estar pendiente |
+| 12 | Inbox "Hoy" con el plan lleno: sale "¿Qué tarea reemplazas?"; "Sacar" | ok, entra en el lugar 1 y la que sale queda anotada para hoy |
+| 13 | Eliminar y "Deshacer" | ok, en la base se ven las dos operaciones |
+| 14 | "Para después, sin fecha" y, desde esa lista, "Al Inbox" | ok |
+| 15 | Poner hora a una tarea (9:00 am, 1 hora) | ok |
+| 16 | Poner la misma hora a otra tarea | ok: el servicio la rechaza y no se guarda |
+| 17 | Quitar hora | ok |
+| 18 | Cambiar el nombre | ok |
+| 19 | Perfil: "Invitar" muestra un código | ok |
+| 20 | Con la otra cuenta: "Tengo un código" y aceptar | ok, queda "Racha con" la otra persona |
+| 21 | "Salir de la racha" (pregunta antes) | ok, vuelve a "Sin compañero" |
+| 22 | "Mañana descanso" (pregunta antes) | ok, Racha dice "Mañana descanso" y cuenta |
+| 23 | Perfil: "Crear mi clave" | ok, se ve una vez |
+| 24 | Capturar en modo avión, **cerrar la app a la fuerza**, volver a tener red y abrir | ok: 0 guardadas sin red, 1 al volver, sin repetir |
+| 25 | Confirmar mañana en modo avión | ok: "Sin conexión. Tu plan todavía no se confirmó." y botón "Esperando conexión"; en la base, sin confirmar |
+| 26 | Volver a tener red y "Reintentar" | ok: confirma, lleva a Racha, y en la base hay un solo pedido |
 
 ### Sin probar todavía
 
-| # | Qué |
-|---|---|
-| 1 | Poner, cambiar y quitar la hora de una tarea |
-| 2 | Reemplazar una tarea con el plan lleno desde el Inbox |
-| 3 | "Mañana descanso" |
-| 4 | Eliminar y "Deshacer" |
-| 5 | "Deshacer" después de marcar hecha |
-| 6 | Salir de la racha |
-| 7 | Cambiar el nombre |
-| 8 | Para después: "Al Inbox" y "Poner fecha" |
-| 9 | Teléfono angosto (360 de ancho) y títulos largos |
+| # | Qué | Por qué |
+|---|---|---|
+| 1 | "No pudimos comprobar la confirmación." (el pedido salió y se perdió la respuesta) | Hay que cortar la red justo a mitad del pedido. El código está; falta provocarlo |
+| 2 | Volver la conexión pasada la medianoche | Hay que cambiar la hora del teléfono |
+| 3 | Teléfono angosto (360 de ancho) y títulos largos | Falta un emulador de ese tamaño |
 
 ### No se puede probar en local
 
@@ -87,11 +98,26 @@ cada paso se miró la pantalla y, donde aplica, la base.
 
 | Fallo | Arreglo |
 |---|---|
-| Al cerrar sesión y entrar con otra cuenta, se seguía viendo el código y la clave de la persona anterior | Al salir, la app olvida todo lo de esa persona. La clave se olvida al salir de Perfil |
+| Al cerrar sesión y entrar con otra cuenta, se seguía viendo el código y la clave de la persona anterior | Al salir, la app olvida todo lo de esa persona y corta los pedidos en curso. La clave se olvida al salir de Perfil |
 | Al terminar todo lo elegido decía "Hoy sin plan" en vez de "Listo por hoy" | La app usa el estado que da el servicio |
 | A una persona nueva la racha le mostraba siete días como "Se reinició" | El servicio ya no devuelve días anteriores a la cuenta |
 | El campo de "Tengo un código" no recibía el texto | El campo toma el foco al abrirse |
 | Una prueba de la racha contaba parejas de toda la base | Cuenta solo las de sus personas ficticias |
+| El aviso "Sin conexión" se apagaba solo aunque nada hubiera llegado | Solo se apaga cuando un pedido llega de verdad |
+| La entrada por correo estaba apagada en el servicio local | Prendida solo en local, para las cuentas ficticias |
+
+## Arreglos de la revisión 8 de Codex
+
+| # | Qué pedía | Estado |
+|---|---|---|
+| 1 | Pedidos en curso al cerrar sesión | Hecho: se cancelan, y una respuesta de una sesión anterior se descarta |
+| 2 | Dos "Crear mi clave" a la vez | Hecho y probado con dos conexiones |
+| 3 | La captura se guarda primero y se envía después | Hecho y probado cerrando la app a la fuerza |
+| 4 | Un solo envío a la vez; quitar solo la que se envió; si se rechaza, avisar con el texto | Hecho. El rechazo no se provocó en pantalla |
+| 5 | Cola por cuenta; no cerrar sesión por un fallo pasajero | Hecho. No probado en pantalla |
+| 6 | Cuentas de prueba solo en la versión de pruebas; lo local no va a la nube | Hecho: el código vive en `src/debug`; avisos en `supabase/README.md` |
+| 7 | Confirmar con mala conexión | Hecho; probado el caso "sin conexión", falta el de "respuesta perdida" |
+| 8 | No editar migraciones ya aplicadas | Hecho: los cambios pasaron a la migración nueva; probada la actualización sin reiniciar |
 
 ## Incidentes de la sesión de pruebas
 

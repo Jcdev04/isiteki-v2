@@ -353,11 +353,23 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
             if (plannable && !view.confirmed) {
                 Gap(20.dp)
                 val min = if (isToday) 1 else 2
-                MainButton(
-                    if (chosen.size >= min) "Confirmar $word" else if (isToday) "Elige una para confirmar" else "Elige 2 para confirmar",
-                    enabled = chosen.size >= min && !store.offline && !store.loading,
-                ) { store.plan(view.day, chosen.map { it.id }) { if (isTomorrow) onConfirmedTomorrow() else onBack() } }
-                if (isTomorrow) Quiet("Mañana descanso", modifier = Modifier.fillMaxWidth()) { askRest = true }
+                val after = { if (isTomorrow) onConfirmedTomorrow() else onBack() }
+                val pending = store.pendingPlan?.takeIf { it.day == view.day }
+                if (pending != null) {
+                    // Sent without an answer, or never sent: say which, and never "confirmed".
+                    Text(if (pending.sent) "No pudimos comprobar la confirmación." else if (store.offline) "Sin conexión. Tu plan todavía no se confirmó." else "Volvió la conexión. Tu plan todavía no se confirmó.",
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDE7E4)).padding(14.dp),
+                        style = T.second, color = C.danger)
+                    Gap(8.dp)
+                    if (!pending.sent && store.offline) MainButton("Esperando conexión", enabled = false) {}
+                    else MainButton(if (pending.sent) "Comprobar" else "Reintentar", enabled = !store.loading) { store.checkPlan(after) }
+                } else {
+                    MainButton(
+                        if (chosen.size >= min) "Confirmar $word" else if (isToday) "Elige una para confirmar" else "Elige 2 para confirmar",
+                        enabled = chosen.size >= min && !store.loading,
+                    ) { store.plan(view.day, chosen.map { it.id }, done = after) }
+                    if (isTomorrow) Quiet("Mañana descanso", modifier = Modifier.fillMaxWidth()) { askRest = true }
+                }
             }
             if (plannable && view.confirmed) {
                 Gap(16.dp)
@@ -460,7 +472,10 @@ fun ProfileScreen(store: Store, onBack: () -> Unit) {
     var askCode by remember { mutableStateOf(false) }
     var askKey by remember { mutableStateOf(false) }
     fun copy(text: String) {
-        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Isiteki", text))
+        // Marked as sensitive, so the system does not show it in the clipboard preview.
+        val clip = ClipData.newPlainText("Isiteki", text)
+        clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
         store.notice = "Copiado."
     }
 
