@@ -12,6 +12,7 @@
     <application
         android:label="Isiteki"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:supportsRtl="true"
         android:theme="@style/Theme.Isiteki">
         <activity

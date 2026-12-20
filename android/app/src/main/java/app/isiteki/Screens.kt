@@ -262,7 +262,7 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
     sheet?.let { TaskSheet(store, it) { sheet = null } }
     whenFor?.let { WhenSheet(store, it, startAtTime = false) { whenFor = null } }
     replaceFor?.let { ReplaceSheet(store, it) { replaceFor = null } }
-    fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { store.fixRejected(r, it); fixing = null } }
+    fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { if (store.fixRejected(r, it)) fixing = null } }
 }
 
 @Composable
@@ -310,7 +310,8 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
     }
     val chosen: List<Task> =
         if (view.confirmed || !plannable) view.tasks.filter { it.position != null && !it.done }.sortedBy { it.position }
-        else draft.mapNotNull { id -> pool.firstOrNull { it.id == id } }
+        // In doubt, what is shown is what was sent, in its order. Not a draft rebuilt after turning the phone.
+        else (if (store.pendingPlan?.day == view.day) store.pendingIds else draft).mapNotNull { id -> pool.firstOrNull { it.id == id } }
     val others = pool.filter { t -> chosen.none { it.id == t.id } }
 
     // The today this draft was made with. Confirming says so to the service,
@@ -428,7 +429,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
     val s = store.streak
     Column(Modifier.fillMaxSize()) {
         // Without connection the streak may be old: say from when it is.
-        Header("Racha", if (store.offline && store.savedAt > 0) "Última actualización, " + clock(
+        Header("Racha", if ((store.offline || store.fromCopy) && store.savedAt > 0) "Última actualización, " + clock(
             java.time.Instant.ofEpochMilli(store.savedAt).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }) else null)
         if (s == null) return@Column
         val n = s.optInt("streak")

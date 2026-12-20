@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-20, 12:40 am.
+Rama: `spec/03-app` · Última pasada: 2026-12-20, 1:00 am.
 
 ## Resumen
 
@@ -22,7 +22,7 @@ Rama: `spec/03-app` · Última pasada: 2026-12-20, 12:40 am.
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
 | Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (15 pruebas) | 15 de 15 |
 | La cola de capturas | la misma orden (14 pruebas) | 14 de 14 |
-| App en el emulador, a mano | ver abajo | 51 probadas, 5 sin probar |
+| App en el emulador, a mano | ver abajo | 55 probadas, 5 sin probar |
 | App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
 Las pruebas del conector se repitieron **después** del último cambio del
@@ -109,6 +109,10 @@ cada paso se leyó la pantalla y, donde aplica, se miró la base.
 | 49 | Tocar una tarea elegida mientras hay duda | ok: no abre sus acciones, dice "Primero termina de confirmar." |
 | 50 | "Comprobar" cuando el pedido **sí** había llegado | ok: lo detecta, no reenvía, lleva a Racha; una sola confirmación en la base |
 | 51 | Confirmar mañana normal y cambiar de pestaña varias veces | ok |
+| 52 | Abrir con una **copia de ayer** y el servicio congelado | ok: franja "Actualizando. Esto es la última copia, del sábado 19." y el encabezado dice "Última copia", no "Hoy" |
+| 53 | Con esa copia, tocar "Mañana" en una tarea del Inbox | ok: no se envía nada; en la base la tarea sigue en el Inbox |
+| 54 | Vuelve el servicio y se toca "Mañana" | ok: primero se pone al día y pide repetir; no mueve nada |
+| 55 | Tocar "Mañana" otra vez, ya con datos de hoy | ok: queda anotada para el mañana correcto |
 
 ### En la tablet real
 
@@ -188,9 +192,17 @@ Como no se sabe de quién es, la app no la envía ni la borra.
 | 5 | Repetición de la alarma en la zona del servicio | Sin hacer |
 | 6 | Volver a Racha al reconectar; reprogramar al dar el permiso; prueba de reintento | Hecho. Solo la prueba automática está probada |
 
-También nuevo: **la app abre sin internet** con la última copia (46, 47). Falta
-probar la copia de otro día ("Última copia del miércoles 23"): hay que cambiar
-la fecha del teléfono.
+También nuevo: **la app abre sin internet** con la última copia (46, 47).
+
+## Arreglos de la revisión 11 de Codex
+
+| # | Qué pedía | Estado |
+|---|---|---|
+| 1 | Una copia de ayer no manda tareas al día equivocado | Hecho y probado (52 a 55). La copia de ayer se fabricó cambiando las fechas del archivo guardado en el emulador |
+| 2 | Una confirmación buena no se ve "pendiente" | Hecho: al llegar el sí, la pantalla y la alarma lo saben al momento; una lectura empezada antes de una escritura se descarta y se repite. Sin probar en pantalla: el cruce no se puede provocar a mano |
+| 3 | En duda se muestra lo que se envió, en su orden | Hecho. Sin probar girando el teléfono |
+| — | Otra cuenta en el mismo teléfono | Hecho: una sola entrada en curso; la copia se guarda con el dueño anotado al empezar y nunca sin dueño; al caducar la sesión se borra la copia correcta. Nada de la app se copia a la nube ni a otro teléfono (`data_extraction_rules.xml`). Sin probar en pantalla |
+| — | Pronto | Hecho: orden de creación de `loadTurn`, y la hoja de corregir solo se cierra si se guardó. Sigue pendiente la fecha de la repetición de la alarma |
 
 ## Incidentes de la sesión de pruebas
 
