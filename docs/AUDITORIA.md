@@ -810,6 +810,22 @@ recarga, y al girar el teléfono la selección visible puede no ser la
 enviada. Para otra cuenta en el mismo teléfono quedan caminos por los que
 la copia de una persona queda guardada a nombre de otra.
 
+## Decimocuarta ronda: quinta revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `dc86c73` a `c69ba30`.
+Informe: `diseno/auditorias/auditoria-codex-12.md`.
+
+Queda **un arreglo** antes de que Jesús la use: si deja la app abierta
+de un día para otro y vuelve con internet lento, "Mañana" todavía puede
+mandar una tarea al día equivocado. La comparación de fechas solo se
+hacía con una copia o sin conexión; hay que hacerla siempre.
+
+Recomendación de Codex: hacer ese arreglo y **empezar a usarla con una
+sola cuenta**, sin otra ronda por casos raros. La sesión de diseño está
+de acuerdo: lo que queda solo pasa con otra cuenta en el mismo teléfono
+o en situaciones poco probables. Antes de meter tareas reales hay que
+cumplir la regla 6 de `REGLAS.md` (la base ya no se reinicia).
+
 ## Respuesta completa de Codex · primera ronda
 
 
