@@ -767,6 +767,65 @@ Lo que falta antes de datos reales:
 La sesión de diseño comprobó con Git lo que Codex no pudo: las dos
 migraciones viejas son idénticas a las de `spec/02-racha`.
 
+## Duodécima ronda: tercera revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `baefac8` a `4999ed9`.
+Informe: `diseno/auditorias/auditoria-codex-10.md`. Avisos de permisos:
+bien hechos. Lo demás, a medias; sin secretos nuevos ni forma de elegir
+de quién son los datos.
+
+Las revisiones empezaban a encontrar casos cada vez más raros. La sesión
+de diseño separó lo que importa para como Jesús la va a usar (una sola
+cuenta, su teléfono) y lo pidió primero:
+
+- **Antes de datos reales:** las recargas de pestañas (una respuesta vieja
+  puede pisar una nueva y mostrar "mañana pendiente" cuando ya se
+  confirmó), y confirmar con duda (bloquear la selección desde el primer
+  toque; no tratar una recarga fallida como confirmación fallida).
+- **Antes de que Julio u otra persona use el mismo teléfono que otra
+  cuenta:** los tres caminos de sesión (borrado de credenciales sin
+  comprobar, alarma tardía tras salir, dos entradas a la vez).
+- **Pronto:** corrección de una captura rechazada en un solo guardado, la
+  fecha en la repetición de la alarma, y volver a Racha al reconectar.
+- **Al crear el proyecto en la nube:** separar de verdad las cuentas
+  ficticias.
+
+Por qué: Jesús quiere usarla ya, sin perfeccionar. Lo que solo pasa al
+cambiar de cuenta en el mismo teléfono no le pasa a él.
+
+## Decimotercera ronda: cuarta revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `4999ed9` a `dc86c73`.
+Informe: `diseno/auditorias/auditoria-codex-11.md`. Recargas y corrección
+de capturas, bien; confirmar con duda, a medias.
+
+**Lo nuevo trajo un problema real para Jesús:** la copia para abrir sin
+internet. Si abre el jueves con la copia del miércoles y la conexión va
+lenta, "Mañana" puede mandar la tarea al jueves en vez del viernes. Se
+pidió: con una copia vieja, se puede leer y capturar, pero mover,
+completar o planificar espera a tener datos de hoy.
+
+También: una confirmación buena puede verse "Pendiente" si falla la
+recarga, y al girar el teléfono la selección visible puede no ser la
+enviada. Para otra cuenta en el mismo teléfono quedan caminos por los que
+la copia de una persona queda guardada a nombre de otra.
+
+## Decimocuarta ronda: quinta revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `dc86c73` a `c69ba30`.
+Informe: `diseno/auditorias/auditoria-codex-12.md`.
+
+Queda **un arreglo** antes de que Jesús la use: si deja la app abierta
+de un día para otro y vuelve con internet lento, "Mañana" todavía puede
+mandar una tarea al día equivocado. La comparación de fechas solo se
+hacía con una copia o sin conexión; hay que hacerla siempre.
+
+Recomendación de Codex: hacer ese arreglo y **empezar a usarla con una
+sola cuenta**, sin otra ronda por casos raros. La sesión de diseño está
+de acuerdo: lo que queda solo pasa con otra cuenta en el mismo teléfono
+o en situaciones poco probables. Antes de meter tareas reales hay que
+cumplir la regla 6 de `REGLAS.md` (la base ya no se reinicia).
+
 ## Respuesta completa de Codex · primera ronda
 
 
