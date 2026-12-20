@@ -41,11 +41,12 @@ Más adelante una web usa el mismo servicio.
 nada a controlar todo. El MCP tiene que ser bien hecho". Claude es la forma
 principal de manejar Isiteki. La app es para ver y para el toque rápido.
 
-La regla que sale de ahí: **todo lo que se hace en la app también se puede
-hacer hablando con Claude.** Tareas, plan, misiones, hábitos, áreas y
-contexto. Hay dos excepciones, porque viven en el teléfono: entrar a la
-cuenta y prender la alarma de una tarea. Por eso el conector se construye
-primero y con más cuidado que nada (ver "Conector MCP" en
+La regla que sale de ahí: **todo dato tuyo que la app puede ver o cambiar
+en el servicio también se puede ver o cambiar hablando con Claude.**
+Tareas, plan, misiones, hábitos, áreas, perfil y contexto. Lo que depende
+del aparato se queda en el teléfono: entrar a la cuenta, las alarmas, la
+cola sin conexión y las preferencias de la pantalla. Por eso el conector
+se construye primero y con más cuidado que nada (ver "Conector MCP" en
 `03-arquitectura.md`).
 
 ## Las palabras del producto
@@ -399,8 +400,9 @@ dibujadas en [`../diseno/`](../diseno/README.md).
 - Arrastrar bloques en la vista por horas.
 - Vista por horas en otros días que no sean hoy.
 - Tareas que se repiten. Lo que se repite es un hábito.
-- Racha propia de cada hábito, alarma de un hábito, crear hábitos desde
-  Claude.
+- Racha propia de cada hábito y alarma de un hábito.
+- Prender la alarma de una tarea desde Claude. Claude guarda la tarea y
+  dice cómo prenderla en la app.
 - El historial semanal de cada hábito (qué días lo hice).
 - Eliminar una tarea deslizándola.
 - Tareas hijas fuera de una misión.
@@ -492,7 +494,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
 | 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Decidió Claude: no. Son como tareas en el tiempo (hora, duración, se acomodan hoy), pero no entran en el plan de 3. Por qué: no se eligen cada noche; llenarían los tres lugares. Tras la auditoría de Codex: sí cuentan para saber qué horas están ocupadas, y Semana lo dice ("3 hábitos con hora") |
 | 19 | ¿Cuántos hábitos y áreas? | Decidió Claude: 6 y 6. Por qué: obliga a elegir. (Antes decía que seis hábitos cabían en una fila de Hoy. Codex lo midió y no caben con el título: con 5 o 6, el título va arriba y los círculos debajo) |
-| 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Los hábitos los lee; se crean en la app. Por qué: una hora inventada es una promesa que Jesús no hizo. Para los pasos de una misión puede proponer fechas, pero muestra el reparto y espera el sí |
+| 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Por qué: una hora inventada es una promesa que Jesús no hizo. **Los hábitos sí los crea y los marca desde Claude** (cambió con la decisión 32; antes solo los leía). Para los pasos de una misión puede proponer fechas, pero muestra el reparto y espera el sí |
 | 21 | ¿El botón "Hecha" es del color del área o siempre oscuro? | **Decidido: del color del área.** Codex lo prefería oscuro |
 | 22 | ¿Cada hábito elige su ícono? | Decidió Claude: sí, opcional. Si no, usa el de su área |
 | 23 | ¿Un hábito es otra cosa o es una tarea? | **Decidido por Jesús (2026-12-19): es una tarea programada que se repite.** El de hoy se puede mover de hora o saltar, solo por hoy |
@@ -501,10 +503,11 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 26 | ¿Cómo se llega a las acciones de una tarea? | Decidió Claude tras la auditoría de Codex: tocando su título. Mantener presionado queda como atajo. Por qué: lo que está escondido detrás de un gesto no se encuentra |
 | 27 | ¿Se elimina deslizando? | Decidió Claude tras la auditoría de Codex: no. Solo desde el menú, con "Deshacer". Por qué: dos formas de borrar y ninguna con vuelta atrás segura |
 | 28 | Si una tarea choca con un hábito, o un hábito nuevo con tareas ya anotadas | Decidió Claude tras la auditoría de Codex: el hábito queda sin hora ese día y sigue apareciendo. Un hábito ya no se rechaza entero por una cita suelta. Por qué: una cita de un día no puede volverse un problema de todos los días. Desde la decisión 31 ya ni siquiera hay que elegirlo: pasa solo, con aviso |
-| 31 | ¿La hora de un hábito es fija? | **Decidido por Jesús (2026-12-19): no, es sugerida** ("por ejemplo leer 8 pm, pero se puede modificar"). Decidió Claude cómo: el hábito se dibuja en su hora y la app no propone ese rato; pero una tarea puesta ahí entra sin freno y el hábito queda sin hora ese día, con un aviso suave antes de guardar. Esto afina el "sí bloquea" de la decisión 17: el hábito guarda su rato frente a las sugerencias, no frente a lo que Jesús elige a propósito |
 | 29 | Si deshago una tarea hecha y el plan ya está lleno | Decidió Claude tras la auditoría de Codex: vuelve como anotada de hoy. Por qué: el plan nunca pasa de 3 pendientes |
 | 30 | Si confirmo sin conexión | Decidió Claude tras la auditoría de Codex: la app distingue "no se envió" de "se envió y no llegó la respuesta", y conserva la fecha que se estaba planificando. Por qué: no decir "no se confirmó" cuando sí se confirmó |
-| 32 | ¿Quién maneja Isiteki: la app o Claude? | **Decidido por Jesús (2026-12-19): la IA primero** ("la AI va más que nada a controlar todo. El MCP tiene que ser bien hecho"). Decidió Claude cómo: todo lo que hace la app también se puede hacer desde Claude; por eso los hábitos y las áreas, que antes eran solo de la app, ganan herramientas en el conector (specs 06 y 07). Siguen solo en el teléfono: entrar a la cuenta y prender una alarma. Por qué: si Claude no puede hacer algo, Jesús tiene que abrir la app y la IA deja de ser lo principal. No lo revisó nadie |
+| 31 | ¿La hora de un hábito es fija? | **Decidido por Jesús (2026-12-19): no, es sugerida** ("por ejemplo leer 8 pm, pero se puede modificar"). Decidió Claude cómo: el hábito se dibuja en su hora y la app no propone ese rato; pero una tarea puesta ahí entra sin freno y el hábito queda sin hora ese día, con un aviso suave antes de guardar. Esto afina el "sí bloquea" de la decisión 17: el hábito guarda su rato frente a las sugerencias, no frente a lo que Jesús elige a propósito |
+| 32 | ¿Quién maneja Isiteki: la app o Claude? | **Decidido por Jesús (2026-12-19): la IA primero** ("la AI va más que nada a controlar todo. El MCP tiene que ser bien hecho"). Decidió Claude cómo, y Codex lo revisó en su quinta auditoría: todo dato de la persona que la app puede ver o cambiar en el servicio también se puede ver o cambiar desde Claude. Por eso los hábitos y las áreas, que antes eran solo de la app, ganan herramientas (specs 06 y 07), y Claude puede leer áreas, hábitos, una misión y el perfil. Lo que depende del aparato se queda en el teléfono: entrar a la cuenta, las alarmas, la cola sin conexión y las preferencias de la pantalla. Por qué: si Claude no puede hacer algo, Jesús tiene que abrir la app y la IA deja de ser lo principal |
+| 33 | ¿Cuánto decide Claude solo? | Decidió Claude, con la recomendación de Codex, **hasta que Jesús diga otra cosa**: Claude ordena y propone; para confirmar un plan, comprometer una hora, eliminar algo o cambiar una cita que ya existe, muestra la propuesta y espera el sí. Por qué: es la regla que ya había ("no inventar fechas ni horas"). Jesús dijo "la AI va a controlar todo"; falta preguntarle si quiere darle más libertad |
 
 Las reglas están escritas en las specs. No todas están dibujadas: la lista
 de estados que faltan en el lienzo está en `04-diseno.md`, "Lo que falta".
@@ -516,5 +519,6 @@ auditoría):
 
 1. En tu último día real de trabajo, ¿cuáles fueron las tres cosas más
    importantes que hiciste?
-2. ¿Qué hábitos tuyos necesitan una hora fija de verdad?
+2. ¿Qué hábitos tuyos necesitan una hora fija de verdad? **Respondida
+   (2026-12-19): ninguno. Son horas sugeridas** (decisión 31).
 3. ¿Julio está dispuesto a probar la racha contigo siete días?

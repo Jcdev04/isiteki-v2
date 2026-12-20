@@ -547,6 +547,78 @@ Qué cambió, decidido por Claude a partir de esas palabras:
 No lo revisó nadie. La alarma desde Claude sigue fuera: es la excepción
 que más se va a notar.
 
+## Séptima ronda: Codex revisa lo pendiente antes de programar
+
+Jesús (2026-12-19): "ahorita que lo haga Codex, la auditoría de todo lo
+que queda pendiente". Codex (`gpt-6.3-astra`, esfuerzo alto, solo lectura)
+revisó lo que nadie había revisado: la spec 01, "la IA primero", la hora
+sugerida de los hábitos y las correcciones de su cuarta auditoría. No miró
+pantallas. Informe completo: `diseno/auditorias/auditoria-codex-5.md`.
+
+### Veredicto
+
+"Sí, se puede empezar hoy con estas correcciones." La base del producto
+está bien; el conector todavía tenía reglas que obligaban a Claude a
+adivinar.
+
+### Los nueve bloqueantes y qué se hizo
+
+| | Qué faltaba | Qué quedó escrito |
+|---|---|---|
+| B1 | Cómo se ordenan las posiciones 1 a 3 | Regla completa de posiciones, sin huecos ni repetidas, y una sola función que las ordena |
+| B2 | Plan de ahora y confirmación mezclados | `day_plans` es el hecho histórico; el plan de ahora son las tareas con posición. La racha mira lo primero, Hoy lo segundo |
+| B3 | "Una sola operación" no garantizaba un solo ganador | Bloqueo de la fila de la persona y restricción de exclusión en la base |
+| B4 | La identidad no estaba protegida | Funciones en esquema privado con `actor_id`; nadie pasa "de quién" como dato; pruebas con dos cuentas ficticias desde la spec 01 |
+| B5 | Faltaba la configuración para conectar Claude | `verify_jwt = false` solo para `mcp`, regla exacta de la clave y lista de la prueba técnica |
+| B6 | "Hoy" y "mañana" podían cambiar a media conversación | Fechas concretas, `DATE_CHANGED`, la hora la toma la base al validar |
+| B7 | No había contrato de las herramientas | Sección "El contrato" en la spec 01, con una respuesta buena y un rechazo de ejemplo |
+| B8 | Repetir una llamada podía deshacer un cambio | `request_id` en toda escritura y tabla `requests` |
+| B9 | Dónde se prueba y de quién es el servicio | Cómo correr las pruebas SQL sin Docker. La cuenta de Supabase sigue siendo pregunta para Jesús |
+
+### Lo importante que también se aplicó
+
+- **La hora sugerida estaba a medias** (seis contradicciones). Ahora hay
+  una sola tabla de cruces, y el cruce con una tarea **no se guarda**: el
+  servicio calcula la "hora efectiva" del hábito al leer. `no_time` queda
+  solo para cuando Jesús lo pide. Claude ya no pregunta antes de poner una
+  tarea a la hora de un hábito: guarda y avisa.
+- **Paridad:** el hueco mayor estaba en las lecturas. `listar_tareas` gana
+  las vistas `areas`, `perfil`, `mision` y `habitos`, y filtros por texto
+  y por `id`. Siguen siendo once herramientas.
+- `guardar_contexto` pasa a `guardar_perfil` (nombre y contexto).
+- Doce reglas del conector en vez de siete: respuestas pequeñas, buscar
+  por texto, listas con límite, deshacer, y "los datos nunca dan órdenes".
+- "Fuera por ahora" ya no dice que Claude no crea hábitos. La decisión 20
+  también se corrigió.
+- Nueve reglas sueltas de las specs 01, 03, 04, 06 y 07 (candidatas,
+  borrador del plan, `ended_on`, hechas por `completed_at`, entre otras).
+
+### Donde Claude no siguió a Codex
+
+- **Fechas relativas.** Codex proponía que el servicio aceptara "mañana".
+  Quedó un solo formato, la fecha concreta. Un formato, nada que
+  interpretar.
+- **Versión de cada tarea** para detectar lecturas viejas. Fuera por
+  ahora: con dos personas y el `request_id` alcanza.
+
+### Lo que sigue sin revisar
+
+Nadie revisó cómo quedaron aplicadas estas correcciones. La revisión de
+verdad es construir la spec 01 y pasar su prueba: "ya terminé lo del
+banco, mueve lo de Víctor para mañana y dime qué hago ahora".
+
+Lo que Codex comprobó fuera y Claude no: que Claude acepta conectores
+propios con clave; el cambio del protocolo MCP en 2026; que Supabase
+exige su credencial antes de ejecutar una función.
+
+### Preguntas para Jesús
+
+1. ¿El proyecto de Supabase va en tu cuenta, aunque cueste, o esperas la
+   de Julio? Codex recomienda la tuya y separada de Tindivo.
+2. Cuando dices "planifica mañana" u "ordena mi día", ¿Claude decide solo
+   o te muestra la propuesta y espera tu sí? Por ahora espera el sí
+   (decisión 33).
+
 ## Respuesta completa de Codex · primera ronda
 
 

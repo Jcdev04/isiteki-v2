@@ -79,7 +79,8 @@ duración, un área y un ícono.
 - **Editar un hábito vale desde hoy en adelante.** Los días anteriores no
   se tocan.
 - "Dejar de repetir" lo saca de Hoy y de la lista, y conserva sus marcas.
-  No hay papelera ni lista de archivados por ahora.
+  No hay papelera ni lista de archivados por ahora. **Vale desde hoy:**
+  si lo dejo de repetir hoy, hoy ya no aparece.
 
 ## El hábito de hoy
 
@@ -93,9 +94,13 @@ sin hora") y cuatro filas:
 - **Hecho.** Lo marca.
 - **Cambiar hora solo hoy.** Abre solo la parte de la hora: las horas
   libres sugeridas (hasta dos), "Otra hora" y "Hoy sin hora". No tiene día,
-  ni alarma, ni duración: la duración es la del hábito. Debajo recuerda
-  "Mañana vuelve a las 4:00 pm." y el botón dice "Guardar". Si la hora está ocupada, avisa y
-  pide otra, igual que con una tarea.
+  ni alarma, ni duración: la duración es la del hábito. **Si el hábito no
+  tenía hora,** al ponerle una por primera vez dura 30 minutos. Debajo
+  recuerda "Mañana vuelve a las 4:00 pm." y el botón dice "Guardar". Si
+  mañana no toca ese hábito, la frase es "La próxima vez vuelve a las
+  4:00 pm." (el dibujo usa un hábito diario). Si la hora elegida la ocupa
+  una tarea pendiente u otro hábito, avisa y pide otra: ponerlo ahí lo
+  dejaría sin hora al instante.
 - **Hoy no.** Lo salta hoy. Sale el aviso "Caminar se omitió hoy ·
   Deshacer". No es fallar.
 - **Editar el hábito.** Abre el formulario; eso sí vale desde hoy en
@@ -130,6 +135,53 @@ Una cita de un día no puede volverse un problema de todos los días.
 - **Choca con otro hábito** en algún día que comparten: ahí sí pide otra
   hora. Dos hábitos a la misma hora chocarían todos los días.
 - La app no mueve nada sola.
+
+La regla, en una tabla (es la misma en todas las specs):
+
+| Qué se cruza | Qué pasa |
+|---|---|
+| Tarea con otra tarea pendiente | Se rechaza |
+| Tarea con un hábito pendiente | Se guarda la tarea y se avisa |
+| Hábito nuevo o editado con una tarea | Se guarda el hábito y se avisa |
+| Dos hábitos en un día que comparten | Se rechaza |
+| Hora que la app o Claude sugieren | Nunca sobre un hábito |
+| Tarea con algo ya hecho | Se permite |
+
+### La hora efectiva
+
+**El cruce con una tarea no se guarda en ningún lado: se calcula.** Cada
+vez que se lee un día, el servicio mira la hora que el hábito tiene ese
+día (la suya, o la que Jesús le cambió solo hoy) y revisa si alguna tarea
+pendiente se cruza con su rato.
+
+- Si ninguna se cruza, el hábito va a su hora.
+- Si alguna se cruza, su **hora efectiva** queda vacía: sale en "Sin
+  hora". No se escribe nada.
+- Cuando desaparece el último cruce, vuelve solo a la hora que tenía ese
+  día.
+
+Así no hay que escribir ni borrar excepciones cada vez que una tarea se
+mueve. Los casos, uno por uno:
+
+- **Una tarea larga ocupa dos hábitos seguidos:** los dos quedan sin
+  hora. Al quitarla, los dos vuelven.
+- **Dos tareas ocupan partes de un hábito largo:** quitar una todavía no
+  lo recupera. Vuelve cuando se va la última.
+- **Completar, eliminar, acortar o mover la tarea** libera el rato y el
+  hábito vuelve a su hora.
+- **Un hábito que hoy pasé de las 4:00 a las 6:00 pm** y quedó tapado
+  por una tarea, al liberarse vuelve a las 6:00, no a las 4:00.
+- **Un hábito que Jesús dejó "Hoy sin hora"** sigue sin hora aunque el
+  rato quede libre. Eso sí es una decisión suya y sí se guarda.
+- **Deshacer una tarea hecha** la vuelve pendiente: si su rato es el de
+  un hábito, la tarea conserva su hora y el hábito vuelve a quedar sin
+  hora.
+- Un hábito ya marcado o saltado no se desplaza: ya no ocupa su rato.
+
+Cada vez que una herramienta de tareas cambia algo, su respuesta trae la
+**lista de hábitos afectados**: los que quedaron sin hora y también los
+que la recuperaron. Con eso la app y Claude muestran el aviso gris sin
+calcular nada.
 
 ## Dónde se ve
 
@@ -220,33 +272,67 @@ hábito sencillo no obligue a mirar veinte opciones:
   `adjust_habit_day` y `habits`, como en `03-arquitectura.md`.
   - `habits` guarda `starts_on` (desde qué día existe), `duration_min` y
     `ended_on` (cuándo dejó de repetirse).
+  - **Qué días existe un hábito:** una fecha cuenta si `starts_on <=
+    fecha` y `ended_on` está vacío o `fecha < ended_on`. Dejar de repetir
+    hoy pone `ended_on` en hoy, así que hoy ya no sale.
+  - Un hábito sin hora que recibe hora por primera vez toma 30 minutos.
   - `habit_checks` tiene una fila por hábito y fecha, también fechas
     futuras, con `done`, `skipped`, `start_time` (otra hora solo ese día) y
-    `no_time` (ese día va sin hora). `done` y `skipped` nunca van juntos.
-- `organize` y `capture` aceptan, junto con una tarea, "dejar tal hábito
-  sin hora en esa fecha". Se guarda todo junto o nada.
+    `no_time`. `done` y `skipped` nunca van juntos.
+  - **`no_time` guarda solo una decisión de Jesús** ("hoy sin hora", o
+    sin hora en una fecha futura). Que una tarea tape al hábito no
+    escribe ninguna fila: es la hora efectiva, que se calcula al leer
+    (ver "La hora efectiva").
+- `organize` y `capture` no reciben nada sobre hábitos. Guardan la tarea;
+  la hora efectiva hace el resto. Su respuesta trae los hábitos
+  afectados.
 - `summary()` y la vista `resumen` de `listar_tareas` incluyen los hábitos
-  de hoy y si están marcados. Las vistas `dia` y `semana` traen los ratos
-  que ocupan los hábitos con hora, para que Claude sepa qué está libre.
+  de hoy y si están marcados. La vista `dia` trae **todos** los hábitos
+  de ese día con su hora efectiva, también los que quedaron sin hora. La
+  vista `semana` trae los ratos que ocupan. Así Claude sabe qué está
+  libre.
+- **Vista nueva `habitos` de `listar_tareas`** (llama a `habits`): todos
+  los hábitos activos, también los que hoy no tocan, con su definición
+  completa (nombre, días, hora sugerida, duración, área, ícono, desde
+  cuándo) y la lista de íconos válidos. Es lo que Claude lee antes de
+  editar uno.
 - **Dos herramientas nuevas** (decisión 32, "la IA primero": lo que hace
   la app también se hace desde Claude). Antes los hábitos solo se creaban
   y se marcaban en la app.
 
   | Herramienta | Llama a | Qué hace |
   |---|---|---|
-  | `guardar_habito` | `save_habit` | Crea un hábito, lo cambia "desde hoy en adelante" o lo deja de repetir. Mismos campos que el formulario: nombre, días, hora sugerida, duración, área, ícono. Lleva `client_id`: repetir la llamada no crea otro |
-  | `ajustar_habito` | `check_habit` y `adjust_habit_day` | Lo de un solo día: hecho, deshacer, "hoy no", otra hora solo hoy, sin hora (hoy o una fecha futura), o volver a lo normal |
+  | `guardar_habito` | `save_habit` | Crea un hábito, lo cambia "desde hoy en adelante" o lo deja de repetir. Mismos campos que el formulario: nombre, días, hora sugerida, duración, área, ícono. Un campo que no viene se conserva. Lleva `client_id` al crear: repetir la llamada no crea otro |
+  | `ajustar_habito` | `check_habit` y `adjust_habit_day` | Lo de un solo día. Cada llamada dice qué acción es (tabla de abajo) |
 
-  Las dos devuelven cómo quedó el hábito y su día. Aplican las mismas
-  reglas que la app: el séptimo activo se rechaza, solo se marca hoy, dos
-  hábitos a la misma hora se rechazan.
-- Instrucciones para Claude: no proponer hábitos como tareas del plan ni
-  contarlos como tareas hechas. Si Jesús pide una hora donde hay un
-  hábito, decirlo y preguntar; con su sí, puede dejar el hábito sin hora
-  ese día y anotar la tarea. Crear un hábito solo cuando Jesús pide algo
-  que se repite; si no está claro, preguntar "¿es de todos los días o solo
-  de hoy?". Marcarlo hecho solo cuando Jesús dice que lo hizo. Antes de
-  dejar de repetir uno, preguntar.
+  Las acciones de `ajustar_habito`, cada una con su nombre para que
+  Claude no tenga que adivinar:
+
+  | Acción | Qué hace | Cuándo |
+  |---|---|---|
+  | `hecho` | Lo marca | Solo hoy |
+  | `deshacer_hecho` | Lo desmarca. Conserva la hora cambiada de hoy | Solo hoy |
+  | `hoy_no` | Lo salta | Solo hoy |
+  | `recuperar` | Deshace "hoy no". Si su rato ya está tapado, vuelve sin hora y lo dice | Solo hoy |
+  | `cambiar_hora` | Otra hora solo ese día. Rechaza una hora ocupada | Solo hoy |
+  | `sin_hora` | Ese día va sin hora | Hoy o una fecha futura |
+  | `restablecer_hora` | Vuelve a la hora normal del hábito | Hoy o una fecha futura |
+
+  Las dos herramientas devuelven cómo quedó el hábito y su día. Aplican
+  las mismas reglas que la app: el séptimo activo se rechaza, solo se
+  marca hoy, dos hábitos a la misma hora se rechazan.
+- Instrucciones para Claude:
+  - No proponer hábitos como tareas del plan ni contarlos como tareas
+    hechas.
+  - **Si Jesús pide una hora donde hay un hábito, no preguntar.** Guardar
+    la tarea y avisar con la frase de la app: 'A esta hora sueles
+    caminar. Hoy "Caminar 20 minutos" queda sin hora.' La hora de un
+    hábito es sugerida (decisión 31).
+  - **Al proponer una hora por su cuenta, nunca el rato de un hábito.**
+  - Crear un hábito solo cuando Jesús pide algo que se repite; si no está
+    claro, preguntar "¿es de todos los días o solo de hoy?".
+  - Marcarlo hecho solo cuando Jesús dice que lo hizo.
+  - Antes de dejar de repetir uno, preguntar.
 - Cada persona solo ve y cambia sus hábitos y sus cambios de un día.
 
 ## Fuera de esta spec
@@ -266,18 +352,34 @@ día futuro (solo se puede dejar sin hora), lista de hábitos dejados.
   deja como no hecho; recuperarlo con su rato ocupado lo deja sin hora;
   hecho y saltado a la vez se rechaza; `plan_day`, `streak` y el conteo
   de `week` no cambian con hábitos; Julio no ve los hábitos de Jesús ni
-  sus cambios de un día.
-- **Desde Claude:** una prueba de punta a punta de `guardar_habito` y otra
-  de `ajustar_habito`. Y la prueba de Jesús: dice "crea el hábito leer a
-  las 8 de la noche", "ya caminé" y "hoy la caminata a las 6", y ve los
-  tres cambios en la app sin tocarla.
+  sus cambios de un día; dejar de repetir hoy lo quita desde hoy
+  (`fecha < ended_on`); un hábito sin hora que recibe hora toma 30
+  minutos.
+- **Desde Claude:** una prueba de punta a punta de `guardar_habito`, otra
+  de `ajustar_habito` (las siete acciones) y otra de la vista `habitos`.
+  Y la prueba de Jesús: dice "crea el hábito leer a las 8 de la noche",
+  "ya caminé" y "hoy la caminata a las 6", y ve los tres cambios en la
+  app sin tocarla.
 - **Pruebas SQL de los cruces** (pasaron aquí desde la spec 01, porque
-  aquí nacen las tablas): una tarea sobre el rato de un hábito con hora se
-  guarda, y ese día el hábito queda sin hora en la misma operación; al
-  quitar la tarea, el hábito recupera su hora; un hábito
-  cuya hora choca con tareas ya anotadas se puede guardar y esas fechas
-  quedan sin hora; dos hábitos a la misma hora en un día compartido se
-  rechazan; `week` y `day` devuelven los ratos de los hábitos.
+  aquí nacen las tablas). Todas comprueban la hora efectiva, y que **no
+  se escribe ninguna fila en `habit_checks` por el cruce:**
+  - una tarea sobre el rato de un hábito se guarda, y ese día la hora
+    efectiva del hábito queda vacía;
+  - al quitar, mover, acortar, completar o eliminar la tarea, el hábito
+    recupera su hora;
+  - una tarea que tapa dos hábitos seguidos deja a los dos sin hora;
+  - con dos tareas sobre un hábito largo, quitar una no lo recupera y
+    quitar la segunda sí;
+  - un hábito pasado hoy de 4:00 a 6:00 pm y tapado, al liberarse vuelve
+    a las 6:00;
+  - un hábito con "Hoy sin hora" sigue sin hora con el rato libre;
+  - deshacer una tarea hecha vuelve a dejar al hábito sin hora;
+  - la respuesta de `organize`, `capture` y `complete` trae los hábitos
+    afectados, también los que recuperan su hora;
+  - un hábito cuya hora cae sobre tareas ya anotadas se puede guardar y
+    esas fechas salen sin hora;
+  - dos hábitos a la misma hora en un día compartido se rechazan;
+  - `week` y `day` devuelven los hábitos con su hora efectiva.
 - Prueba en el teléfono: los ocho puntos de arriba. **La hoja del hábito
   de hoy se prueba desde la pestaña Hábitos,** porque la vista por horas
   todavía no existe; los bloques se prueban en la spec 07. Y comprobar

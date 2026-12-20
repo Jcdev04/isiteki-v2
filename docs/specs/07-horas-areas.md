@@ -92,6 +92,13 @@ Poner hora a una tarea ya existe desde las specs 01 y 03 (la hoja
   ícono de repetir delante del nombre y el alto de su duración. Tocarlo
   abre la hoja del hábito de hoy (spec 06): hecho, cambiar hora solo hoy,
   hoy no, editar el hábito.
+- **El bloque de un hábito va en su hora efectiva** (spec 06). Si una
+  tarea pendiente tapa su rato, el hábito no se dibuja como bloque: sale
+  en "Sin hora". Cuando la tarea se va, vuelve a su bloque. Por eso
+  tampoco aquí hay dos cosas en el mismo rato.
+- **Un hábito hecho se trata como una tarea hecha:** queda tachado y
+  delgado en su rato. Si otra pendiente usa ese rato, su bloque hecho no
+  se dibuja. Sigue marcado en la fila de hábitos y en la pestaña Hábitos.
 - **La hora actual es un punto rojo con una raya corta,** junto a la
   escala de horas. No cruza los bloques ni su texto.
 - De noche, la tarjeta amarilla "Planificar mañana" aparece también en
@@ -133,16 +140,28 @@ Julio hace lo mismo en su cuenta, con sus propias áreas.
 
 ## Servicio y conector
 
-- Función `save_area` y columnas `icon` y `position` en `areas`, como en
-  `03-arquitectura.md`.
+- Función `save_area`, como en `03-arquitectura.md`. **Las columnas
+  `icon` y `position` de `areas` nacen en la spec 01,** porque las áreas
+  ya se ven con su ícono desde la spec 03. Aquí solo se usan para crear y
+  cambiar.
 - La vista `dia` de `listar_tareas` ya devuelve hora y duración desde la
-  spec 01.
+  spec 01. Devuelve también **todos los hábitos de ese día con su hora
+  efectiva,** incluidos los que quedaron sin hora (spec 06). Es lo mismo
+  que dibuja esta pantalla.
+- **La vista `areas` de `listar_tareas`** existe desde la spec 01: nombre,
+  color, ícono y cuál es la de trabajo. Claude la necesita desde el primer
+  día para saber qué áreas hay. Aquí gana dos cosas:
+  - cuántas tareas, hábitos y misiones tiene cada área;
+  - el catálogo de colores e íconos válidos (seis y seis).
 - **Una herramienta nueva, `guardar_area`** (llama a `save_area`): crea un
   área, le cambia nombre, color o ícono, o la elimina. Es por la decisión
   32, "la IA primero"; antes las áreas solo se cambiaban en la app.
   Mismas reglas que la app: la séptima se rechaza, un nombre repetido
-  también. Instrucción para Claude: antes de eliminar un área, decir
-  cuántas tareas, hábitos y misiones quedan sin área y esperar el sí.
+  también. Un campo que no viene se conserva. **Crear lleva `client_id`:**
+  repetir la llamada no crea otra.
+- Instrucción para Claude: antes de eliminar un área, leer sus cantidades
+  en la vista `areas`, decir cuántas tareas, hábitos y misiones quedan sin
+  área y esperar el sí. Usar solo colores e íconos del catálogo.
 
 ## Fuera de esta spec
 
@@ -159,7 +178,9 @@ seis áreas, reordenar áreas, áreas dentro de áreas.
   dibuja, y que la agenda se alarga si hay algo fuera de su horario.
 - **Bloques de hábitos** (vienen de la spec 06): un hábito con hora sale
   como bloque, uno sin hora sale en "Sin hora", uno saltado no sale, y
-  tocar su bloque abre la hoja del hábito de hoy.
+  tocar su bloque abre la hoja del hábito de hoy. Uno tapado por una
+  tarea pendiente sale en "Sin hora" y vuelve a su bloque al liberarse.
+  Uno hecho cuyo rato usa otra pendiente no se dibuja.
 - En el teléfono: dos bloques de media hora seguidos se tocan sin
   fallar.
 - Pruebas SQL: la séptima área se rechaza; eliminar un área deja tareas,
@@ -167,7 +188,9 @@ seis áreas, reordenar áreas, áreas dentro de áreas.
   área de trabajo no le quita la marca; eliminarla apaga la preferencia;
   Julio no ve ni cambia las áreas de Jesús.
 - Desde Claude: una prueba de punta a punta de `guardar_area` (crear,
-  cambiar y eliminar).
+  cambiar y eliminar) y de la vista `areas` con sus cantidades. Crear dos
+  veces con el mismo `client_id` deja una sola área. La vista `dia`
+  devuelve los hábitos con su hora efectiva.
 - Prueba en el teléfono: los cinco puntos de arriba. Y la que más importa:
   con la vista por horas abierta, ¿sigue claro en tres segundos qué hacer
   primero?

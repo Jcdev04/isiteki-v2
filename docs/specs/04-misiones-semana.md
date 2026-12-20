@@ -40,6 +40,9 @@ cumplida.
 - Se marca cumplida a mano. Completar todos los pasos no la cierra.
 - Si pasa su fecha sin marcarla, sigue arriba en Hoy preguntando
   "¿Cumplida?" con dos respuestas: **Sí** y **Cambiar fecha**.
+- **"Fecha fija" quiere decir que no se mueve sola.** La fecha de una
+  misión solo cambia por una acción expresa: "Cambiar fecha" en la app o
+  pedírselo a Claude. Ninguna regla la corre.
 - Cambiar la fecha de una misión no mueve sus pasos solos. Claude ofrece
   reacomodarlos; en la app se mueven uno por uno.
 - Eliminar una misión deja sus pasos como tareas sueltas.
@@ -83,7 +86,9 @@ Se abre tocando una misión en cualquier lugar.
 - La barra dice cuántos pasos van hechos. Es información: llenarla no
   cierra la misión.
 - **"Marcar misión cumplida" aparece el día de la misión,** no antes.
-  Hasta entonces lo dice la misma línea del avance.
+  Hasta entonces lo dice la misma línea del avance. La regla vive en el
+  servicio: marcarla cumplida antes de su fecha se rechaza también desde
+  Claude, no solo se esconde el botón.
 - "En 2 días" va con el color suave del área, no en amarillo: el amarillo
   es solo de la racha.
 - Los pasos van juntos en una sola tarjeta, con la misma fila de tarea del
@@ -101,7 +106,8 @@ Se abre tocando una misión en cualquier lugar.
   y espera el sí** antes de guardar. Es la única vez que Claude propone
   fechas; la regla de "no inventar fechas" de la spec 01 sigue valiendo
   para todo lo demás. Si un paso lleva hora, vale la regla de una cosa a
-  la vez.
+  la vez: sobre otra tarea pendiente se rechaza; sobre un hábito se
+  guarda y se avisa (decisión 31).
 - **Desde la app:** en la pantalla de un día, el botón "Misión", al lado
   del campo para anotar. Pide solo el título; el área se toca después. Los
   pasos se agregan en la pantalla de la misión. Esto no se recorta: una
@@ -150,7 +156,10 @@ Pestaña entre Inbox y Racha. Su aspecto está en
   no "Libre": ese día ya tiene ratos ocupados y aceptar una reunión a
   esa hora chocaría.
 - **La barra de arriba** cuenta las tareas hechas esa semana por área, con
-  los mismos colores. Sin área cuentan como "Sin área", en gris.
+  los mismos colores. Sin área cuentan como "Sin área", en gris. **Una
+  tarea cuenta en la semana y el día en que se terminó** (`completed_at`,
+  en hora de Lima), no en su fecha prevista. Lo mismo vale para "6
+  hechas" de cada día.
 - Las flechas cambian de semana. La semana va de lunes a domingo.
 - Los hábitos no se listan en Semana ni cuentan en la barra. Solo se
   avisa cuántos tienen hora en un día sin tareas, como dice arriba.
@@ -167,11 +176,23 @@ Pestaña entre Inbox y Racha. Su aspecto está en
 
 | Herramienta | Qué hace |
 |---|---|
-| `guardar_mision` | Crea o cambia una misión con su fecha, área y pasos (cada paso con su día). Sirve también para marcarla cumplida o eliminarla |
+| `guardar_mision` | Cuatro acciones, cada una con su nombre: **crear** (título, fecha, área y pasos, cada paso con su día), **editar** (título, fecha o área, y agregar pasos), **cumplir** y **eliminar** |
 | `listar_tareas` vista `semana` | Los siete días con sus tareas, misiones y los ratos que ocupan los hábitos con hora, y las hechas por área. Acepta la fecha de inicio |
 | `listar_tareas` vista `misiones` | Misiones pendientes, días que faltan y pasos por hacer |
+| `listar_tareas` vista `mision` | Una misión, por su `id`: sus datos y **todos** sus pasos, también los hechos. Es la pantalla de una misión, para Claude |
 
 La vista `resumen` pasa a incluir la próxima misión.
+
+Reglas de `guardar_mision`:
+
+- **Crear lleva `client_id`:** repetir la llamada no crea otra misión.
+- **Agregar pasos no reemplaza los que ya hay.** Editar una misión nunca
+  borra ni cambia sus pasos. Mover, completar o ponerle hora a un paso se
+  hace con las herramientas de tareas, porque un paso es una tarea.
+- **Cumplir antes de la fecha se rechaza** en el servicio, con un mensaje
+  que Claude pueda repetir: "Podrás marcarla cumplida el viernes."
+- **Eliminar** deja los pasos como tareas sueltas, y la respuesta lo dice.
+- Un campo que no viene se conserva.
 
 Instrucciones nuevas para Claude:
 
@@ -199,8 +220,15 @@ porcentaje de avance, mover todos los pasos al cambiar la fecha.
 - Pruebas SQL: los pasos aparecen como candidatas en su día; una misión no
   cuenta en el límite de 3; completar los pasos no la cierra; eliminarla no
   borra pasos; la semana va de lunes a domingo en hora de Lima; el conteo
-  por área incluye "Sin área"; un paso con hora sobre un rato ocupado se
-  rechaza; un paso nuevo nunca cae en una fecha pasada.
+  por área incluye "Sin área"; un paso con hora sobre otra tarea
+  pendiente se rechaza; un paso con hora sobre un hábito se guarda y la
+  respuesta avisa qué hábito queda sin hora; un paso nuevo nunca cae en
+  una fecha pasada; una tarea anotada el martes y terminada el miércoles
+  cuenta el miércoles; marcar cumplida una misión antes de su fecha se
+  rechaza; agregar un paso no toca los demás; crear dos veces con el
+  mismo `client_id` deja una sola misión.
+- Desde Claude: una prueba de punta a punta de `guardar_mision` (las
+  cuatro acciones) y de la vista `mision`.
 - Privacidad: Julio no ve misiones de Jesús.
 - Prueba final en el teléfono: los siete puntos de arriba, con una misión
   real de esta semana.

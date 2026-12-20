@@ -24,10 +24,18 @@ Es la primera spec que se corre si algo anterior se atrasa.
   de lado.
 - La vista `resumen` de `listar_tareas` lo devuelve junto con lo demás, así
   Claude lo lee al empezar cualquier conversación sobre tareas.
-- Herramienta nueva `guardar_contexto`: reemplaza el texto. Máximo 4 000
-  caracteres, para que siga siendo un resumen y no un diario. Llama a
-  `save_profile` (ver `03-arquitectura.md`). Cada persona solo lee y
-  cambia su propio contexto.
+- Herramienta nueva `guardar_perfil` (antes se llamaba
+  `guardar_contexto`). Cambia dos cosas por separado: el **nombre** y el
+  **contexto**. Un campo que no viene se conserva: guardar el contexto no
+  toca el nombre, y al revés. Llama a `save_profile` (ver
+  `03-arquitectura.md`).
+  - El contexto se reemplaza entero. Máximo 4 000 caracteres, para que
+    siga siendo un resumen y no un diario.
+  - El correo y el compañero de racha no se cambian desde aquí.
+  - Cada persona solo lee y cambia su propio perfil.
+- La vista `perfil` de `listar_tareas` existe desde la spec 01 (nombre y
+  zona horaria). Aquí gana el contexto, y ya trae correo y compañero de
+  racha. Es la pantalla Perfil, para Claude.
 - Instrucción para Claude: antes de planificar o de revisar la semana, mira
   el contexto y haz una pregunta si algo no calza con las prioridades.
 
@@ -65,9 +73,34 @@ cada tarea con hora sonara, Jesús dejaría de poner horas.
   comprueba que la tarea siga pendiente y a esa hora; si no, no suena.
   Eso evita que suene una alarma vieja. No resuelve una tarea que Claude
   adelantó: esa puede no sonar. Se acepta en la primera versión.
+- **La app vuelve a programar todas sus alarmas cada vez que se abre.**
+  Lee las tareas con alarma y deja en el teléfono solo las que siguen
+  pendientes, con su hora de ahora.
 - Una tarea con alarma se reconoce por un despertador junto a su hora.
 - Se construye solo si la alarma de planificar ya funciona bien en su
   teléfono. Si no, este día se usa para arreglar esa.
+
+## Alarmas y Claude
+
+Claude no prende ni apaga alarmas: la alarma la programa el teléfono. Es
+la excepción de "la IA primero" que más se va a notar (decisión 32). Para
+que no se sienta como un muro:
+
+- **Cuando Jesús pide una alarma,** Claude guarda la tarea con su día y
+  su hora y responde: 'Guardé "Llamar al banco" para mañana a las 3:00
+  pm. La alarma todavía está apagada. Ábrela en Isiteki y activa "Sonar
+  una alarma".' Nunca dice que la alarma quedó puesta.
+- **Un enlace que abre esa tarea, si es viable.** La respuesta de la
+  herramienta trae un enlace que abre la app directo en esa tarea. Lleva
+  solo el identificador de la tarea, nunca credenciales. El teléfono
+  comprueba la sesión y que la tarea sea de quien la abre; Jesús prende
+  la alarma con un toque. Que el enlace funcione desde el chat de Claude
+  se comprueba al construir; si no, queda la frase sola.
+- **Si Claude mueve, elimina, completa o le quita la hora a una tarea
+  que tiene alarma,** lo avisa: la alarma vieja queda en el teléfono
+  hasta abrir la app. La respuesta de la herramienta trae ese aviso para
+  que Claude no tenga que acordarse.
+- No se agregan servidores de notificaciones para esto.
 
 ## Fuera de esta spec
 
@@ -76,10 +109,15 @@ que la app edite el contexto, historial del contexto, metas por horas.
 
 ## Cómo se prueba
 
-- Pruebas SQL: `guardar_contexto` respeta el máximo; `rings` sin hora se
-  rechaza; sacar la tarea del día apaga `rings`.
+- Pruebas SQL: `save_profile` respeta el máximo del contexto; guardar el
+  contexto no cambia el nombre y guardar el nombre no cambia el contexto;
+  `rings` sin hora se rechaza; sacar la tarea del día apaga `rings`.
+- Desde Claude: una prueba de punta a punta de `guardar_perfil` y de la
+  vista `perfil`. Cambiar la hora de una tarea con alarma devuelve el
+  aviso de abrir la app.
 - Prueba automática en la app: qué alarmas quedan programadas después de
   mover, completar y eliminar una tarea. Una alarma de una tarea que ya
-  no está a esa hora no suena.
+  no está a esa hora no suena. Al abrir la app después de cambios hechos
+  desde Claude, las alarmas quedan iguales a las del servicio.
 - Prueba final: en un chat nuevo, Claude conoce las prioridades de Jesús.
   Una tarea con alarma suena a su hora con el teléfono bloqueado.

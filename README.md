@@ -26,7 +26,7 @@ Jesús apruebe las specs.
 
 El diseño está en [`diseno/`](diseno/README.md): 32 pantallas en el estilo
 que eligió Jesús, "Tarjetas suaves", dibujadas en un lienzo de Claude
-Design. Eligió el estilo; las pantallas todavía se están afinando.
+Design. Eligió el estilo y aprobó las pantallas (2026-12-19).
 
 En [`prototipo/`](prototipo/README.md) queda el primer prototipo en HTML,
 en blanco y negro. **Jesús lo descartó;** se conserva solo como historial.
