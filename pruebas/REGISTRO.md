@@ -208,6 +208,42 @@ También nuevo: **la app abre sin internet** con la última copia (46, 47).
 | 12 | (revisión 12) Volver a la app al día siguiente, con datos en vivo de ayer | Hecho y probado (56 a 58). Se compara el día en que se cargaron los datos con el día de ahora, los dos con el reloj del teléfono en la zona del servicio: así un teléfono con la fecha mal puesta no queda bloqueado. En la prueba 58 el servicio seguía en el mismo día, así que la fecha final no distingue; lo que prueba el bloqueo es la 57 |
 | — | Pronto | Hecho: orden de creación de `loadTurn`, y la hoja de corregir solo se cierra si se guardó. Sigue pendiente la fecha de la repetición de la alarma |
 
+## Pantallas contra el diseño (20 dic)
+
+En el emulador, con la cuenta ficticia y las tareas de las capturas
+(`node tools/demo-data.mjs`). Cada pantalla se comparó con su imagen de
+`diseno/capturas`.
+
+| # | Qué | Resultado |
+|---|---|---|
+| 59 | Hoy con plan, Lo primero y "N más anotadas" | ok, como Hoy-lista. En la lista va solo la hora de inicio; el rango, solo en Lo primero |
+| 60 | Inbox, menú de una tarea, Para después | ok, como Inbox, Inbox-menu y Para-despues |
+| 61 | Plan lleno → "¿Qué tarea reemplazas?" → Sacar una | ok: entra la nueva como elegida 3; aviso corto con Deshacer |
+| 62 | Deshacer ese reemplazo | ok en la base: la nueva vuelve al Inbox y la que salió vuelve a su lugar |
+| 63 | ¿Cuándo? con hora en un día con tareas | ok: dos horas libres donde cabe la duración (11:00 am y 4:30 pm, después de la tarea de 3:00 a 4:30) |
+| 64 | Un día (mañana): Sacar al lado del título, chips enteros | ok, como Dia. Antes "Poner primera" salía cortado |
+| 65 | Racha sola, invitar (código), aceptar con la otra cuenta | ok, como Racha-sola y Racha-invitar; con compañero, como Racha |
+| 66 | Confirmar mañana con los dos | ok: la racha sube a 1, "Mañana listo", la lista dice "Confirmado la noche antes" |
+| 67 | Perfil, Conectar con Claude, crear clave | ok, como Perfil y Conectar-claude |
+| 68 | Pantalla de la alarma | ok, como Alarma (se abrió a mano con una versión de prueba; no se dejó así) |
+| 69 | Sin conexión: franja bajo el título, anotar algo | ok, como Sin-conexion: "1 anotación por enviar"; al volver la conexión llega sola |
+| 70 | Hecha y Deshacer en Lo primero | ok: la siguiente pasa a Lo primero en su color; Deshacer la deja pendiente en la base |
+| 71 | Ícono de la app y pantalla de apertura | ok: la marca de Entrar en vez del robot de Android |
+
+Arreglos de esta sesión:
+
+- **Se quedaba en "Algo falló"** aunque la sesión era válida: el servicio
+  contestaba 401 y el teléfono creía tener la llave fresca. Ahora pide una
+  nueva una vez y repite.
+- **La alarma repetida** pregunta por la fecha para la que se puso, aunque
+  pase la medianoche (pendiente de la revisión 11). Si la sesión caducó
+  mientras sonaba, también borra la copia guardada.
+- **Cálculo de horas libres** con pruebas automáticas (6 nuevas, 35 en total).
+
+Sin probar en esta sesión: el día de descanso, la confirmación sin
+conexión con el diseño nuevo y el mensaje de "puede estar atrasada" de la
+racha. La lógica no cambió; cambió cómo se ven.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una
