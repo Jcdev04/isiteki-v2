@@ -1,0 +1,73 @@
+# Servicio de Isiteki
+
+Aquí vive todo lo del proyecto de Supabase. Lo crea la spec 01.
+
+| Carpeta | Qué va ahí |
+|---|---|
+| `migrations/` | Las tablas, las reglas (funciones SQL) y RLS, en archivos SQL numerados por fecha |
+| `tests/` | Las pruebas SQL de cada regla (pgTAP) |
+| `functions/mcp/` | El conector de Claude: una función de Supabase en TypeScript que llama a las funciones SQL. No tiene reglas propias |
+| `config.toml` | La configuración del proyecto. No lleva claves |
+
+## Cómo está armado
+
+- Las tablas están en `public`. Nadie escribe directo en ellas: la app y
+  el conector solo pueden leer sus propias filas (RLS).
+- Las reglas viven en el esquema privado `app` y reciben un `actor_id`.
+  Nadie de fuera las puede ejecutar.
+- Hay dos entradas:
+  - `public.isiteki(op, args)`: la app. La persona sale de la sesión.
+  - `public.isiteki_mcp(key, op, args)`: el conector. La persona sale solo
+    de la clave `isk_…` verificada. Solo el servicio la puede ejecutar.
+    Devuelve `null` si la clave falta, no vale o está revocada.
+- Todo pasa por `app.run`, que bloquea la fila de la persona, repite la
+  respuesta guardada si llega el mismo `request_id`, y deshace todo si
+  algo se rechaza.
+
+## Claves
+
+Ninguna clave entra al repositorio: ni la del proyecto, ni la de
+servicio, ni las claves `isk_…` del conector. Las del proyecto se guardan
+en Supabase (`supabase secrets set`). La clave `isk_…` de cada persona se
+crea con `select app.issue_key('<id de la persona>')`, se muestra una sola
+vez en la terminal y en la base solo queda su huella (SHA-256).
+`.gitignore` bloquea los archivos `.env`.
+
+## Cuentas
+
+El registro está cerrado: las cuentas se crean a mano. Una cuenta nace con
+las áreas Trabajo (la de trabajo) y Personal. Para cargar otras al
+crearla (Jesús: Trabajo, Tindivo, Finanzas y Personal), se pasan en
+`raw_app_meta_data.areas`.
+
+## Pruebas
+
+**Regla:** las pruebas usan personas ficticias y terminan con `ROLLBACK`.
+Nunca se reinicia ni se borra en general una base con datos de uso diario.
+
+En una PC con Docker, contra la base local (puertos 553xx, para no chocar
+con otros proyectos):
+
+```bash
+supabase start
+supabase test db          # pgTAP: archivos de tests/*.sql
+```
+
+La prueba de dos pedidos a la vez necesita dos conexiones de verdad. Usa
+su propia persona ficticia y la borra al final. Solo en la base local:
+
+```bash
+docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres \
+  -v ON_ERROR_STOP=1 < supabase/tests/concurrency/two_writers.psql
+```
+
+Otra prueba con conexión real: que ni la app ni el conector puedan usar el
+reloj de prueba (`isiteki.fake_now`):
+
+```bash
+docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres \
+  -v ON_ERROR_STOP=1 < supabase/tests/concurrency/fake_now_locked.psql
+```
+
+Sin Docker: `pg_prove` contra la base del proyecto, con los datos de
+conexión fuera del repositorio. Cada archivo ya termina con `ROLLBACK`.
