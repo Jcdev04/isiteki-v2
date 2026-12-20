@@ -48,4 +48,5 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")   // the phone has its own; the tests on the PC need one
 }

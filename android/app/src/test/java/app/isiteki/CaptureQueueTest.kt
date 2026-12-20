@@ -1,0 +1,117 @@
+package app.isiteki
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CaptureQueueTest {
+    /** A phone's storage that can be told to fail. */
+    private class Memory : Slot {
+        val map = HashMap<String, String>()
+        var broken = false
+        override fun read(key: String) = map[key]
+        override fun write(key: String, value: String): Boolean { if (broken) return false; map[key] = value; return true }
+    }
+
+    private fun capture(id: String, title: String, day: String? = null): JSONObject {
+        val item = JSONObject().put("title", title)
+        if (day != null) item.put("day", day)
+        return JSONObject().put("items", JSONArray().put(item)).put("request_id", id)
+    }
+    private fun ids(q: CaptureQueue) = q.waiting().map { it.getString("request_id") }
+
+    @Test fun `what is added waits in order`() {
+        val q = CaptureQueue(Memory(), "ana")
+        assertTrue(q.add(capture("1", "uno")))
+        assertTrue(q.add(capture("2", "dos")))
+        assertEquals(listOf("1", "2"), ids(q))
+    }
+
+    @Test fun `it survives closing the app`() {
+        val phone = Memory()
+        CaptureQueue(phone, "ana").add(capture("1", "uno"))
+        assertEquals(listOf("1"), ids(CaptureQueue(phone, "ana")))
+    }
+
+    @Test fun `if the phone cannot save it says so and nothing is added`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "ana")
+        q.add(capture("1", "uno"))
+        phone.broken = true
+        assertFalse(q.add(capture("2", "dos")))
+        phone.broken = false
+        assertEquals(listOf("1"), ids(q))
+    }
+
+    @Test fun `only the answered one leaves, a newer one stays`() {
+        val q = CaptureQueue(Memory(), "ana")
+        q.add(capture("1", "uno"))
+        q.add(capture("2", "dos"))      // written while "1" was on its way
+        assertTrue(q.sent("1"))
+        assertEquals(listOf("2"), ids(q))
+    }
+
+    @Test fun `the same request id is kept for every retry`() {
+        val q = CaptureQueue(Memory(), "ana")
+        q.add(capture("1", "uno"))
+        assertEquals(q.waiting()[0].getString("request_id"), q.waiting()[0].getString("request_id"))
+        assertEquals("1", q.waiting()[0].getString("request_id"))
+    }
+
+    @Test fun `a rejected one is kept with its reason and does not block the next`() {
+        val q = CaptureQueue(Memory(), "ana")
+        q.add(capture("1", "muy largo", day = "2026-12-20"))
+        q.add(capture("2", "dos"))
+        assertTrue(q.reject("1", "El título es muy largo."))
+        assertEquals(listOf("2"), ids(q))
+        assertEquals(listOf(Rejected("1", "muy largo", "2026-12-20", "El título es muy largo.")), q.rejected())
+    }
+
+    @Test fun `a rejected one that cannot be kept stays in the line`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "ana")
+        q.add(capture("1", "uno"))
+        phone.broken = true
+        assertFalse(q.reject("1", "no"))
+        phone.broken = false
+        assertEquals(listOf("1"), ids(q))
+        assertTrue(q.rejected().isEmpty())
+    }
+
+    @Test fun `a corrected or discarded one leaves the rejected list`() {
+        val q = CaptureQueue(Memory(), "ana")
+        q.add(capture("1", "uno"))
+        q.reject("1", "no")
+        assertTrue(q.drop("1"))
+        assertTrue(q.rejected().isEmpty())
+    }
+
+    @Test fun `each person has their own queue on the same phone`() {
+        val phone = Memory()
+        CaptureQueue(phone, "ana").add(capture("1", "de ana"))
+        val beto = CaptureQueue(phone, "beto")
+        assertTrue(beto.waiting().isEmpty())
+        beto.add(capture("2", "de beto"))
+        assertEquals(listOf("1"), ids(CaptureQueue(phone, "ana")))
+        assertEquals(listOf("2"), ids(beto))
+    }
+
+    @Test fun `without a known person there is no queue`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "")
+        assertFalse(q.usable)
+        assertFalse(q.add(capture("1", "uno")))
+        assertTrue(q.waiting().isEmpty())
+        assertTrue(phone.map.isEmpty())
+    }
+
+    @Test fun `a queue from an older version, with no owner, is never sent as someone's`() {
+        val phone = Memory()
+        phone.map["items"] = JSONArray().put(capture("9", "vieja")).toString()
+        assertTrue(CaptureQueue(phone, "ana").waiting().isEmpty())
+        assertTrue(phone.map.containsKey("items"))   // and it is not deleted either
+    }
+}

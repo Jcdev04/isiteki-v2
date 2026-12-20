@@ -21,6 +21,19 @@ class AlarmTimesTest {
     @Test fun `no repeat past 11 30 pm`() = assertNull(AlarmTimes.repeat(at(23, 1)))
     @Test fun `no repeat across midnight`() = assertNull(AlarmTimes.repeat(at(23, 45)))
 
+    @Test fun `seconds do not take away the last repeat`() =
+        assertEquals(at(23, 30), AlarmTimes.repeat(LocalDateTime.of(2026, 12, 19, 23, 0, 1)))
+
+    private val today = java.time.LocalDate.of(2026, 12, 19)
+    @Test fun `without connection the day is tomorrow by the service's date`() =
+        assertEquals("2026-12-20", AlarmTimes.withoutConnection(today, null, false).first)
+    @Test fun `without connection it stays silent if that day was confirmed`() =
+        assertTrue(AlarmTimes.withoutConnection(today, "2026-12-20", true).second)
+    @Test fun `without connection it rings if the last thing known is of another day`() =
+        assertFalse(AlarmTimes.withoutConnection(today, "2026-12-19", true).second)
+    @Test fun `without connection it rings if nothing is known`() =
+        assertFalse(AlarmTimes.withoutConnection(today, null, false).second)
+
     @Test fun `snooze is offered early`() = assertTrue(AlarmTimes.canSnooze(at(21, 30)))
     @Test fun `snooze is not offered from 11 30 pm`() = assertFalse(AlarmTimes.canSnooze(at(23, 30)))
 }

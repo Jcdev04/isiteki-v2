@@ -2,6 +2,7 @@ package app.isiteki
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,36 +21,67 @@ class Offline(cause: Throwable, val sent: Boolean = false) : IOException(cause)
 class SignedOut : IOException("signed out")
 
 /**
+ * The person who asked is no longer the one signed in. What was asked is
+ * dropped in silence: its answer belongs to nobody on this screen.
+ */
+class Stale : java.util.concurrent.CancellationException("another session")
+
+/**
  * Talks to the service. The app has no rules of its own: every action is
  * one call to `isiteki(op, args)`, the same rules Claude uses.
  */
-class Api(context: Context) {
+class Api private constructor(context: Context) {
+    companion object {
+        @Volatile private var one: Api? = null
+        /** One for the whole app. The screens and the alarm share it, so there is one single idea of who is signed in. */
+        fun get(context: Context): Api = one ?: synchronized(this) { one ?: Api(context.applicationContext).also { one = it } }
+    }
+
     private val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
     private val base = BuildConfig.SUPABASE_URL
     private val anon = BuildConfig.SUPABASE_ANON_KEY
 
     val signedIn: Boolean get() = prefs.getString("refresh", null) != null
     val email: String get() = prefs.getString("email", "") ?: ""
-    val userId: String get() = prefs.getString("user_id", "") ?: ""
+    /** Whose session this is. A session saved by an older version did not keep it: then it is read from the token itself. */
+    val userId: String get() {
+        val saved = prefs.getString("user_id", "") ?: ""
+        if (saved.isNotEmpty()) return saved
+        val access = prefs.getString("access", null) ?: return ""
+        return runCatching {
+            val body = android.util.Base64.decode(access.split(".")[1], android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING)
+            JSONObject(String(body)).getString("sub")
+        }.getOrDefault("")
+    }
 
     // Grows each time someone signs out. An answer that started before is
     // from the previous person and is thrown away.
     @Volatile private var generation = 0
+    private val lock = Any()
+    private val refreshing = kotlinx.coroutines.sync.Mutex()
 
-    private fun saveSession(json: JSONObject, startedIn: Int) {
-        if (startedIn != generation) throw SignedOut()
+    /** Which session is open now. Whoever starts something notes it, and checks it again before using the answer. */
+    val session: Int get() = generation
+
+    // Checking the session and saving are one single step: credentials of
+    // someone who already left can never be written back.
+    private fun saveSession(json: JSONObject, startedIn: Int) = synchronized(lock) {
+        if (startedIn != generation) throw Stale()
         prefs.edit()
             .putString("user_id", json.optJSONObject("user")?.optString("id") ?: userId)
             .putString("access", json.getString("access_token"))
             .putString("refresh", json.getString("refresh_token"))
             .putLong("expires", System.currentTimeMillis() + json.optLong("expires_in", 3600) * 1000)
             .putString("email", json.optJSONObject("user")?.optString("email") ?: email)
-            .apply()
+            .commit()
+        Unit
     }
 
     fun signOut() {
-        generation++
-        prefs.edit().clear().apply()
+        synchronized(lock) {
+            generation++
+            prefs.edit().clear().commit()
+        }
     }
 
     /** Google gives an id token; the service turns it into a session. */
@@ -60,35 +92,53 @@ class Api(context: Context) {
     suspend fun signInWithPassword(email: String, password: String) =
         generation.let { g -> saveSession(post("/auth/v1/token?grant_type=password", JSONObject().put("email", email).put("password", password), null), g) }
 
-    private suspend fun token(): String {
-        val expires = prefs.getLong("expires", 0)
-        if (System.currentTimeMillis() < expires - 60_000) return prefs.getString("access", "")!!
-        val refresh = prefs.getString("refresh", null) ?: throw SignedOut()
-        val g = generation
+    /** The token of session `g`, renewed if needed. One renewal at a time. Never the token of another session. */
+    private suspend fun token(g: Int): String = refreshing.withLock {
+        val (access, refresh) = synchronized(lock) {
+            if (g != generation) throw Stale()
+            val fresh = System.currentTimeMillis() < prefs.getLong("expires", 0) - 60_000
+            (if (fresh) prefs.getString("access", null) else null) to prefs.getString("refresh", null)
+        }
+        if (access != null) return@withLock access
+        if (refresh == null) throw SignedOut()
         try {
             saveSession(post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", refresh), null), g)
         } catch (e: HttpError) {
             // Only a clear "no" from the service ends the session. A passing
-            // failure (the service is down, a bad gateway) does not.
-            if (e.status !in 400..499 || e.status == 429) throw Offline(e)
-            if (g == generation) signOut()
+            // failure (the service is down, a bad gateway) arrives as Offline.
+            synchronized(lock) { if (g != generation) throw Stale() }
+            signOut()
             throw SignedOut()
         }
-        return prefs.getString("access", "")!!
+        synchronized(lock) {
+            if (g != generation) throw Stale()
+            prefs.getString("access", "")!!
+        }
     }
 
     /** One operation of the service. Writes get a request id so a retry never repeats them. */
     suspend fun call(op: String, args: JSONObject = JSONObject(), write: Boolean = false): JSONObject {
+        val g = generation
         if (write && !args.has("request_id")) args.put("request_id", UUID.randomUUID().toString())
-        return post("/rest/v1/rpc/isiteki", JSONObject().put("op", op).put("args", args), token())
+        val answer = post("/rest/v1/rpc/isiteki", JSONObject().put("op", op).put("args", args), token(g))
+        if (g != generation) throw Stale()   // the person changed while it travelled
+        return answer
     }
 
-    suspend fun newKey(): String = postRaw("/rest/v1/rpc/isiteki_new_key", JSONObject(), token()).trim('"')
+    suspend fun newKey(): String {
+        val g = generation
+        val key = postRaw("/rest/v1/rpc/isiteki_new_key", JSONObject(), token(g)).trim('"')
+        if (g != generation) throw Stale()
+        return key
+    }
 
     val connectorUrl: String get() = "$base/functions/v1/mcp"
 
-    private suspend fun post(path: String, body: JSONObject, bearer: String?): JSONObject =
-        JSONObject(postRaw(path, body, bearer))
+    private suspend fun post(path: String, body: JSONObject, bearer: String?): JSONObject {
+        val text = postRaw(path, body, bearer)
+        // Half an answer is no answer: the service may have done it, we do not know.
+        return try { JSONObject(text) } catch (e: org.json.JSONException) { throw Offline(e, sent = true) }
+    }
 
     // The body is not kept: it may carry personal data and would end up in logs.
     private class HttpError(val status: Int) : IOException("HTTP $status")
@@ -111,6 +161,8 @@ class Api(context: Context) {
         try {
             // From here the request left: if the answer is lost, the service may have done it.
             val status = try { conn.responseCode } catch (e: IOException) { throw Offline(e, sent = true) }
+            // The service is down or busy: the same as a lost answer, never "it said no".
+            if (status >= 500 || status == 429) throw Offline(IOException("HTTP $status"), sent = true)
             if (status >= 400) throw HttpError(status)
             try { conn.inputStream.bufferedReader().use { it.readText() } } catch (e: IOException) { throw Offline(e, sent = true) }
         } finally {

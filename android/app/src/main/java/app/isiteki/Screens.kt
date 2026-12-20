@@ -207,12 +207,28 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
 
 @Composable
 fun InboxScreen(store: Store, onLater: () -> Unit) {
+    var fixing by remember { mutableStateOf<Rejected?>(null) }
     var sheet by remember { mutableStateOf<Task?>(null) }
     var whenFor by remember { mutableStateOf<Task?>(null) }
     var replaceFor by remember { mutableStateOf<Task?>(null) }
     Column(Modifier.fillMaxSize()) {
         Header("Inbox", if (store.inbox.isEmpty()) "Nada pendiente de decidir" else "${store.inbox.size} por decidir")
         Screen {
+            // What the service did not accept stays here until it is corrected or discarded.
+            store.rejected.forEach { r ->
+                Card(color = Color(0xFFFDE7E4)) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+                        Text("No se guardó", style = T.small, color = C.danger)
+                        Text(r.title, style = T.row, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(r.reason, style = T.second)
+                    }
+                    Row(Modifier.padding(horizontal = 8.dp).padding(bottom = 4.dp)) {
+                        Quiet("Corregir") { fixing = r }
+                        Quiet("Descartar", C.danger) { store.dropRejected(r) }
+                    }
+                }
+                Gap(8.dp)
+            }
             store.inbox.forEach { task ->
                 Card {
                     Row(Modifier.padding(start = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -245,6 +261,7 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
     sheet?.let { TaskSheet(store, it) { sheet = null } }
     whenFor?.let { WhenSheet(store, it, startAtTime = false) { whenFor = null } }
     replaceFor?.let { ReplaceSheet(store, it) { replaceFor = null } }
+    fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { store.fixRejected(r, it); fixing = null } }
 }
 
 @Composable
@@ -295,9 +312,23 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
         else draft.mapNotNull { id -> pool.firstOrNull { it.id == id } }
     val others = pool.filter { t -> chosen.none { it.id == t.id } }
 
-    fun choose(t: Task) { if (view.confirmed) store.choose(t, view.day) else if (draft.size < 3) draft = draft + t.id else store.notice = "Tu plan ya tiene 3. Saca una primero." }
-    fun unchoose(t: Task) { if (view.confirmed) store.unchoose(t) else draft = draft - t.id }
-    fun first(t: Task) { if (view.confirmed) store.choose(t, view.day, 1) else draft = listOf(t.id) + (draft - t.id) }
+    // The today this draft was made with. Confirming says so to the service,
+    // so a draft from before midnight is never confirmed as if nothing changed.
+    var seenToday by remember(view.day, view.confirmed) { mutableStateOf(store.today) }
+    val pending = store.pendingPlan?.takeIf { it.day == view.day }
+    // While a confirmation is in doubt the draft is what was sent: it cannot change.
+    fun locked(): Boolean { if (pending != null) store.notice = "Primero termina de confirmar."; return pending != null }
+
+    fun choose(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day) else if (draft.size < 3) draft = draft + t.id else store.notice = "Tu plan ya tiene 3. Saca una primero." }
+    fun unchoose(t: Task) { if (locked()) return; if (view.confirmed) store.unchoose(t) else draft = draft - t.id }
+    fun first(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day, 1) else draft = listOf(t.id) + (draft - t.id) }
+    // The day changed under the draft: say it once, and the next press is a decision made knowing it.
+    fun dayChanged(): Boolean {
+        if (seenToday == store.today) return false
+        seenToday = store.today
+        store.notice = "Ya es otro día. Revisa tu plan y confirma otra vez."
+        return true
+    }
     fun origin(t: Task) = when {
         t.place == "inbox" -> "Inbox"
         t.place == "later" -> "Para después"
@@ -354,20 +385,21 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
                 Gap(20.dp)
                 val min = if (isToday) 1 else 2
                 val after = { if (isTomorrow) onConfirmedTomorrow() else onBack() }
-                val pending = store.pendingPlan?.takeIf { it.day == view.day }
                 if (pending != null) {
                     // Sent without an answer, or never sent: say which, and never "confirmed".
-                    Text(if (pending.sent) "No pudimos comprobar la confirmación." else if (store.offline) "Sin conexión. Tu plan todavía no se confirmó." else "Volvió la conexión. Tu plan todavía no se confirmó.",
+                    val changed = store.planDayChanged
+                    Text(if (pending.sent) "No pudimos comprobar la confirmación." else if (store.offline) "Sin conexión. Tu plan todavía no se confirmó." else if (changed) "Ya es otro día. Tu plan no se confirmó." else "Tu plan todavía no se confirmó.",
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFDE7E4)).padding(14.dp),
                         style = T.second, color = C.danger)
                     Gap(8.dp)
                     if (!pending.sent && store.offline) MainButton("Esperando conexión", enabled = false) {}
-                    else MainButton(if (pending.sent) "Comprobar" else "Reintentar", enabled = !store.loading) { store.checkPlan(after) }
+                    else if (pending.sent) MainButton("Comprobar", enabled = !store.loading) { store.checkPlan(after) }
+                    else MainButton(if (changed && isToday) "Confirmar hoy" else "Reintentar", enabled = !store.loading) { store.retryPlan(after) }
                 } else {
                     MainButton(
                         if (chosen.size >= min) "Confirmar $word" else if (isToday) "Elige una para confirmar" else "Elige 2 para confirmar",
                         enabled = chosen.size >= min && !store.loading,
-                    ) { store.plan(view.day, chosen.map { it.id }, done = after) }
+                    ) { if (!dayChanged()) store.plan(view.day, chosen.map { it.id }, seenToday, done = after) }
                     if (isTomorrow) Quiet("Mañana descanso", modifier = Modifier.fillMaxWidth()) { askRest = true }
                 }
             }
@@ -382,7 +414,7 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
     if (askRest) Confirm("¿Mañana descansas?", "Cuenta para la racha. Tus tareas anotadas se quedan donde están.", "Confirmar descanso", onClose = { askRest = false }) {
-        store.plan(view.day, emptyList(), rest = true) { onConfirmedTomorrow() }
+        if (!dayChanged()) store.plan(view.day, emptyList(), seenToday, rest = true) { onConfirmedTomorrow() }
     }
 }
 
@@ -548,6 +580,10 @@ fun ProfileScreen(store: Store, onBack: () -> Unit) {
                         Text("Suena solo si mañana no está confirmado.", style = T.second)
                     }
                     Text("Cambiar", style = T.small)
+                }
+                PlanAlarm.problem(context)?.let { p ->
+                    Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().clickable { runCatching { context.startActivity(p.fix) } }
+                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp), style = T.second, color = C.danger)
                 }
             }
             Gap(24.dp)

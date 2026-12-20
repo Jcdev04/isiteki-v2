@@ -21,21 +21,29 @@ data class DayView(
 
 /** Everything the screens show. Loaded from the service; the app decides nothing. */
 class Store(app: Application) : AndroidViewModel(app) {
-    val api = Api(app)
+    val api = Api.get(app)
 
     // Captures wait here until the service says "saved". One queue per
     // person, kept in the phone: it survives closing the app and signing out.
+    // The rules of the queue are in CaptureQueue; this is only where it is kept.
     private val queuePrefs = app.getSharedPreferences("capture_queue", android.content.Context.MODE_PRIVATE)
-    private val queueLock = Any()
-    private val sending = Mutex()
-    private fun queueKey() = "items_" + api.userId
-    private fun readQueue() = JSONArray(queuePrefs.getString(queueKey(), "[]"))
-    private fun changeQueue(change: (JSONArray) -> JSONArray) = synchronized(queueLock) {
-        val q = change(readQueue())
-        queuePrefs.edit().putString(queueKey(), q.toString()).commit()
-        waiting = q.length()
+    private val slot = object : Slot {
+        override fun read(key: String) = queuePrefs.getString(key, null)
+        override fun write(key: String, value: String): Boolean {
+            val old = queuePrefs.getString(key, null)
+            if (queuePrefs.edit().putString(key, value).commit()) return true
+            // Not on the disk: then not in memory either, so nobody believes it was saved.
+            queuePrefs.edit().apply { if (old == null) remove(key) else putString(key, old) }.apply()
+            return false
+        }
     }
-    var waiting by mutableStateOf(readQueue().length()); private set
+    private var queue = CaptureQueue(slot, api.userId)
+    private val sending = Mutex()
+    var waiting by mutableStateOf(queue.waiting().size); private set
+    /** Captures the service did not accept. They stay until the person corrects or discards them. */
+    var rejected by mutableStateOf(queue.rejected()); private set
+    private fun showQueue() { waiting = queue.waiting().size; rejected = queue.rejected() }
+    private fun openQueue() { queue = CaptureQueue(slot, api.userId); showQueue() }
 
     var signedIn by mutableStateOf(api.signedIn); private set
     var offline by mutableStateOf(false); private set
@@ -62,7 +70,11 @@ class Store(app: Application) : AndroidViewModel(app) {
         // When the connection comes back, send what was waiting and reload.
         val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
         cm?.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) { if (signedIn && (offline || waiting > 0)) refresh() }
+            override fun onAvailable(network: android.net.Network) {
+                if (!signedIn) return
+                // A confirmation in doubt is settled first, by asking. It is never sent again by itself.
+                if (pendingPlan != null) checkPlan() else if (offline || waiting > 0) refresh()
+            }
         })
     }
 
@@ -82,8 +94,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 wentOffline()
                 notice = "Sin conexión. Eso necesita conexión."
             } catch (e: SignedOut) {
-                forget()
-                signedIn = false
+                signOut()   // the session ran out: the very same closing as leaving by hand
             } catch (e: Exception) {
                 android.util.Log.e("isiteki", "call failed: ${e.javaClass.simpleName}")
                 notice = "Algo falló. Prueba otra vez."
@@ -98,14 +109,14 @@ class Store(app: Application) : AndroidViewModel(app) {
     fun signInWithPassword(email: String, password: String) = run(true) {
         api.signInWithPassword(email, password)
         signedIn = true
-        waiting = readQueue().length()
+        openQueue()
         load()
     }
 
     fun signInWithGoogle(idToken: String) = run(true) {
         api.signInWithGoogle(idToken)
         signedIn = true
-        waiting = readQueue().length()
+        openQueue()
         load()
     }
 
@@ -115,6 +126,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         viewModelScope.coroutineContext.cancelChildren()
         PlanAlarm.cancelAll(getApplication())   // no alarm for someone who is not here
         api.signOut()
+        queue = CaptureQueue(slot, "")   // nobody signed in: no queue
         forget()
         signedIn = false
         loading = false
@@ -122,7 +134,7 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
-        waiting = 0; pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
+        waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null
         tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
         streak = null; name = ""; inviteCode = null; connectorKey = null; notice = null; undo = null
     }
@@ -138,6 +150,8 @@ class Store(app: Application) : AndroidViewModel(app) {
         tomorrow = summary.getString("tomorrow")
         nextDays = summary.getJSONArray("next_days").objects().map { it.getString("day") to it.getString("name") }
         tomorrowConfirmed = summary.getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed")
+        // The alarm keeps the last thing the service said, for when it cannot ask.
+        PlanAlarm.remember(getApplication(), tomorrow, summary.optString("timezone"), tomorrowConfirmed)
         streak = summary.optJSONObject("streak")
         if (streak?.optBoolean("has_partner") == true) inviteCode = null   // that code is used
         todayView = loadDay(today, withCandidates = false)
@@ -182,46 +196,55 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun changes(vararg change: JSONObject) = JSONObject().put("changes", JSONArray(change.toList()))
     private fun change(action: String, id: String) = JSONObject().put("action", action).put("id", id)
 
-    /** Write it down first, send it after: a capture is never lost, even if the app is closed meanwhile. */
-    fun capture(title: String, day: String? = null) = run {
+    /**
+     * Write it down first, send it after: a capture is never lost, even if
+     * the app is closed meanwhile. False: the phone could not save it, and
+     * the text must stay in the field.
+     */
+    fun capture(title: String, day: String? = null): Boolean {
         val item = JSONObject().put("title", title)
         if (day != null) item.put("day", day)
         val args = JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
-        changeQueue { it.put(args) }
-        try {
-            load()
-        } catch (e: Offline) {
-            wentOffline()
-            notice = when (waiting) {
-                0 -> "Anotada. Sin conexión para actualizar la pantalla."
-                1 -> "Guardada en este teléfono. Se enviará al volver la conexión."
-                else -> "$waiting anotaciones pendientes de enviar"
+        if (!queue.add(args)) {
+            notice = "No se pudo guardar en este teléfono. Tu texto sigue en el campo."
+            return false
+        }
+        showQueue()
+        run {
+            try {
+                load()
+            } catch (e: Offline) {
+                wentOffline()
+                notice = when (waiting) {
+                    0 -> "Anotada. Sin conexión para actualizar la pantalla."
+                    1 -> "Guardada en este teléfono. Se enviará al volver la conexión."
+                    else -> "$waiting anotaciones pendientes de enviar"
+                }
             }
         }
+        return true
     }
 
     /**
      * Sends what is waiting, oldest first, one sender at a time. Each one
-     * leaves the queue only when the service answered about it, and only
-     * that one (found by its request id), so a new capture is never stepped on.
+     * leaves the queue only when the service answered about it. One the
+     * service rejects is kept apart to be corrected, and the rest go on.
      */
     private suspend fun send() = sending.withLock {
         while (true) {
-            val q = readQueue()
-            if (q.length() == 0) return@withLock
-            val args = q.getJSONObject(0)
+            val args = queue.waiting().firstOrNull() ?: break
             val id = args.getString("request_id")
             val r = api.call("capture", JSONObject(args.toString()), write = true)
-            if (!r.optBoolean("ok")) {
-                // The service said no (it will say no again): tell the person, with the text.
-                val title = args.getJSONArray("items").getJSONObject(0).optString("title")
-                notice = "No se anotó \"$title\": ${r.optString("message")}"
-            }
-            changeQueue { old ->
-                JSONArray((0 until old.length()).map { old.getJSONObject(it) }.filter { it.getString("request_id") != id })
-            }
+            val saved = if (r.optBoolean("ok")) queue.sent(id) else queue.reject(id, r.optString("message"))
+            showQueue()
+            if (!r.optBoolean("ok")) notice = "Una anotación no se guardó. Está en Inbox para corregirla."
+            if (!saved) break   // the phone could not write: stop here, nothing was lost
         }
     }
+
+    /** A rejected capture, written again. The old one leaves only if the new one was saved. */
+    fun fixRejected(r: Rejected, title: String) { if (capture(title, r.day)) dropRejected(r) }
+    fun dropRejected(r: Rejected) { queue.drop(r.id); showQueue() }
 
     fun complete(task: Task, done: Boolean = true): Unit = run {
         val r = write("complete", JSONObject().put("id", task.id).put("done", done), say = !done)
@@ -277,14 +300,20 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     /** A confirmation that was sent, or could not be sent, and has no answer yet. */
-    data class PendingPlan(val day: String, val args: JSONObject, val sent: Boolean)
+    data class PendingPlan(val day: String, val args: JSONObject, val sent: Boolean) {
+        val seenToday: String get() = args.getString("expected_today")
+    }
     var pendingPlan by mutableStateOf<PendingPlan?>(null); private set
 
-    /** Confirms a day. `done` runs only if the service said yes. */
-    fun plan(day: String, ids: List<String>, rest: Boolean = false, done: () -> Unit = {}) = run(true) {
+    /**
+     * Confirms a day. `seenToday` is the today the person had on screen
+     * when they chose, not the one at the moment of pressing. `done` runs
+     * only if the service said yes.
+     */
+    fun plan(day: String, ids: List<String>, seenToday: String, rest: Boolean = false, done: () -> Unit = {}) = run(true) {
         // The date being planned, the today it was seen with and the request
         // id stay with the attempt: a retry is the same request, never a new one.
-        val args = JSONObject().put("day", day).put("expected_today", today)
+        val args = JSONObject().put("day", day).put("expected_today", seenToday)
             .put("task_ids", JSONArray(ids)).put("rest", rest)
             .put("request_id", java.util.UUID.randomUUID().toString())
         sendPlan(PendingPlan(day, args, sent = false), done)
@@ -302,21 +331,49 @@ class Store(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** "Comprobar": first ask the service whether that day got confirmed; only if not, send the same request again. */
-    fun checkPlan(done: () -> Unit) = run(true) {
+    /**
+     * "Comprobar", and what happens by itself when the connection returns:
+     * ask the service whether that day got confirmed. It only asks. If the
+     * day is not confirmed, the person decides with "Reintentar".
+     */
+    fun checkPlan(done: () -> Unit = {}) = run(true) {
         val p = pendingPlan ?: return@run
         try {
             val d = api.call("day", JSONObject().put("day", p.day))
-            if (d.getJSONObject("confirmation").getBoolean("confirmed")) {
+            val confirmed = d.getJSONObject("confirmation").getBoolean("confirmed")
+            load()
+            if (pendingPlan !== p) return@run
+            if (confirmed) {
                 pendingPlan = null
-                load()
                 done()
             } else {
-                sendPlan(p, done)
+                pendingPlan = p.copy(sent = false)   // now it is known: it did not arrive
             }
         } catch (e: Offline) {
             wentOffline()
         }
+    }
+
+    /** The day changed while the confirmation was in doubt. */
+    val planDayChanged: Boolean get() = pendingPlan?.let { today.isNotEmpty() && it.seenToday != today } == true
+
+    /**
+     * "Reintentar": the same request again, with the same id. If midnight
+     * passed and the day in doubt is now today ("Confirmar hoy"), it is a
+     * new decision of the person, so it is a new request for today.
+     */
+    fun retryPlan(done: () -> Unit) = run(true) {
+        val p = pendingPlan ?: return@run
+        if (!planDayChanged) { sendPlan(p, done); return@run }
+        if (p.day != today) {
+            pendingPlan = null
+            notice = "Ese día ya pasó. No se confirmó."
+            load()
+            return@run
+        }
+        val args = JSONObject(p.args.toString()).put("expected_today", today)
+            .put("request_id", java.util.UUID.randomUUID().toString())
+        sendPlan(PendingPlan(p.day, args, sent = false), done)
     }
 
     // ------------------------------------------------------ partner, profile

@@ -84,3 +84,17 @@ conexión fuera del repositorio. Cada archivo ya termina con `ROLLBACK`.
   es solo con Google.
 - La app real no trae la entrada con cuentas de prueba: ese código vive en
   `android/app/src/debug/` y no se compila en la versión de publicación.
+
+### Paso obligatorio antes de subir a la nube
+
+Hoy esto depende de que alguien lea este aviso. El día que exista el
+proyecto, antes de subir nada:
+
+1. Poner la configuración de la nube aparte (`[remotes.<nombre>]`), con el
+   correo y contraseña apagados. Solo Google.
+2. Subir las migraciones sin `seed.sql`.
+3. Comprobar en la nube, antes de usarla: que no existen las cuentas
+   `@isiteki.local` y que entrar con correo y contraseña da error.
+4. Anotar esa comprobación en `pruebas/REGISTRO.md`.
+
+Sin estos cuatro pasos no se ponen datos reales.

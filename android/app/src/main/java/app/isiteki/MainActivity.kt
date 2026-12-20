@@ -80,8 +80,12 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     var inner by rememberSaveable { mutableStateOf(Inner.None) }
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Checked each time the app comes back: the person may have just changed it in the phone's settings.
+    var alarmProblem by remember { mutableStateOf<PlanAlarm.Problem?>(null) }
     LifecycleResumeEffect(Unit) {
         store.refresh()
+        alarmProblem = PlanAlarm.problem(context)
         onPauseOrDispose { }
     }
     BackHandler(inner != Inner.None) {
@@ -89,7 +93,6 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         inner = Inner.None
     }
     fun openDay(day: String) { store.open(day); inner = Inner.Day }
-    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
     LaunchedEffect(dayFromAlarm) { if (dayFromAlarm != null) { openDay(dayFromAlarm); onAlarmDayOpened() } }
 
@@ -98,6 +101,11 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         if (store.offline) {
             Text(if (store.waiting > 0) "Sin conexión. ${store.waiting} por enviar. Puedes seguir anotando." else "Sin conexión. Puedes seguir anotando.", Modifier.fillMaxWidth().background(C.ink).padding(12.dp),
                 style = T.second, color = androidx.compose.ui.graphics.Color.White)
+        }
+        alarmProblem?.let { p ->
+            // An alarm that cannot ring must never be a surprise at night.
+            Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().background(C.streakBg)
+                .clickable { runCatching { context.startActivity(p.fix) } }.padding(12.dp), style = T.second, color = C.streakInk)
         }
         Box(Modifier.weight(1f)) {
             when (inner) {
@@ -120,7 +128,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).height(68.dp)) {
                 Tab.entries.forEach { t ->
-                    Column(Modifier.weight(1f).fillMaxSize().clickable { tab = t; if (t == Tab.Racha) store.refresh() },
+                    Column(Modifier.weight(1f).fillMaxSize().clickable { tab = t; store.refresh() /* Claude may have changed things meanwhile */ },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                         Icon(t.icon, if (tab == t) C.ink else C.hint)
                         Text(t.label, style = T.small, color = if (tab == t) C.ink else C.hint,
@@ -135,9 +143,10 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
 
 /** The capture field: write and send. It asks nothing. */
 @Composable
-fun Capture(hint: String, onSend: (String) -> Unit) {
+fun Capture(hint: String, onSend: (String) -> Boolean) {
     var text by rememberSaveable { mutableStateOf("") }
-    fun send() { val t = text.trim(); if (t.isNotEmpty()) { onSend(t); text = "" } }
+    // The field is emptied only when the phone really saved what was written.
+    fun send() { val t = text.trim(); if (t.isNotEmpty() && onSend(t)) text = "" }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp)
             .clip(RoundedCornerShape(26.dp)).background(C.card).padding(start = 8.dp, end = 16.dp),

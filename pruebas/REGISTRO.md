@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-19, 11:50 pm.
+Rama: `spec/03-app` · Última pasada: 2026-12-20, 12:35 am.
 
 ## Resumen
 
@@ -20,8 +20,9 @@ Rama: `spec/03-app` · Última pasada: 2026-12-19, 11:50 pm.
 | Conector con el cliente oficial de MCP | `tools/mcp-client-check.mjs` | todo ok |
 | Una clave en la dirección web se rechaza | `tools/key-in-url-check.mjs` | 2 de 2, clave anulada después |
 | **La app y el conector ven lo mismo** | `tools/app-mcp-check.mjs` | 10 de 10 |
-| Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (10 pruebas) | 10 de 10 |
-| App en el emulador, a mano | ver abajo | 31 probadas, 6 sin probar |
+| Cuándo suena la alarma | `./gradlew :app:testDebugUnitTest` (15 pruebas) | 15 de 15 |
+| La cola de capturas | la misma orden (11 pruebas) | 11 de 11 |
+| App en el emulador, a mano | ver abajo | 45 probadas, 5 sin probar |
 | App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
 
 Las pruebas del conector se repitieron **después** del último cambio del
@@ -88,6 +89,20 @@ cada paso se leyó la pantalla y, donde aplica, se miró la base.
 | 29 | Tocar el aviso abre la pantalla amarilla con la hora | ok |
 | 30 | A las 11:47 pm no ofrece "Recordarme en 30 minutos" | ok |
 | 31 | "Planificar ahora" abre el día que tocaba y calla la alarma | ok |
+| 32 | Capturar un texto de 201 letras (el servicio lo rechaza) | ok: queda en Inbox como "No se guardó", con el motivo |
+| 33 | Cerrar la app a la fuerza con esa rechazada | ok: sigue ahí al volver |
+| 34 | "Corregir" la rechazada con un texto corto | ok: se guarda en el servicio y la rechazada sale de la lista |
+| 35 | "Descartar" una rechazada | ok |
+| 36 | Confirmar mañana con el servicio congelado (el pedido sale y la respuesta no llega) | ok: "No pudimos comprobar la confirmación." y botón "Comprobar" |
+| 37 | Cambiar las elegidas mientras hay esa duda | ok: no deja, dice "Primero termina de confirmar." |
+| 38 | "Comprobar" cuando el plan no había llegado | ok: solo pregunta; pasa a "Tu plan todavía no se confirmó." con "Reintentar". No reenvía solo |
+| 39 | "Reintentar" | ok: confirma y en la base queda una sola confirmación |
+| 40 | Alarma sin conexión, con mañana ya confirmado | ok: no suena |
+| 41 | Alarma sin conexión, mañana sin confirmar y **pantalla bloqueada** | ok: enciende la pantalla y abre la pantalla amarilla completa, con el día que dijo el servicio |
+| 42 | "Recordarme en 30 minutos" | ok: se calla y la repetición queda puesta 30 minutos después |
+| 43 | Quitar el permiso de avisos y abrir la app | ok: franja "La alarma de planificar no puede sonar…"; al tocarla abre los ajustes de avisos |
+| 44 | Cerrar sesión | ok: no queda ninguna alarma puesta ni nada recordado de esa persona |
+| 45 | Entrar con la otra cuenta | ok: no ve la captura rechazada de la primera; al volver la primera, sigue ahí |
 
 ### En la tablet real
 
@@ -99,10 +114,10 @@ una columna de 600 al centro. No se repitió ahí el recorrido completo.
 
 | # | Qué | Por qué |
 |---|---|---|
-| 4 | La alarma con el teléfono bloqueado (pantalla completa) | En el emulador se probó desbloqueado: sale como aviso arriba |
+| 4 | La alarma en el teléfono de Jesús (sonido, pantalla bloqueada, permisos de su Android) | En el emulador pasó. En la tablet no la hice sonar: era de madrugada |
 | 5 | La alarma después de reiniciar el teléfono | Falta reiniciar un dispositivo con la sesión abierta |
-| 6 | La alarma sin conexión, y que vuelva a sonar a los 30 minutos | El código está; falta provocarlo |
-| 1 | "No pudimos comprobar la confirmación." (el pedido salió y se perdió la respuesta) | Hay que cortar la red justo a mitad del pedido. El código está; falta provocarlo |
+| 6 | Que la repetición suene de verdad a los 30 minutos | Se comprobó que queda puesta; no se esperó la media hora |
+| 7 | Salir y entrar con otra cuenta justo mientras se renueva la sesión | Dura milisegundos; no se puede provocar a mano. Está cubierto en el código (un solo control de sesión) |
 | 2 | Volver la conexión pasada la medianoche | Hay que cambiar la hora del teléfono |
 | 3 | Teléfono angosto (360 de ancho) y títulos largos | Falta un emulador de ese tamaño |
 
@@ -136,6 +151,26 @@ una columna de 600 al centro. No se repitió ahí el recorrido completo.
 | 7 | Confirmar con mala conexión | Hecho; probado el caso "sin conexión", falta el de "respuesta perdida" |
 | 8 | No editar migraciones ya aplicadas | Hecho: los cambios pasaron a la migración nueva; probada la actualización sin reiniciar |
 
+## Arreglos de la revisión 9 de Codex
+
+| # | Qué pedía | Estado |
+|---|---|---|
+| 1 | Un solo control de sesión para la app y la alarma | Hecho: `Api` es uno solo en toda la app. Comprueba la sesión antes de guardar credenciales, de devolver una respuesta y de sonar. Caducar y salir a mano hacen el mismo cierre. El cruce exacto no se pudo provocar a mano |
+| 2 | La cola no pierde capturas | Hecho y probado (32 a 35, 45). Las rechazadas se guardan para corregir; el campo solo se vacía si el teléfono guardó; sin cuenta identificada no hay cola. 11 pruebas automáticas |
+| 3 | "Comprobar" no confirma algo ya cambiado | Hecho y probado (36 a 39). Falta probar "Confirmar hoy" pasada la medianoche |
+| 4 | La alarma sin conexión | Hecho y probado (40, 41): usa el día y la zona que dijo el servicio y la última confirmación conocida; sesión cerrada no suena |
+| 5 | La alarma no queda muda sin avisar | Hecho y probado con los avisos apagados (43). Los casos de Android 12 (alarmas exactas) y 14 (pantalla completa) están en el código y no se probaron: el emulador no los niega |
+| 6 | Cuentas ficticias en el servicio | Anotado como paso obligatorio en `supabase/README.md`. Se hace el día que exista el proyecto |
+
+De la lista "pronto": la repetición de las 11:00:01, la repetición tras reiniciar,
+la repetición vieja al cambiar la hora, "ver" y "disparar" separados, Android 8.0
+y las pruebas automáticas de la cola. Hechos. Probados solo los que tienen
+prueba automática.
+
+**La cola de una versión anterior.** Antes la cola se llamaba `items`, sin dueño.
+Esa versión solo estuvo en el emulador y en la tablet, con cuentas ficticias.
+Como no se sabe de quién es, la app no la envía ni la borra.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una
@@ -145,6 +180,12 @@ una columna de 600 al centro. No se repitió ahí el recorrido completo.
 - **Una clave de prueba salió en el registro de la sesión.** Era de la
   cuenta ficticia local. Se anuló en el momento. Las herramientas de
   prueba ya no imprimen claves.
+
+- Para probar "sin respuesta" congelé unos segundos la puerta del servicio local
+  (`docker pause supabase_kong_isiteki-v2`) y la devolví (`docker unpause`).
+  Con el cable (`adb reverse`), el modo avión no corta la conexión a la PC.
+- Para repetir pruebas borré a mano la confirmación de mañana de la cuenta
+  ficticia en la base local.
 
 ## Cómo repetir todo
 
