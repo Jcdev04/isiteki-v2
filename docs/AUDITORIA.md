@@ -713,6 +713,34 @@ nuevas).
 
 Codex no pudo correr las 155 pruebas: su copia no tenía Docker.
 
+## Décima ronda: Codex revisa la app Android
+
+El 20 de diciembre, Codex (solo lectura) revisó lo nuevo de `spec/03-app`
+(hasta `dc1e180`) frente a la racha ya revisada. Informe:
+`diseno/auditorias/auditoria-codex-8.md`.
+
+**Veredicto:** se puede seguir probando en local; todavía no con datos
+reales. El servicio mantiene separadas las cuentas y la racha de una
+cuenta nueva quedó bien. Los problemas están en la app.
+
+Ocho arreglos antes de usarla con datos reales:
+
+1. Al cambiar de cuenta en el mismo teléfono, una respuesta tardía puede
+   mostrar datos de la cuenta anterior, incluida su clave.
+2. Crear dos claves a la vez puede dejar las dos activas.
+3. Una captura puede perderse si Android cierra la app mientras se envía.
+4. La cola sin conexión borra capturas rechazadas y puede perder otras.
+5. Cerrar sesión borra todas las capturas pendientes.
+6. Las cuentas ficticias no están aisladas del todo: la entrada de prueba
+   está en el código normal, y la configuración local podría subirse a la
+   nube.
+7. Una confirmación perdida no se comprueba, y un reintento cuenta como
+   pedido nuevo.
+8. Se editaron migraciones viejas: una base ya creada no recibe esos
+   cambios. (Es la regla 6 de `REGLAS.md`.)
+
+Codex no pudo correr nada: su copia no tiene Docker ni Android.
+
 ## Respuesta completa de Codex · primera ronda
 
 
