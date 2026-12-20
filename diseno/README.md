@@ -10,7 +10,7 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   `fila6` con varias juntas. `fila6` tiene las del 19 de diciembre en la
   noche: entrar con Google, el compañero de racha por invitación y
   conectar con Claude. Ya no existe la de entrar con correo y código.
-- `auditorias/`: once informes, en orden.
+- `auditorias/`: doce informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
   - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
@@ -42,6 +42,9 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   - `auditoria-codex-10.md`: tercera revisión de la app (hasta
     `4999ed9`). Quedan sobre todo casos raros; la sesión de diseño
     separó lo que importa para el uso real de Jesús.
+  - `auditoria-codex-11.md`: cuarta revisión (hasta `dc86c73`). La copia
+    para abrir sin internet puede hacer que una tarea vaya al día
+    equivocado.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son cuatro capas:

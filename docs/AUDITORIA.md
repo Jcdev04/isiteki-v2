@@ -793,6 +793,23 @@ cuenta, su teléfono) y lo pidió primero:
 Por qué: Jesús quiere usarla ya, sin perfeccionar. Lo que solo pasa al
 cambiar de cuenta en el mismo teléfono no le pasa a él.
 
+## Decimotercera ronda: cuarta revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `4999ed9` a `dc86c73`.
+Informe: `diseno/auditorias/auditoria-codex-11.md`. Recargas y corrección
+de capturas, bien; confirmar con duda, a medias.
+
+**Lo nuevo trajo un problema real para Jesús:** la copia para abrir sin
+internet. Si abre el jueves con la copia del miércoles y la conexión va
+lenta, "Mañana" puede mandar la tarea al jueves en vez del viernes. Se
+pidió: con una copia vieja, se puede leer y capturar, pero mover,
+completar o planificar espera a tener datos de hoy.
+
+También: una confirmación buena puede verse "Pendiente" si falla la
+recarga, y al girar el teléfono la selección visible puede no ser la
+enviada. Para otra cuenta en el mismo teléfono quedan caminos por los que
+la copia de una persona queda guardada a nombre de otra.
+
 ## Respuesta completa de Codex · primera ronda
 
 
