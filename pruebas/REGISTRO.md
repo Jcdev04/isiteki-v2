@@ -75,7 +75,24 @@ Luego se creó la cuenta de Jesús (sin contraseña, zona America/Lima,
 Trabajo, Tindivo, Finanzas, Personal). El conector de Claude dice "API
 key" con "Authorization: Bearer": es lo que el conector espera.
 
-Falta: Claude de verdad con la clave de Jesús.
+### Claude de verdad (21 dic, 4:15 am)
+
+Jesús agregó el conector en Claude ("Agregar conector personalizado",
+"Clave de API", "Authorization: Bearer") con su clave.
+
+| Qué | Resultado |
+|---|---|
+| Claude se conecta y descubre las herramientas | ok (200) |
+| "anota para mañana: comprar pasajes" | ok: en la base, 1 tarea anotada para el martes 22, una sola escritura |
+
+Notas:
+- El primer intento dio 401: en el campo de la clave quedó pegada la
+  dirección del conector (se supo por la forma del encabezado, sin ver
+  su contenido, con un registro temporal ya quitado). Con la clave
+  correcta, conectó.
+- En cada conexión Claude manda primero un pedido que el conector
+  responde con 400, y sigue bien con los siguientes. No impide nada.
+  Sin investigar todavía.
 
 ## La app en el emulador, a mano
 
@@ -178,8 +195,8 @@ como una columna de 600 al centro.
 ### No se puede probar en local
 
 - Entrar con Google: necesita un proyecto de Google y el servicio en la nube.
-- Claude de verdad conectado al conector: ya hay dirección pública (ver
-  "En la nube"); falta que Jesús lo agregue con su clave.
+- Claude de verdad conectado al conector: probado en la nube el 21 dic
+  (ver "En la nube").
 
 ## Fallos encontrados al probar, ya corregidos
 
