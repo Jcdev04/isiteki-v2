@@ -12,6 +12,8 @@ val local = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 fun cfg(name: String) = "\"${local.getProperty(name, "")}\""
+// The release build uses the cloud: release.* settings, falling back to the plain ones.
+fun releaseCfg(name: String) = "\"${local.getProperty("release.$name", local.getProperty(name, ""))}\""
 
 android {
     namespace = "app.isiteki"
@@ -26,6 +28,30 @@ android {
         buildConfigField("String", "SUPABASE_URL", cfg("supabase.url"))
         buildConfigField("String", "SUPABASE_ANON_KEY", cfg("supabase.anonKey"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", cfg("google.webClientId"))
+        buildConfigField("boolean", "PASSWORD_SIGN_IN", "false")
+    }
+    // The signing key lives outside the repository; its path and password
+    // come from local.properties (release.storeFile, release.storePassword).
+    val storeFile = local.getProperty("release.storeFile")
+    if (storeFile != null) {
+        signingConfigs {
+            create("release") {
+                this.storeFile = file(storeFile)
+                storePassword = local.getProperty("release.storePassword")
+                keyAlias = local.getProperty("release.keyAlias", "isiteki")
+                keyPassword = local.getProperty("release.storePassword")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (storeFile != null) signingConfig = signingConfigs.getByName("release")
+            buildConfigField("String", "SUPABASE_URL", releaseCfg("supabase.url"))
+            buildConfigField("String", "SUPABASE_ANON_KEY", releaseCfg("supabase.anonKey"))
+            buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", releaseCfg("google.webClientId"))
+            // Email and password for accounts made by hand, until Google is set up. Off unless asked.
+            buildConfigField("boolean", "PASSWORD_SIGN_IN", (local.getProperty("release.passwordSignIn") == "true").toString())
+        }
     }
     buildFeatures {
         compose = true
@@ -47,6 +73,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
+    // play-services-auth brings an old fragment; the release check refuses it (ActivityResult).
+    implementation("androidx.fragment:fragment:1.8.9")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")   // the phone has its own; the tests on the PC need one
 }

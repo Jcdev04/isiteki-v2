@@ -124,7 +124,16 @@ supabase db push                                   # migraciones nuevas, nunca -
 supabase functions deploy mcp --no-verify-jwt      # el conector
 ```
 
-La cuenta de Jesús se creó a mano, sin contraseña, con sus cuatro áreas.
+**Mientras no esté Google (decisión de Jesús, 21 dic):** la entrada con
+correo y contraseña está prendida en la nube, con las cuentas nuevas
+apagadas: solo entra una cuenta creada a mano. La cuenta de Jesús tiene
+contraseña, guardada en `%USERPROFILE%\.isiteki\isiteki-password.txt`. La
+app de publicación muestra el formulario solo si `local.properties` dice
+`release.passwordSignIn=true`. Cuando Google funcione: apagar el correo
+en la nube (`external_email_enabled = false`), quitar esa línea y volver
+a armar la app.
+
+La cuenta de Jesús se creó a mano, con sus cuatro áreas.
 Su clave del conector la genera él, en su propia terminal:
 `node tools/new-key.mjs <su correo>`. Se ve una sola vez y anula la
 anterior.

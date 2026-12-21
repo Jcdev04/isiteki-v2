@@ -94,6 +94,24 @@ Notas:
   responde con 400, y sigue bien con los siguientes. No impide nada.
   Sin investigar todavía.
 
+### La app de publicación contra la nube (21 dic, 4:28 am)
+
+Firmada con la llave de publicación (fuera del repositorio), instalada en
+la tablet SM-T733 en lugar de la de prueba. Entrada con correo y
+contraseña mientras no esté Google (ver `supabase/README.md`).
+
+| Qué | Resultado |
+|---|---|
+| La pantalla de entrada no muestra Google ni cuentas de prueba | ok: solo correo y contraseña |
+| Contraseña equivocada | rechazada (`invalid_credentials`) |
+| Crear una cuenta nueva | rechazado (`signup_disabled`) |
+| Entrar con la cuenta de Jesús | ok, abre Hoy |
+| La tarea que Jesús anotó desde Claude | ok: aparece en Martes 22 como lo primero |
+
+Incidente: al escribir la entrada por `adb`, la contraseña cayó en el
+campo del correo y se vio en una captura. Se cambió enseguida por una
+nueva; la vieja ya no sirve.
+
 ## La app en el emulador, a mano
 
 Teléfono emulado de 1080 × 2400, contra el servicio en Docker. Después de
