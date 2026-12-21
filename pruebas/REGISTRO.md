@@ -4,7 +4,7 @@ Qué se probó, cómo y qué salió. Se actualiza cada vez que se corre algo.
 Todo se prueba **en local** (Supabase en Docker y el emulador de Android),
 con personas ficticias. Nada de esto toca datos reales.
 
-Rama: `spec/03-app` · Última pasada: 2026-12-20, 2:40 pm.
+Rama: `spec/03-app` · Última pasada: 2026-12-21, 3:28 am (tablet).
 
 ## Resumen
 
@@ -24,7 +24,7 @@ Rama: `spec/03-app` · Última pasada: 2026-12-20, 2:40 pm.
 | La cola de capturas | la misma orden (14 pruebas) | 14 de 14 |
 | Horas libres de ¿Cuándo? | la misma orden (8 pruebas) | 8 de 8 |
 | App en el emulador, a mano | ver abajo | 86 probadas, 4 sin probar |
-| App en una tablet real (Samsung SM-T733), por cable | ver abajo | abre, entra y carga; se ve centrada |
+| App en una tablet real (Samsung SM-T733), por cable | ver abajo | recorrido completo, 9 de 9, en horizontal y vertical |
 
 Las pruebas del conector se repitieron **después** del último cambio del
 servicio.
@@ -120,9 +120,23 @@ cada paso se leyó la pantalla y, donde aplica, se miró la base.
 
 ### En la tablet real
 
-Samsung SM-T733 conectada por cable (`adb reverse`), con la cuenta
-ficticia. Abre, entra y carga Hoy. En pantalla ancha la app queda como
-una columna de 600 al centro. No se repitió ahí el recorrido completo.
+Samsung SM-T733 (Android 14) conectada por cable (`adb reverse`), con la
+cuenta ficticia y la versión de esta rama. En pantalla ancha la app queda
+como una columna de 600 al centro.
+
+21 dic, 3:23 am, recorrido completo:
+
+| # | Qué | Resultado |
+|---|---|---|
+| T1 | Capturar desde el campo de abajo | ok, queda primera en el Inbox |
+| T2 | Inbox: "Mañana" | ok: "quedó para el martes 22" |
+| T3 | Planificar mañana: elegir otra y "Poner hora" 3:00 pm | ok, ¿Cuándo? cabe bien y guarda |
+| T4 | Confirmar mañana | ok: lleva a Racha, "Confirmaste a las 3:26 am" |
+| T5 | "Hecha" en lo primero | ok, en la base queda hecha |
+| T6 | "Deshacer" al instante | ok: vuelve a pendientes como elegida 1. Tocado tarde, el aviso ya se había ido |
+| T7 | Girar a vertical | ok, no se pierde nada y se ve bien |
+| T8 | Perfil y "Conectar con Claude" | ok (no se creó clave) |
+| T9 | Alarma | ok: queda puesta a las 9:30 pm, exacta |
 
 ### Sin probar todavía
 
