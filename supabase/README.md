@@ -98,3 +98,33 @@ proyecto, antes de subir nada:
 4. Anotar esa comprobación en `pruebas/REGISTRO.md`.
 
 Sin estos cuatro pasos no se ponen datos reales.
+
+## El proyecto en la nube (desde el 21 dic)
+
+Proyecto `txngzlszqnyllolmlftq` (us-east-1, plan gratis), en una cuenta
+de Supabase aparte de la de Tindivo. Los cuatro pasos de arriba se
+hicieron así:
+
+1. La entrada se configuró con la API de administración de Supabase, no
+   con `config push`: nuevas cuentas apagadas, correo y contraseña
+   apagados, anónimas y teléfono apagados. Por eso no hay bloque
+   `[remotes]` en `config.toml`, y **`supabase config push` sigue
+   prohibido**.
+2. `supabase db push` subió las cuatro migraciones, sin `seed.sql`.
+3. y 4. Comprobado y anotado en `pruebas/REGISTRO.md` ("En la nube").
+
+El token de acceso de Supabase vive fuera del repositorio, en
+`%USERPROFILE%\.isiteki\supabase-token.txt`, y se pasa a cada orden como
+`SUPABASE_ACCESS_TOKEN`. No se usa `supabase login`: cambiaría la cuenta
+de Supabase de toda la PC, también para Tindivo.
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = (Get-Content $HOME\.isiteki\supabase-token.txt -Raw).Trim()
+supabase db push                                   # migraciones nuevas, nunca --include-seed
+supabase functions deploy mcp --no-verify-jwt      # el conector
+```
+
+La cuenta de Jesús se creó a mano, sin contraseña, con sus cuatro áreas.
+Su clave del conector la genera él, en su propia terminal:
+`node tools/new-key.mjs <su correo>`. Se ve una sola vez y anula la
+anterior.

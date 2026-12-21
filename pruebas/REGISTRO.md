@@ -49,6 +49,34 @@ Claude, con la misma cuenta ficticia:
 teléfono o en la PC) conectado al conector. Eso necesita una dirección
 pública, y por ahora todo es local.
 
+## En la nube (21 dic, madrugada)
+
+Proyecto `txngzlszqnyllolmlftq`. Pasos obligatorios de
+`supabase/README.md`, antes de crear ninguna cuenta real:
+
+| Qué | Resultado |
+|---|---|
+| Cuentas en la base | 0, ninguna `@isiteki.local` |
+| Entrar con correo y contraseña | rechazado: `email_provider_disabled` |
+| Crear una cuenta nueva | rechazado: `signup_disabled` |
+| Conector sin clave, con clave falsa, con la llave pública | 401 los tres |
+
+Después, con dos cuentas temporales `@isiteki.test`, borradas al final:
+
+| Qué | Resultado |
+|---|---|
+| `smoke.mjs` contra la nube | todo ok (24) |
+| `tools/mcp-client-check.mjs` (cliente oficial de MCP) | todo ok, 7 herramientas |
+| `tools/key-in-url-check.mjs` | 2 de 2 |
+| `tools/new-key.mjs`: clave nueva, la anterior da 401 | ok |
+| Al borrarlas | quedan 0 tareas, 0 claves, nada en las demás tablas |
+
+Luego se creó la cuenta de Jesús (sin contraseña, zona America/Lima,
+Trabajo, Tindivo, Finanzas, Personal). El conector de Claude dice "API
+key" con "Authorization: Bearer": es lo que el conector espera.
+
+Falta: Claude de verdad con la clave de Jesús.
+
 ## La app en el emulador, a mano
 
 Teléfono emulado de 1080 × 2400, contra el servicio en Docker. Después de
@@ -150,7 +178,8 @@ como una columna de 600 al centro.
 ### No se puede probar en local
 
 - Entrar con Google: necesita un proyecto de Google y el servicio en la nube.
-- Claude de verdad conectado al conector: necesita una dirección pública.
+- Claude de verdad conectado al conector: ya hay dirección pública (ver
+  "En la nube"); falta que Jesús lo agregue con su clave.
 
 ## Fallos encontrados al probar, ya corregidos
 
