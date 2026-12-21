@@ -108,6 +108,16 @@ contraseña mientras no esté Google (ver `supabase/README.md`).
 | Entrar con la cuenta de Jesús | ok, abre Hoy |
 | La tarea que Jesús anotó desde Claude | ok: aparece en Martes 22 como lo primero |
 
+Después, en el teléfono de Jesús (Redmi Note 13, Android 15): instalada,
+entra con su cuenta, permiso de pantalla completa para la alarma dado
+desde la franja de la app, alarma puesta a las 9:30 pm.
+
+Encontrado ahí, sin arreglar todavía:
+- En horizontal, en un teléfono, la pantalla de entrada no se desplaza y
+  el botón "Entrar" queda fuera de la pantalla. En vertical se ve bien.
+- Correo o contraseña equivocados dicen "Algo falló. Prueba otra vez.":
+  no dice qué pasó.
+
 Incidente: al escribir la entrada por `adb`, la contraseña cayó en el
 campo del correo y se vio en una captura. Se cambió enseguida por una
 nueva; la vieja ya no sirve.
