@@ -477,7 +477,9 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     private fun sayRings(day: String?, time: String) {
-        if (day != null) notice = "Sonará el ${dayName(day)} a las ${clock(time)}."
+        if (day == null) return
+        notice = if (day == today && minutes(time) <= minutesNow()) "Guardada. Esa hora ya pasó: hoy no sonará."
+                 else "Sonará el ${dayName(day)} a las ${clock(time)}."
     }
 
     /** The alarm of a task that already has its hour. */

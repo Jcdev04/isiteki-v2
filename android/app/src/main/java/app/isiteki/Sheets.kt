@@ -247,7 +247,8 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
     var time by remember { mutableStateOf(task.startTime) }
     var duration by remember { mutableStateOf(task.durationMin ?: 60) }
     var moreDurations by remember { mutableStateOf(false) }
-    var rings by remember { mutableStateOf(task.rings) }
+    // On when the hour is being put for the first time (asked by the person, 22 Dec). A task that had its hour keeps its own choice.
+    var rings by remember { mutableStateOf(task.rings || task.startTime == null) }
     var seeing by remember { mutableStateOf<Task?>(null) }
     // Moving a task with an hour to a day where that hour is taken: the day, and what is there.
     var moving by remember { mutableStateOf<Pair<String, Task>?>(null) }
@@ -383,7 +384,7 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
         }
         if (showTime && d != null && start != null) {
             Gap(12.dp)
-            // One touch anywhere on the line. Off unless asked: if every hour rang, nobody would write hours.
+            // One touch anywhere on the line.
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (rings) C.streakBg else C.bg)
                 .toggleable(value = rings, role = androidx.compose.ui.semantics.Role.Switch) { rings = it }
                 .defaultMinSize(minHeight = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
