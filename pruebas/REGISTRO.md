@@ -381,6 +381,31 @@ todavía no se confirmó. Para la racha, conéctate antes de las 11:59 pm.";
 la spec 03 dice "Sin conexión. Tu plan todavía no se confirmó." Quedó el
 texto de la spec. Lo decide Jesús.
 
+## Revisión del 22 dic (rama `fix/revision-22-dic`)
+
+En una PC sin Docker: PostgreSQL 18 desechable, con lo mínimo de Supabase
+y las funciones de pgTAP que usan las pruebas, más un servicio falso que
+llama a las reglas reales y pierde o rechaza respuestas a propósito.
+Emulador API 36. **Falta repetirlo en Docker** con `supabase test db`, y
+probar el conector (`smoke.mjs`, `mcp-client-check.mjs`): no se corrió.
+
+| Qué | Versión anterior | Con el arreglo |
+|---|---|---|
+| Reglas del servicio (8 archivos) | 171 pasan; de las 15 nuevas fallan 7 | 186 de 186 |
+| Pruebas unitarias de la app | 37 de 37 | 38 de 38 |
+| Repetir una llamada rechazada cuando la hora ya se liberó | seguía "ocupada" | se guarda |
+| Un `request_id` viejo (más de 7 días) con una tarea nueva | la tarea se perdía | se guarda |
+| Dar hora a una tarea del Inbox sin decir el día | decía ok y perdía la hora | se rechaza y dice por qué |
+| El servicio responde 400 a una anotación | bloqueaba esa y las siguientes | queda aparte para corregir o descartar; las demás siguen |
+| Se pierde la respuesta al mover una tarea | "Sin conexión", aunque se guardó | pregunta otra vez y se ve el cambio |
+| Se pierden las dos respuestas | igual | avisa de la duda y muestra lo guardado |
+| Cambiar de zona horaria con la app cerrada (Bogotá a Madrid) | alarma a las 3:30 am | 9:30 pm de allí |
+| La alarma suena con la pantalla de ayer abierta | seguía la de ayer | muestra la de hoy |
+| Girar el teléfono después de cerrar el día que abrió la alarma | se volvía a abrir | no se abre |
+| Subir la migración nueva a una base con datos | — | ok, y los reintentos viejos siguen valiendo |
+
+La alarma no se pierde al actualizar la app: se comprobó con la versión
+anterior.
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una
