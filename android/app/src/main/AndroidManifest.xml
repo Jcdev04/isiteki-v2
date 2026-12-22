@@ -33,6 +33,7 @@
             android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" android:taskAffinity="app.isiteki.taskalarm" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
         <receiver android:name=".TaskAlarmReceiver" android:exported="false" />
+        <receiver android:name=".TaskRefreshReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

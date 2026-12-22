@@ -17,6 +17,13 @@ class TaskAlarmTest {
         assertEquals(listOf(ring("a", "15:00", at(15, 0))), TaskAlarmRules.merge(emptyList(), listOf(task("a", "15:00")), lima, at(10, 0)))
     @Test fun `an hour that already passed does not ring`() =
         assertEquals(0L, TaskAlarmRules.merge(emptyList(), listOf(task("a", "09:00")), lima, at(10, 0)).single().at)
+    @Test fun `noted by Claude for an hour that passed while the phone was not looking rings now, not hours later`() {
+        fun late(start: String) = TaskAlarmRules.merge(emptyList(), listOf(task("a", start)), lima, at(15, 5), TaskAlarmRules.LATE).single().at
+        assertEquals(at(15, 5), late("15:00"))
+        assertEquals(0L, late("14:30"))
+        val seen = ring("a", "15:00", 0)
+        assertEquals(listOf(seen), TaskAlarmRules.merge(listOf(seen), listOf(task("a", "15:00")), lima, at(15, 5), TaskAlarmRules.LATE))
+    }
     @Test fun `completed, deleted or without alarm goes`() =
         assertEquals(listOf("b"), TaskAlarmRules.merge(listOf(ring("a", "15:00", at(15, 0)), ring("b", "16:00", at(16, 0))), listOf(task("b", "16:00")), lima, at(10, 0)).map { it.id })
     @Test fun `moved of hour or of day rings at the new one`() {

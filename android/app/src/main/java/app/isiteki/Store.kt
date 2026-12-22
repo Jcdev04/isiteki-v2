@@ -206,6 +206,7 @@ class Store(app: Application) : AndroidViewModel(app) {
             // The moment is taken before asking. If the load crosses midnight, the
             // data comes out marked as of the day before and is loaded again: the safe side.
             val startedAt = java.time.Instant.now()
+            val asked = android.os.SystemClock.elapsedRealtime()
             val alarms = api.call("alarms")
             val summary = api.call("summary")
             val copy = JSONObject().put("summary", summary)
@@ -226,7 +227,7 @@ class Store(app: Application) : AndroidViewModel(app) {
             // The alarm keeps the last thing the service said, for when it cannot ask.
             PlanAlarm.remember(getApplication(), tomorrow, timezone, tomorrowConfirmed)
             // A service that does not know this reading yet says ok: false: the phone keeps what it had.
-            if (alarms.optBoolean("ok")) TaskAlarm.sync(getApplication(), alarms.optJSONArray("items").tasks(), timezone)
+            if (alarms.optBoolean("ok")) TaskAlarm.sync(getApplication(), alarms.optJSONArray("items").tasks(), timezone, asked)
             if (streak?.optBoolean("has_partner") == true) inviteCode = null   // that code is used
             break
         }
@@ -471,7 +472,8 @@ class Store(app: Application) : AndroidViewModel(app) {
         if (time != null) c.put("start_time", if (time.isEmpty()) JSONObject.NULL else time)
         if (time != null && time.isNotEmpty() && durationMin != null) c.put("duration_min", durationMin)
         // Hour and alarm in one request: both or none.
-        val alarm = if (!time.isNullOrEmpty() && rings != null && rings != task.rings) change("editar", task.id).put("rings", rings) else null
+        // An hour put for the first time rings by itself in the service: "off" has to be said.
+        val alarm = if (!time.isNullOrEmpty() && rings != null && rings != (task.rings || task.startTime == null)) change("editar", task.id).put("rings", rings) else null
         val r = write("organize", if (alarm == null) changes(c) else changes(c, alarm))
         if (r.optBoolean("ok") && rings == true && !time.isNullOrEmpty()) sayRings(day ?: task.day, time)
     }

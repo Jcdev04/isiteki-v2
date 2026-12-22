@@ -438,10 +438,17 @@ el cliente oficial, sin fallos.
 | Un campo desconocido en una llamada (`day` fuera de `items`, `texto`) | se ignoraba y decía ok | se rechaza por su nombre |
 
 **La alarma viene prendida** al ponerle hora a una tarea que no tenía. La
-persona lo pidió el 22 de diciembre; la spec 05 y `02-producto.md` dicen
-apagada y hay que corregirlas. Una tarea que ya tenía hora conserva lo
+persona lo pidió el 22 de diciembre (decisión 14). Una tarea que ya tenía hora conserva lo
 suyo (probado: apagada sigue apagada al cambiar la duración). Con una hora
-que ya pasó dice "hoy no sonará". Lo que anota Claude sigue sin alarma.
+que ya pasó dice "hoy no sonará".
+
+**Lo que anota Claude también suena**, y `rings: false` lo apaga. Con la app
+cerrada, el teléfono busca cambios cada 15 minutos o más. SQL: 233 de 233.
+App: 51 de 51. Conector: `smoke.mjs` y el cliente oficial, sin fallos.
+Tres pruebas SQL comprobaban la regla vieja y se cambiaron a la nueva. Con
+el teléfono bloqueado, en reposo y la app cerrada: PRUEBA EN CURSO al subir
+esto. En un teléfono real: sin probar.
+
 Sin respuesta suena 6 veces, cada 10 minutos, y para: la spec 05 no dice
 cuántas. Falta de la spec 05: el contexto para Claude y el enlace que abre
 la tarea. Arreglado leyendo el código, sin verlo en pantalla: salir de un

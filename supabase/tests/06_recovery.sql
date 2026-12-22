@@ -35,7 +35,7 @@ select is(pg_temp.positions('2026-12-22'), 'A1,B2', 'and the plan stays whole');
 -- Recover a timed task while freeing its stretch in the same batch: keeps its time.
 select pg_temp.org(jsonb_build_array(jsonb_build_object('action','mover','id',(select c from t),'day','2026-12-24','start_time','10:00')));
 select pg_temp.org(jsonb_build_array(jsonb_build_object('action','eliminar','id',(select c from t))));
-create temp table d as select tests.task(tests.ana(), '{"title":"D","day":"2026-12-24","start_time":"10:00"}') as d;
+create temp table d as select tests.task(tests.ana(), '{"title":"D","day":"2026-12-24","start_time":"10:00","rings":false}') as d;
 select is((pg_temp.org(jsonb_build_array(
     jsonb_build_object('action','recuperar','id',(select c from t)),
     jsonb_build_object('action','mover','id',(select d from d),'start_time','12:00')))) -> 'warnings', '[]'::jsonb,
