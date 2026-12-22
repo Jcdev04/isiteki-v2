@@ -163,7 +163,7 @@ fun RenameSheet(initial: String, title: String, onClose: () -> Unit, onSave: (St
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(300); runCatching { focus.requestFocus() } }
     Sheet(title, onClose = onClose) {
         BasicTextField(
-            value = text, onValueChange = { text = it }, textStyle = T.row,
+            value = text, onValueChange = { text = it.take(200) }, textStyle = T.row,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth().focusRequester(focus).clip(RoundedCornerShape(16.dp)).background(C.bg).padding(16.dp),
         )
@@ -508,7 +508,7 @@ fun InviteSheet(store: Store, onClose: () -> Unit) {
                 context.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                     .putExtra(android.content.Intent.EXTRA_TEXT, "Hagamos racha en Isiteki. Mi código: $code"), null))
             }
-            Chip("Copiar", icon = I.copy, modifier = Modifier.weight(1f).height(56.dp)) { if (code != null) copyText(context, code, store) }
+            Chip("Copiar", enabled = code != null, icon = I.copy, modifier = Modifier.weight(1f).height(56.dp)) { if (code != null) copyText(context, code, store) }
         }
         Text("Cuando lo acepte, la racha empieza a contar desde el día siguiente.", Modifier.fillMaxWidth().padding(top = 16.dp),
             style = T.second, textAlign = TextAlign.Center)

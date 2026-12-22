@@ -129,6 +129,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 notice = "Sin conexión. Eso necesita conexión."
             } catch (e: SignedOut) {
                 signOut()   // the session ran out: the very same closing as leaving by hand
+                notice = "Tu sesión se cerró. Entra otra vez: lo que anotaste sigue guardado."
             } catch (e: Exception) {
                 android.util.Log.e("isiteki", "call failed: ${e.javaClass.simpleName}")
                 notice = "Algo falló. Prueba otra vez."
@@ -264,6 +265,9 @@ class Store(app: Application) : AndroidViewModel(app) {
         return if (dayNow(timezone) == loadedOn) null else today
     }
 
+    /** Midnight passed with the app open: what is on screen is of yesterday now. */
+    fun checkDay() { if (oldCopyDay != null && !loading) refresh() }
+
     private fun dayNow(zoneName: String) = dayAt(java.time.Instant.now(), zoneName)
 
     /** Minutes of the day now, by the service's zone: today's free hours start from here. */
@@ -363,6 +367,8 @@ class Store(app: Application) : AndroidViewModel(app) {
         try {
             load()
             return true
+        } catch (e: Api.HttpError) {
+            return false   // the write is done; only this reading failed. Never "Algo falló" for something that was saved.
         } catch (e: Offline) {
             wentOffline()
             // What is on screen and in the kept copy is from before this write: not to be shown again as if it were current
@@ -386,17 +392,25 @@ class Store(app: Application) : AndroidViewModel(app) {
      * the app is closed meanwhile. False: the phone could not save it, and
      * the text must stay in the field.
      */
-    fun capture(title: String, day: String? = null): Boolean = queued(queue.add(captureArgs(title, day)))
+    fun capture(title: String, day: String? = null): Boolean = queued(queue.add(captureArgs(title, day)), day)
 
-    private fun queued(saved: Boolean): Boolean {
+    private fun queued(saved: Boolean, day: String?): Boolean {
         if (!saved) {
             notice = "No se pudo guardar en este teléfono. Tu texto sigue en el campo."
             return false
         }
         showQueue()
+        val refused = rejected.size
         run {
             try {
                 load()
+                // Say where it went: from Hoy or Racha the Inbox is not on screen.
+                if (rejected.size <= refused) notice = when (day) {
+                    null -> "Anotada en tu Inbox."
+                    today -> "Anotada para hoy."
+                    tomorrow -> "Anotada para mañana."
+                    else -> "Anotada para el ${dayName(day)}."
+                }
             } catch (e: Offline) {
                 wentOffline()
                 notice = when (waiting) {
@@ -436,7 +450,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     /** A rejected capture, written again. The new one enters and the old one leaves in one single write. */
-    fun fixRejected(r: Rejected, title: String): Boolean = queued(queue.fix(r.id, captureArgs(title, r.day)))
+    fun fixRejected(r: Rejected, title: String): Boolean = queued(queue.fix(r.id, captureArgs(title, r.day)), r.day)
     fun dropRejected(r: Rejected) { queue.drop(r.id); showQueue() }
 
     fun complete(task: Task, done: Boolean = true): Unit = run {
@@ -558,21 +572,24 @@ class Store(app: Application) : AndroidViewModel(app) {
         val r = try {
             api.call("plan_day", JSONObject(p.args.toString()), write = true)
         } catch (e: Offline) {
-            // Never say "confirmed" without the service's answer.
-            pendingPlan = p.copy(sent = p.sent || e.sent)
             wentOffline()
+            // Never say "confirmed" without the service's answer.
+            if (pendingPlan === p) pendingPlan = p.copy(sent = p.sent || e.sent)
+            // The person left that day meanwhile: a doubt kept there would block the next confirmation without a word.
+            else notice = "No sabemos si se confirmó el ${dayName(p.day)}. Ábrelo para revisarlo."
             return
         } finally {
             planSending = false
         }
         // The service answered: the doubt is over, whatever happens to the reload after.
         writes++
-        pendingPlan = null
+        val here = pendingPlan === p   // still on that day, not already on another confirmation
+        if (here) pendingPlan = null
         if (r.optBoolean("ok")) confirmedNow(p.day)
         val warnings = r.optJSONArray("warnings")
         notice = if (r.optBoolean("ok") && warnings != null && warnings.length() > 0) warnings.getString(0) else r.optString("message")
         reloadAfterWrite()
-        if (r.optBoolean("ok")) planDone()
+        if (here && r.optBoolean("ok")) planDone()
     }
 
     /**

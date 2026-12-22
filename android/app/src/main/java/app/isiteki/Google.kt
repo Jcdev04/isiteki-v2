@@ -24,6 +24,8 @@ object Google {
                 val result = CredentialManager.create(context)
                     .getCredential(context, GetCredentialRequest.Builder().addCredentialOption(option).build())
                 store.signInWithGoogle(GoogleIdTokenCredential.createFrom(result.credential.data).idToken)
+            } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                // The person closed the list of accounts: nothing failed.
             } catch (e: Exception) {
                 store.notice = "No pudimos entrar con Google. Prueba otra vez."
             }

@@ -168,6 +168,21 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                     )
                     if (parts.isNotEmpty()) { Gap(4.dp); Folded("Ver " + parts.joinToString(" y ")) }
                 }
+                pending.isEmpty() && view.rest -> {
+                    Card(big = true) {
+                        Column(Modifier.padding(20.dp)) {
+                            Text("Hoy descansas", style = T.first)
+                            Gap(8.dp)
+                            Text("Así lo confirmaste. Lo anotado puede esperar.", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
+                        }
+                    }
+                    if (noted.isNotEmpty() || doneTasks.isNotEmpty()) {
+                        Gap(4.dp)
+                        Folded("Ver " + listOfNotNull(
+                            if (doneTasks.isNotEmpty()) plural(doneTasks.size, "hecha", "hechas") else null,
+                            if (noted.isNotEmpty()) plural(noted.size, "anotada", "anotadas") else null).joinToString(" y "))
+                    }
+                }
                 pending.isEmpty() -> {
                     Card(big = true) {
                         Column(Modifier.padding(20.dp)) {
@@ -274,7 +289,12 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
     var whenFor by remember { mutableStateOf<Task?>(null) }
     var replaceFor by remember { mutableStateOf<Task?>(null) }
     Column(Modifier.fillMaxSize()) {
-        Header("Inbox", if (store.inbox.isEmpty()) "Nada pendiente de decidir" else "${store.inbox.size} por decidir")
+        Header("Inbox", when {
+            store.today.isEmpty() -> null   // nothing was ever loaded: not the same as nothing to decide
+            store.rejected.isNotEmpty() -> plural(store.rejected.size, "anotación sin guardar", "anotaciones sin guardar")
+            store.inbox.isEmpty() -> "Nada pendiente de decidir"
+            else -> "${store.inbox.size} por decidir"
+        })
         Screen {
             // What the service did not accept stays here until it is corrected or discarded.
             store.rejected.forEach { r ->
@@ -568,7 +588,8 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
         val partner = s.optJSONObject("partner")
         val meDone = me.optBoolean("tomorrow_confirmed")
         val partnerDone = partner?.optBoolean("tomorrow_confirmed") == true
-        val bothDone = meDone && (!has || partnerDone)
+        val old = store.oldCopyDay != null   // data of another day: its "mañana" is not tomorrow
+        val bothDone = !old && meDone && (!has || partnerDone)
         Screen {
             Card(big = true, color = C.streakBg) {
                 Column(Modifier.padding(24.dp)) {
@@ -579,7 +600,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                         GapW(14.dp)
                         Column {
                             Text((if (n == 1) "día" else "días") + (if (has) " juntos" else " planificando"), style = T.inner, color = C.streakInk)
-                            if (!store.tomorrow.isEmpty()) Text((if (bothDone) "Mañana listo · " else "Para mañana · ") + dayName(store.tomorrow),
+                            if (!store.tomorrow.isEmpty() && !old) Text((if (bothDone) "Mañana listo · " else "Para mañana · ") + dayName(store.tomorrow),
                                 style = T.row.copy(fontSize = 15.sp), color = C.streakInk)
                         }
                     }
@@ -596,7 +617,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                 Text("Plan confirmado. Falta actualizar la racha.", Modifier.padding(start = 4.dp), style = T.second)
             }
             Gap()
-            if (has) {
+            if (has && !old) {
                 PersonCard(store.name, "Tú", 1, when {
                     me.optBoolean("tomorrow_rest") -> "Mañana descanso"
                     meDone -> me.str("tomorrow_confirmed_at")?.let { "Confirmaste a las $it" } ?: "Confirmaste tu plan"
@@ -606,10 +627,11 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                 PersonCard(partnerName, partnerName, 2,
                     if (partnerDone) partner?.str("tomorrow_confirmed_at")?.let { "Confirmó a las $it" } ?: "Confirmó" else "Pendiente", partnerDone)
                 Gap()
-                if (!meDone) MainButton("Planificar mañana", icon = I.sunrise, onClick = onPlan)
+                if (old) Unit
+                else if (!meDone) MainButton("Planificar mañana", icon = I.sunrise, onClick = onPlan)
                 else if (!partnerDone) Text("Tu plan está listo. Falta $partnerName.", Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     style = T.second.copy(fontSize = 16.sp), textAlign = TextAlign.Center)
-            } else {
+            } else if (!has) {
                 MainButton("Invitar a alguien", icon = I.userPlus) { inviting = true }
                 Gap(8.dp)
                 EdgeButton("Tengo un código", icon = I.ticket, edge = false) { withCode = true }

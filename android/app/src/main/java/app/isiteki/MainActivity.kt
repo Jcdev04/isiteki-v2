@@ -107,6 +107,8 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         PlanAlarm.scheduleDaily(context)   // a permission may have just been given: set it again, exact this time
         onPauseOrDispose { }
     }
+    LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
+    var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
     BackHandler(inner != Inner.None) {
         if (inner == Inner.Day) store.closeDay()
         inner = if (inner == Inner.Connect) Inner.Profile else Inner.None
@@ -139,7 +141,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         }
         // A day carries its own field, which writes into that day.
         if (inner == Inner.None && tab != Tab.Racha) {
-            Capture("¿Qué tienes en la cabeza?") { store.capture(it) }
+            Capture("¿Qué tienes en la cabeza?", draft, { draft = it }) { store.capture(it) }
         }
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
@@ -187,8 +189,13 @@ fun Banners(store: Store, doubtShown: Boolean, alarmProblem: PlanAlarm.Problem?)
 @Composable
 fun Capture(hint: String, onSend: (String) -> Boolean) {
     var text by rememberSaveable { mutableStateOf("") }
+    Capture(hint, text, { text = it }, onSend)
+}
+
+@Composable
+fun Capture(hint: String, text: String, onText: (String) -> Unit, onSend: (String) -> Boolean) {
     // The field is emptied only when the phone really saved what was written.
-    fun send() { val t = text.trim(); if (t.isNotEmpty() && onSend(t)) text = "" }
+    fun send() { val t = text.trim(); if (t.isNotEmpty() && onSend(t)) onText("") }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 52.dp)
             .clip(RoundedCornerShape(26.dp)).background(C.card).padding(start = 2.dp, end = 16.dp),
@@ -203,7 +210,7 @@ fun Capture(hint: String, onSend: (String) -> Boolean) {
         Box(Modifier.weight(1f)) {
             if (text.isEmpty()) Text(hint, style = T.row, color = C.hint, fontWeight = FontWeight.Medium, maxLines = 1)
             BasicTextField(
-                value = text, onValueChange = { text = it }, singleLine = true, textStyle = T.row.copy(fontWeight = FontWeight.Medium),
+                value = text, onValueChange = { onText(it.take(200)) }, singleLine = true, textStyle = T.row.copy(fontWeight = FontWeight.Medium),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { send() }), modifier = Modifier.fillMaxWidth(),
             )

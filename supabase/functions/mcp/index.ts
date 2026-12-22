@@ -81,7 +81,7 @@ function buildServer(key: string): McpServer {
       "Guarda una o varias tareas nuevas (hasta 30). Úsala cuando la persona suelta cosas que tiene que hacer: parte lo dictado en tareas cortas y propone un área (ids de la vista \"areas\" de listar_tareas). " +
       "Sin día van al Inbox. Pon day solo si la persona dijo el día, y start_time solo si dijo la hora. " +
       "No la uses para cambiar una tarea que ya existe (eso es organizar_tareas). Todas se guardan juntas o ninguna.",
-    inputSchema: {
+    inputSchema: z.strictObject({
       request_id: requestId,
       items: z.array(z.strictObject({
         title: z.string().min(1).max(200).describe("El texto de la tarea, corto."),
@@ -90,7 +90,7 @@ function buildServer(key: string): McpServer {
         start_time: time.nullable().optional(),
         duration_min: duration.optional(),
       })).min(1).max(30),
-    },
+    }),
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   }, (a) => call("capture", a as Args));
@@ -103,7 +103,7 @@ function buildServer(key: string): McpServer {
       "\"candidatas\" (con day: qué proponer al planificar, en orden), \"eliminadas\" (para encontrar una tarea borrada y recuperarla), \"areas\" y \"perfil\". " +
       "Con \"text\" o \"id\" busca una tarea: úsalo antes de cambiar algo que la persona nombró. Sin view busca en todas las que existen; con \"inbox\", \"despues\", \"candidatas\", \"eliminadas\" o \"dia\" (con day), solo ahí. " +
       "Las listas traen 20 por defecto (máximo 50), con total y next_cursor: si hay next_cursor, la lista sigue.",
-    inputSchema: {
+    inputSchema: z.strictObject({
       view: z.enum(["resumen", "inbox", "dia", "despues", "candidatas", "eliminadas", "areas", "perfil"]).default("resumen"),
       day: date.optional().describe("Para las vistas \"dia\" y \"candidatas\", o para buscar solo en ese día."),
       duration_min: duration.optional().describe("Con la vista \"dia\": devuelve los ratos libres donde cabe entera."),
@@ -111,7 +111,7 @@ function buildServer(key: string): McpServer {
       id: z.string().optional().describe("Trae una tarea por su id."),
       limit: z.number().int().min(1).max(50).optional(),
       cursor: z.string().optional().describe("El next_cursor de la respuesta anterior."),
-    },
+    }),
     outputSchema: answer,
     annotations: { readOnlyHint: true },
   }, (a) => {
@@ -142,7 +142,7 @@ function buildServer(key: string): McpServer {
       "\"reemplazar\" (id sale, new_id entra en su lugar), \"eliminar\" (se puede recuperar) y \"recuperar\". " +
       "Un campo que no viene se conserva; null lo borra. Todos los cambios se guardan juntos o ninguno. " +
       "No la uses para la primera confirmación de un plan (eso es planificar_dia) ni para marcar hecha (completar_tarea).",
-    inputSchema: {
+    inputSchema: z.strictObject({
       request_id: requestId,
       changes: z.array(z.strictObject({
         action: z.enum(["editar", "mover", "elegir", "sacar", "reemplazar", "eliminar", "recuperar"]),
@@ -156,7 +156,7 @@ function buildServer(key: string): McpServer {
         position: z.number().int().min(1).max(3).optional(),
         new_id: z.string().optional().describe("Con \"reemplazar\": la tarea que entra."),
       })).min(1).max(50),
-    },
+    }),
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   }, (a) => call("organize", a as Args));
@@ -166,11 +166,11 @@ function buildServer(key: string): McpServer {
     description:
       "Marca una tarea como hecha (done: true) o la deshace (done: false) si la persona se equivocó. " +
       "Al marcar una elegida, las que siguen suben. Al deshacer vuelve a su lugar si cabe; la respuesta dice si no.",
-    inputSchema: {
+    inputSchema: z.strictObject({
       request_id: requestId,
       id: z.string(),
       done: z.boolean().default(true),
-    },
+    }),
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   }, (a) => call("complete", a as Args));
@@ -182,13 +182,13 @@ function buildServer(key: string): McpServer {
       "Mañana: 2 o 3 tareas en orden (la primera es lo primero), o rest: true sin tareas. Hoy: de 1 a 3. " +
       "Úsala solo después de mostrar la propuesta y recibir el sí. Los ajustes posteriores van por organizar_tareas. " +
       "Si responde DATE_CHANGED, pasó la medianoche: vuelve a preguntar con la fecha nueva.",
-    inputSchema: {
+    inputSchema: z.strictObject({
       request_id: requestId,
       day: date,
       expected_today: date.describe("El today que trajo la respuesta con la que armaste la propuesta. Si ya pasó la medianoche, no se confirma."),
       task_ids: z.array(z.string()).max(3).default([]),
       rest: z.boolean().default(false).describe("Solo para mañana, y solo si la persona dijo que descansa."),
-    },
+    }),
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   }, (a) => call("plan_day", { request_id: a.request_id, day: a.day, expected_today: a.expected_today, task_ids: a.task_ids, rest: a.rest }));
@@ -198,7 +198,7 @@ function buildServer(key: string): McpServer {
     description:
       "Muestra la racha con el compañero: cuántos días seguidos los dos confirmaron su plan a tiempo, si cada uno ya confirmó mañana y las últimas siete fechas. " +
       "Úsala cuando pregunten \"¿cómo va la racha?\". Nunca muestra tareas del compañero. La vista \"resumen\" de listar_tareas ya trae la racha.",
-    inputSchema: {},
+    inputSchema: z.strictObject({}),
     outputSchema: answer,
     annotations: { readOnlyHint: true },
   }, () => call("streak", {}));
@@ -210,11 +210,11 @@ function buildServer(key: string): McpServer {
       "\"aceptar\": con el code que le pasó otra persona, se vuelven compañeros; el primer día que cuenta es mañana. " +
       "\"salir\": termina la racha para los dos. Antes de salir, di con quién y cuántos días se pierden (ver_racha) y espera el sí. " +
       "Un compañero a la vez. Del compañero solo se ve su nombre, si confirmó y a qué hora; nunca sus tareas.",
-    inputSchema: {
+    inputSchema: z.strictObject({
       action: z.enum(["invitar", "aceptar", "salir"]),
       code: z.string().max(20).optional().describe("Con \"aceptar\": el código, por ejemplo K7QM-2RXD."),
       request_id: requestId.optional().describe("Obligatorio con \"salir\": uno nuevo por pedido; el mismo si reintentas."),
-    },
+    }),
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
   }, (a) => {
