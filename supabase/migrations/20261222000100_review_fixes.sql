@@ -1,8 +1,14 @@
--- Review of 22 Dec 2026. Three functions again, whole, because the earlier
+-- Review of 22 Dec 2026. These functions again, whole, because the earlier
 -- migrations are already applied and are never edited:
---   app.op_capture   a reused request_id never hides new tasks.
---   app.op_organize  an hour without a day is refused, not dropped in silence.
---   app.run          a rejection is not remembered; only good answers are.
+--   app.op_capture   a reused request_id never hides new tasks; a duration
+--                    without an hour is refused.
+--   app.op_organize  a field that does not go with the action is refused, not
+--                    dropped in silence (spec 01, "Campos").
+--   app.op_list      text and id filter every list, "find" also by day; % and _
+--                    are plain letters; the last deleted comes first.
+--   app.run          a rejection is not remembered; a value of the wrong type
+--                    answers INVALID_INPUT also when reading.
+--   app.on_new_user  a very long account name does not stop the account.
 
 create or replace function app.op_capture(p_actor uuid, p_args jsonb)
 returns jsonb language plpgsql volatile set search_path = pg_catalog, public, app as $$
@@ -50,6 +56,9 @@ begin
       perform app.reject('INVALID_INPUT', format('"%s" tiene hora pero no día. Una hora necesita un día.', v_title));
     end if;
     v_duration := null;
+    if v_start is null and v_item ->> 'duration_min' is not null then
+      perform app.reject('INVALID_INPUT', format('"%s" tiene duración pero no hora. La duración va solo con hora.', v_title));
+    end if;
     if v_start is not null then
       v_duration := coalesce((v_item ->> 'duration_min')::int, 60);
       perform app.check_duration(v_start, v_duration);
@@ -98,6 +107,7 @@ declare
   v_messages text[] := '{}';
   v_id uuid;
   v_recovered uuid[] := '{}';
+  v_extra text;
 begin
   if v_changes is null or jsonb_typeof(v_changes) <> 'array' or jsonb_array_length(v_changes) = 0 then
     perform app.reject('INVALID_INPUT', 'Falta la lista de cambios (changes).');
@@ -110,6 +120,22 @@ begin
     v_action := ch ->> 'action';
     t := app.own_task(p_actor, ch ->> 'id', v_action = 'recuperar');
     v_ids := v_ids || t.id;
+
+    -- A field that does not go with the action is refused: whoever sent it
+    -- must know that it changed nothing. A null asks for nothing.
+    select string_agg(e.key, ', ' order by e.key) into v_extra
+      from jsonb_each(ch) e
+     where jsonb_typeof(e.value) <> 'null' and e.key not in ('action', 'id')
+       and e.key <> all (case v_action
+             when 'editar' then array['title', 'area_id', 'duration_min', 'rings']
+             when 'mover' then array['place', 'day', 'start_time', 'duration_min']
+             when 'elegir' then array['day', 'position']
+             when 'reemplazar' then array['new_id']
+             else '{}'::text[] end);
+    if v_extra is not null and v_action in ('editar', 'mover', 'elegir', 'sacar', 'reemplazar', 'eliminar', 'recuperar') then
+      perform app.reject('INVALID_INPUT', format('La acción "%s" no lleva: %s.%s', v_action, v_extra,
+        case when v_action = 'editar' then ' El día, el lugar y la hora se cambian con "mover".' else '' end));
+    end if;
 
     if v_action in ('mover', 'elegir', 'reemplazar') and t.completed_at is not null then
       perform app.reject('INVALID_INPUT',
@@ -154,6 +180,9 @@ begin
         if app.parse_time(ch -> 'start_time') is not null then
           perform app.reject('INVALID_INPUT', format('"%s" tiene hora pero no día. Una hora necesita un día.', t.title));
         end if;
+        if ch ->> 'day' is not null or ch ->> 'duration_min' is not null then
+          perform app.reject('INVALID_INPUT', format('En el Inbox y en Para después no hay día ni duración. Para poner "%s" en un día, usa place "day".', t.title));
+        end if;
         v_warn := case when t.start_time is not null then app.alarm_warning(t) end;
         update public.tasks set place = v_place, day = null, position = null,
                start_time = null, duration_min = null, rings = null
@@ -170,6 +199,9 @@ begin
           v_start := t.start_time;
         end if;
         if v_start is null then
+          if ch ->> 'duration_min' is not null then
+            perform app.reject('INVALID_INPUT', format('"%s" tiene duración pero no hora. La duración va solo con hora.', t.title));
+          end if;
           v_duration := null;
         elsif ch ? 'duration_min' then
           v_duration := (ch ->> 'duration_min')::int;
@@ -299,6 +331,98 @@ begin
     'warnings', v_warnings);
 end $$;
 
+-- Lists with a limit: inbox, later, candidates, find, deleted.
+create or replace function app.op_list(p_actor uuid, p_kind text, p_args jsonb)
+returns jsonb language plpgsql stable set search_path = pg_catalog, public, app, extensions as $$
+declare
+  v_limit int := least(greatest(coalesce((p_args ->> 'limit')::int, 20), 1), 50);
+  v_offset int := greatest(coalesce(nullif(p_args ->> 'cursor', '')::int, 0), 0);
+  v_day date;
+  v_text text := nullif(btrim(coalesce(p_args ->> 'text', '')), '');
+  v_id uuid;
+  v_work boolean;
+  v_total int;
+  v_items jsonb;
+begin
+  if p_kind = 'candidates' then
+    v_day := app.parse_date(p_args -> 'day', 'day');
+    if v_day is null then
+      perform app.reject('INVALID_INPUT', 'Falta el día (day) que se planifica.');
+    end if;
+    v_work := extract(isodow from v_day) between 1 and 5;
+  end if;
+  if p_args ->> 'id' is not null then
+    begin
+      v_id := (p_args ->> 'id')::uuid;
+    exception when invalid_text_representation then
+      v_id := '00000000-0000-0000-0000-000000000000';
+    end;
+  end if;
+  if p_kind = 'find' then
+    if v_text is null and v_id is null then
+      perform app.reject('INVALID_INPUT', 'Para buscar, da un texto o un id.');
+    end if;
+    v_day := app.parse_date(p_args -> 'day', 'day');   -- only that day, if it comes
+  end if;
+
+  with base as (
+    select t as task, t.created_at, t.day, t.completed_at, t.deleted_at,
+      case p_kind
+        when 'candidates' then case
+          when t.place = 'day' and t.day = v_day then 1
+          when v_work and exists (select 1 from public.areas a where a.id = t.area_id and a.is_work) then 2
+          when t.place = 'day' then 3
+          else 4 end
+        else 0 end as grp
+      from public.tasks t
+     where t.user_id = p_actor and (t.deleted_at is not null) = (p_kind = 'deleted')
+       and (v_id is null or t.id = v_id)
+       and (v_text is null or strpos(extensions.unaccent(lower(t.title)), extensions.unaccent(lower(v_text))) > 0)
+       and case p_kind
+         when 'deleted' then true
+         when 'inbox' then t.place = 'inbox' and t.completed_at is null
+         when 'later' then t.place = 'later' and t.completed_at is null
+         when 'candidates' then t.completed_at is null
+           and (t.place = 'inbox' or (t.place = 'day' and t.day <= v_day))
+         when 'find' then v_day is null or t.day = v_day
+         else false end
+  ), numbered as (
+    select b.*, count(*) over () as total,
+      row_number() over (order by
+        b.grp,
+        case when p_kind = 'find' then (b.completed_at is not null) end,
+        case when p_kind = 'deleted' then b.deleted_at end desc,
+        case when p_kind in ('inbox', 'later', 'find') then b.created_at end desc,
+        b.day nulls last, b.created_at) as rn
+      from base b
+  )
+  select coalesce(max(total), 0),
+         coalesce(jsonb_agg(app.task_json(n.task)
+                              || case when p_kind = 'candidates' then jsonb_build_object('group', n.grp) else '{}' end
+                            order by rn) filter (where rn > v_offset and rn <= v_offset + v_limit), '[]')
+    into v_total, v_items
+    from numbered n;
+
+  return jsonb_build_object(
+    'items', v_items,
+    'total', v_total,
+    'next_cursor', case when v_offset + v_limit < v_total then (v_offset + v_limit)::text end);
+end $$;
+
+create or replace function app.on_new_user()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  insert into public.profiles (id, name) values (new.id, left(coalesce(new.raw_user_meta_data ->> 'name', ''), 80));
+  -- The starting areas come with the account (raw_app_meta_data.areas, set
+  -- only by whoever creates it by hand). Default: Trabajo and Personal.
+  insert into public.areas (user_id, name, color, icon, position, is_work)
+  select new.id, a ->> 'name', a ->> 'color', a ->> 'icon', n, coalesce((a ->> 'is_work')::boolean, false)
+    from jsonb_array_elements(coalesce(new.raw_app_meta_data -> 'areas',
+           '[{"name":"Trabajo","color":"blue","icon":"briefcase","is_work":true},
+             {"name":"Personal","color":"purple","icon":"heart"}]'::jsonb)) with ordinality as x(a, n);
+  return new;
+end $$;
+
 create or replace function app.run(p_actor uuid, p_op text, p_args jsonb)
 returns jsonb language plpgsql volatile set search_path = pg_catalog, public, app as $$
 declare
@@ -340,6 +464,9 @@ begin
     exception when sqlstate 'ISK01' then
       get stacked diagnostics v_detail = pg_exception_detail;
       v_response := jsonb_build_object('ok', false, 'changed', '[]'::jsonb) || v_detail::jsonb;
+    when invalid_text_representation or numeric_value_out_of_range then
+      v_response := jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'changed', '[]'::jsonb,
+        'message', 'Algún dato no tiene el formato esperado.');
     end;
     return v_response || app.dates(p_actor);
   end if;
@@ -410,7 +537,7 @@ begin
       v_response := jsonb_build_object('ok', false, 'code', 'TIME_CONFLICT', 'changed', '[]'::jsonb,
         'message', 'Ese rato ya está ocupado por otra tarea. No se guardó ningún cambio.',
         'options', jsonb_build_array('change_time', 'remove_time', 'cancel'));
-    when check_violation or invalid_text_representation or numeric_value_out_of_range then
+    when check_violation or invalid_text_representation or numeric_value_out_of_range or invalid_parameter_value then
       v_response := jsonb_build_object('ok', false, 'code', 'INVALID_INPUT', 'changed', '[]'::jsonb,
         'message', 'Algún dato no tiene el formato esperado. No se guardó ningún cambio.');
   end;
