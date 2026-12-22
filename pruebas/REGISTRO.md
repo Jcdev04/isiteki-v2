@@ -450,7 +450,9 @@ el teléfono bloqueado, en reposo y la app cerrada, la primera versión
 **falló**: consultó a los 26 minutos en vez de 15 y no obtuvo respuesta; no
 sonó. Ahora la consulta es exacta y se repite a los 2 minutos si falla. Con
 el intervalo bajado a 1 minuto solo para medir: se enteró en 56 segundos y
-sonó a su hora. Con el intervalo real de 15 minutos: EN CURSO al subir esto. En un teléfono real: sin probar.
+sonó a su hora. Con el intervalo real, anotada a las
+18:11 para las 18:30: se enteró a las 18:26, sonó a las 18:30:01 y "Hecha"
+la completó. En un teléfono real: sin probar.
 
 Sin respuesta suena 6 veces, cada 10 minutos, y para: la spec 05 no dice
 cuántas. Falta de la spec 05: el contexto para Claude y el enlace que abre
