@@ -206,6 +206,7 @@ class Store(app: Application) : AndroidViewModel(app) {
             // The moment is taken before asking. If the load crosses midnight, the
             // data comes out marked as of the day before and is loaded again: the safe side.
             val startedAt = java.time.Instant.now()
+            val alarms = api.call("alarms")
             val summary = api.call("summary")
             val copy = JSONObject().put("summary", summary)
                 .put("day", api.call("day", JSONObject().put("day", summary.getString("today"))))
@@ -224,6 +225,8 @@ class Store(app: Application) : AndroidViewModel(app) {
             if (owner.isNotEmpty() && owner == queue.owner) copyPrefs.edit().putString("copy_$owner", copy.toString()).apply()
             // The alarm keeps the last thing the service said, for when it cannot ask.
             PlanAlarm.remember(getApplication(), tomorrow, timezone, tomorrowConfirmed)
+            // A service that does not know this reading yet says ok: false: the phone keeps what it had.
+            if (alarms.optBoolean("ok")) TaskAlarm.sync(getApplication(), alarms.optJSONArray("items").tasks(), timezone)
             if (streak?.optBoolean("has_partner") == true) inviteCode = null   // that code is used
             break
         }
@@ -354,9 +357,9 @@ class Store(app: Application) : AndroidViewModel(app) {
         }
         writes++
         if (say || !r.optBoolean("ok")) {
-            val warnings = r.optJSONArray("warnings")
-            notice = if (r.optBoolean("ok") && warnings != null && warnings.length() > 0) warnings.getString(0)
-                     else r.optString("message")
+            // "Abre Isiteki para actualizar la alarma" is for Claude: here the reload below already does it.
+            val warning = r.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.getString(it) } }?.firstOrNull { "Abre Isiteki" !in it }
+            notice = if (r.optBoolean("ok") && warning != null) warning else r.optString("message")
         }
         reloadAfterWrite()
         return r
@@ -462,12 +465,25 @@ class Store(app: Application) : AndroidViewModel(app) {
     }
 
     /** Note a task on a day, or send it to the Inbox or to "Para después". `time`: null keeps it, "" removes it. */
-    fun move(task: Task, place: String, day: String? = null, time: String? = null, durationMin: Int? = null) = run {
+    fun move(task: Task, place: String, day: String? = null, time: String? = null, durationMin: Int? = null, rings: Boolean? = null) = run {
         val c = change("mover", task.id).put("place", place)
         if (day != null) c.put("day", day)
         if (time != null) c.put("start_time", if (time.isEmpty()) JSONObject.NULL else time)
         if (time != null && time.isNotEmpty() && durationMin != null) c.put("duration_min", durationMin)
-        write("organize", changes(c))
+        // Hour and alarm in one request: both or none.
+        val alarm = if (!time.isNullOrEmpty() && rings != null && rings != task.rings) change("editar", task.id).put("rings", rings) else null
+        val r = write("organize", if (alarm == null) changes(c) else changes(c, alarm))
+        if (r.optBoolean("ok") && rings == true && !time.isNullOrEmpty()) sayRings(day ?: task.day, time)
+    }
+
+    private fun sayRings(day: String?, time: String) {
+        if (day != null) notice = "Sonará el ${dayName(day)} a las ${clock(time)}."
+    }
+
+    /** The alarm of a task that already has its hour. */
+    fun setRings(task: Task, on: Boolean) = run {
+        val r = write("organize", changes(change("editar", task.id).put("rings", on)), say = false)
+        if (r.optBoolean("ok")) { if (on) sayRings(task.day, task.startTime!!) else notice = "Ya no sonará. La hora sigue." }
     }
 
     fun areaOf(task: Task): Area? = areas.firstOrNull { it.id == task.areaId }

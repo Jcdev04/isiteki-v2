@@ -127,6 +127,24 @@ class Api private constructor(context: Context) {
         return answer
     }
 
+    /**
+     * For an alarm that is about to ring: the phone gives it about 10 seconds,
+     * and a bad connection can take longer. Null: no answer in time.
+     */
+    fun askQuickly(ask: suspend () -> JSONObject): JSONObject? {
+        val answer = java.util.concurrent.CompletableFuture<JSONObject?>()
+        kotlin.concurrent.thread {
+            try { answer.complete(kotlinx.coroutines.runBlocking { ask() }) } catch (e: Throwable) { answer.completeExceptionally(e) }
+        }
+        return try {
+            answer.get(6, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            null
+        } catch (e: java.util.concurrent.ExecutionException) {
+            when (val why = e.cause) { is SignedOut -> throw why; is java.util.concurrent.CancellationException -> throw why; else -> null }
+        }
+    }
+
     suspend fun newKey(): String {
         val g = generation
         val key = renewingOnce(g) { postRaw("/rest/v1/rpc/isiteki_new_key", JSONObject(), it) }.trim('"')
@@ -196,7 +214,7 @@ class Api private constructor(context: Context) {
 data class Task(
     val id: String, val title: String, val area: String?, val areaId: String?,
     val place: String, val day: String?, val startTime: String?, val durationMin: Int?,
-    val position: Int?, val done: Boolean, val group: Int = 0,
+    val position: Int?, val done: Boolean, val group: Int = 0, val rings: Boolean = false,
 )
 
 data class Area(val id: String, val name: String, val color: String, val icon: String, val isWork: Boolean)
@@ -208,7 +226,7 @@ fun JSONObject.toTask() = Task(
     place = getString("place"), day = str("day"), startTime = str("start_time"),
     durationMin = if (isNull("duration_min")) null else getInt("duration_min"),
     position = if (isNull("position")) null else getInt("position"),
-    done = optBoolean("done"), group = optInt("group"),
+    done = optBoolean("done"), group = optInt("group"), rings = optBoolean("rings"),
 )
 
 fun JSONArray?.tasks(): List<Task> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it).toTask() }

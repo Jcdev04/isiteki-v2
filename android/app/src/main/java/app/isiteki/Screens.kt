@@ -56,6 +56,7 @@ fun TaskText(store: Store, task: Task, modifier: Modifier = Modifier, extra: Str
         Row {
             // In a list, only when it starts; the whole stretch is for "Lo primero".
             Text(extra ?: task.startTime?.let { clock(it) } ?: "Sin hora", style = T.small)
+            if (extra == null && task.rings) { GapW(4.dp); Icon(I.alarm, C.soft, 16.dp, Modifier.named("Con alarma")) }
             if (area != null) Text(" · ${area.name}", style = T.small, color = tone(area.color).text)
         }
     }
@@ -213,6 +214,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                                     Text("Lo primero", style = T.row.copy(fontSize = 17.sp), color = if (area != null) t.text else C.ink)
                                     Text(area?.name ?: "Sin área", style = T.second)
                                 }
+                                if (first.rings) { Icon(I.alarm, C.soft, 18.dp, Modifier.named("Con alarma")); GapW(4.dp) }
                                 Text(first.whenText(), style = T.second)
                             }
                             Gap(16.dp)

@@ -418,6 +418,30 @@ La alarma no se pierde al actualizar la app: se comprobó con la versión
 anterior. Sin probar en pantalla: el texto de Hoy y Racha cuando se abre
 sin conexión y sin copia, y "Probar otra vez" si falla crear la invitación.
 
+## Alarma de una tarea y segunda auditoría (22 dic, rama `spec/05-alarma-tarea`)
+
+Mismo entorno sin Docker que la revisión de arriba. Emulador API 36, no en
+un teléfono real. SQL: 219 de 219. App: 50 de 50. Conector: `smoke.mjs` y
+el cliente oficial, sin fallos.
+
+| Qué | Antes | Ahora |
+|---|---|---|
+| Una tarea con hora | nunca avisaba | suena si se prende "Sonar una alarma a esa hora" |
+| Teléfono bloqueado a la hora | — | prende la pantalla, suena y muestra la tarea |
+| "Hecha" desde la alarma | — | queda hecha y calla |
+| Se completó por fuera antes de la hora | — | no suena |
+| El servicio no responde a la hora | — | suena igual, antes de 9 segundos |
+| "En 10 minutos" | — | queda puesta 10 minutos después (no se esperó a oírla) |
+| Reiniciar el teléfono sin abrir la app | — | la alarma vuelve a quedar puesta |
+| Anotar algo desde Hoy | no decía nada | "Anotada en tu Inbox." |
+| Día de descanso en Hoy | "Hoy sin plan" | "Hoy descansas" |
+| Un campo desconocido en una llamada (`day` fuera de `items`, `texto`) | se ignoraba y decía ok | se rechaza por su nombre |
+
+Sin respuesta suena 6 veces, cada 10 minutos, y para: la spec 05 no dice
+cuántas. Falta de la spec 05: el contexto para Claude y el enlace que abre
+la tarea. Arreglado leyendo el código, sin verlo en pantalla: salir de un
+día mientras se confirma, la medianoche con la app abierta, "Mañana listo"
+con datos de otro día y el aviso de sesión cerrada.
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una

@@ -10,6 +10,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -120,6 +121,7 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
             when (task.place) {
                 "day" -> {
                     SheetRow(if (task.startTime != null) I.clock else I.clockPlus, if (task.startTime != null) "Cambiar hora" else "Poner hora") { step = "time" }
+                    if (task.startTime != null) SheetRow(I.alarm, if (task.rings) "Que no suene" else "Que suene a las ${clock(task.startTime)}") { store.setRings(task, !task.rings); onClose() }
                     if (task.startTime != null) SheetRow(I.clockOff, "Quitar hora") { store.move(task, "day", task.day, time = ""); onClose() }
                     SheetRow(I.calendarPlus, "Otro día") { step = "when" }
                     SheetRow(I.inbox, "Al Inbox") { store.move(task, "inbox"); onClose() }
@@ -245,6 +247,7 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
     var time by remember { mutableStateOf(task.startTime) }
     var duration by remember { mutableStateOf(task.durationMin ?: 60) }
     var moreDurations by remember { mutableStateOf(false) }
+    var rings by remember { mutableStateOf(task.rings) }
     var seeing by remember { mutableStateOf<Task?>(null) }
     // Moving a task with an hour to a day where that hour is taken: the day, and what is there.
     var moving by remember { mutableStateOf<Pair<String, Task>?>(null) }
@@ -279,7 +282,7 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
 
     fun save() {
         val target = day ?: return
-        if (showTime) { store.move(task, "day", target, time = time ?: "", durationMin = duration); onClose(); return }
+        if (showTime) { store.move(task, "day", target, time = time ?: "", durationMin = duration, rings = rings); onClose(); return }
         // Only the day changes. A task with an hour keeps it; if there it is taken, ask first.
         val st = task.startTime
         if (st == null || target == task.day) { store.move(task, "day", target); onClose(); return }
@@ -376,6 +379,22 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
                         Chip(durationText(min), selected = duration == min) { duration = min; moreDurations = false }
                     }
                 }
+            }
+        }
+        if (showTime && d != null && start != null) {
+            Gap(12.dp)
+            // One touch anywhere on the line. Off unless asked: if every hour rang, nobody would write hours.
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (rings) C.streakBg else C.bg)
+                .toggleable(value = rings, role = androidx.compose.ui.semantics.Role.Switch) { rings = it }
+                .defaultMinSize(minHeight = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(I.alarm, if (rings) C.streakInk else C.ink, 22.dp); GapW(12.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("Sonar una alarma a esa hora", style = T.row, color = if (rings) C.streakInk else C.ink)
+                    if (rings && isToday && start <= store.minutesNow()) Text("Esa hora ya pasó: hoy no sonará.", style = T.second, color = C.streakInk)
+                }
+                GapW(12.dp)
+                androidx.compose.material3.Switch(checked = rings, onCheckedChange = null, colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedTrackColor = C.ink, checkedThumbColor = Color.White, uncheckedTrackColor = C.line, uncheckedThumbColor = C.soft, uncheckedBorderColor = C.soft))
             }
         }
         Gap(20.dp)

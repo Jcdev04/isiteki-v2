@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -159,6 +158,7 @@ object PlanAlarm {
         am.cancel(fire(c, DAILY)); am.cancel(fire(c, REPEAT))
         prefs(c).edit().remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        TaskAlarm.cancelAll(c)
     }
 
     private fun channel(c: Context): NotificationManager {
@@ -176,15 +176,18 @@ object PlanAlarm {
 
     fun problem(c: Context): Problem? {
         val nm = channel(c)
+        TaskAlarm.channel(c)
         val pkg = Uri.parse("package:" + c.packageName)
-        if (!nm.areNotificationsEnabled() || nm.getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE)
-            return Problem("La alarma de planificar no puede sonar: los avisos están apagados.",
+        // Below "default" a channel makes no sound: it was silenced in the phone's settings.
+        fun silent(id: String) = nm.getNotificationChannel(id).let { it != null && (it.importance < NotificationManager.IMPORTANCE_DEFAULT || it.sound == null) }
+        if (!nm.areNotificationsEnabled() || silent(CHANNEL) || silent("task"))
+            return Problem("Las alarmas no pueden sonar: los avisos están apagados o en silencio.",
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
         if (Build.VERSION.SDK_INT >= 31 && !c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
-            return Problem("La alarma de planificar puede llegar tarde: falta el permiso de alarmas.",
+            return Problem("Las alarmas pueden llegar tarde: falta el permiso de alarmas.",
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg))
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
-            return Problem("La alarma de planificar no puede abrir la pantalla: falta ese permiso.",
+            return Problem("Las alarmas no pueden abrir la pantalla: falta ese permiso.",
                 Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg))
         return null
     }
@@ -227,7 +230,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 var partnerLine: String? = null
                 var streakLine: String? = null
                 try {
-                    val s = runBlocking { api.call("summary") }
+                    val s = api.askQuickly { api.call("summary") } ?: throw java.io.IOException("no answer in time")
                     day = s.getString("tomorrow")
                     confirmed = s.getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed")
                     if (api.session != session) return@thread
@@ -235,7 +238,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     // A repeat asks about the date it was set for, even if "tomorrow" moved meanwhile.
                     if (target != null && target != day) {
                         day = target
-                        confirmed = runBlocking { api.call("day", org.json.JSONObject().put("day", target)) }
+                        confirmed = (api.askQuickly { api.call("day", org.json.JSONObject().put("day", target)) } ?: throw java.io.IOException("no answer in time"))
                             .getJSONObject("confirmation").getBoolean("confirmed")
                     }
                     val streak = s.optJSONObject("streak")
@@ -281,7 +284,7 @@ class BootReceiver : BroadcastReceiver() {
         val c = context.applicationContext
         if (!Api.get(c).signedIn) return
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> PlanAlarm.restore(c)
+            Intent.ACTION_BOOT_COMPLETED -> { PlanAlarm.restore(c); TaskAlarm.restore(c) }
             Intent.ACTION_TIMEZONE_CHANGED -> PlanAlarm.scheduleDaily(c)   // a repeat is 30 minutes from its ring, in any zone
         }
     }
