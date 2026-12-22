@@ -122,8 +122,9 @@ Vale para las cinco. Es lo que hace que Claude no tenga que adivinar.
   Nunca se ignora en silencio: si Claude manda `fecha` en vez de `day`,
   tiene que enterarse.
 - **Lo que el conector no recibe.** `client_id`: la base lo arma sola con
-  el `request_id` y el lugar en el lote; el campo es para la app. `rings`:
-  Claude no prende alarmas, así que el campo no está en sus herramientas.
+  el `request_id` y el lugar en el lote; el campo es para la app. `rings` sí
+  se recibe desde el 22 de diciembre (decisión 14): sin él, una tarea con
+  hora suena; `false` la apaga.
 - **Lo que publica cada herramienta** tiene que aceptar lo que de verdad
   devuelve. Se prueba con el cliente oficial de MCP, no solo con pedidos
   HTTP sueltos.
@@ -211,11 +212,10 @@ Las instrucciones del conector le piden a Claude:
   tomar un día vacío como descanso.
 - Las tareas se muestran en el orden del plan. La hora no cambia cuál es lo
   primero.
-- Claude no prende la alarma de una tarea. Eso se hace en la app. Si
-  mueve, completa, elimina o le quita la hora a una tarea que ya tiene
-  alarma, lo dice: "Abre Isiteki para actualizar la alarma del teléfono."
-  (El teléfono no se entera hasta abrir la app; se acepta en la primera
-  versión.)
+- Una tarea con hora suena sola; si Jesús no quiere, Claude manda
+  `rings: false`. El teléfono busca cambios cada 15 minutos o más, así que
+  Claude no promete el minuto exacto de algo para dentro de poco y repite
+  los avisos de la respuesta.
 - Al planificar mañana, proponer dos o tres y preguntar cuál va primero.
   Para hoy puede bastar una. No exigir limpiar el Inbox antes.
 - Mostrar la propuesta y esperar el sí antes de confirmar un plan.

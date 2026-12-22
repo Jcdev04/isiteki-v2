@@ -55,7 +55,7 @@ Campos de una tarea:
 | `last_position` | La posición que tenía cuando fue elegida. Sirve para devolverla a su lugar al deshacer o recuperar |
 | `start_time` | Hora del día a la que va, opcional. Solo cuando `place = day` |
 | `duration_min` | Cuánto dura, en minutos. Solo si hay `start_time`. Por defecto 60 |
-| `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto no |
+| `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto sí (decisión 14) |
 | `mission_id` | Misión de la que es un paso, opcional |
 | `completed_at` | Cuándo se hizo |
 | `created_at` | Cuándo se creó. Ordena el Inbox, lo más nuevo arriba |
@@ -517,11 +517,10 @@ Las vistas `areas` y `perfil` nacen en la spec 01 porque Claude necesita
 saber qué áreas existen para usarlas. Las columnas `icon` y `position` de
 `areas` también nacen ahí.
 
-**Lo que Claude todavía no puede:** prender la alarma de una tarea. La
-alarma la programa el teléfono, y el teléfono no se entera de un cambio
-hasta que se abre la app. Claude guarda la tarea y dice cómo prenderla
-(el texto está en la spec 05). Es la excepción que más se va a notar; se
-revisa después de la primera semana de uso.
+**Las alarmas desde Claude:** una tarea con hora suena, y `rings: false`
+la apaga. La alarma la programa el teléfono, que busca cambios solo cada
+15 minutos o más (ver "Alarmas"). Por eso el servicio avisa cuando algo
+suena dentro de la próxima hora: conviene abrir la app.
 
 ## App Android
 
@@ -548,12 +547,13 @@ revisa después de la primera semana de uso.
   los hábitos, repositorios y estilos de esa app, que no son los de esta.
 - Hay dos alarmas: la diaria de planificar y la de cada tarea con `rings`
   prendido. La app las vuelve a programar cada vez que recibe datos nuevos.
-  **Límite conocido y aceptado en la primera versión:** si Claude cambia
-  la hora de una tarea, el teléfono se entera recién al abrir la app. Por
-  eso Claude lo dice: "Abre Isiteki para actualizar la alarma del
-  teléfono." Y antes de sonar, si hay conexión, la alarma comprueba que la
-  tarea siga pendiente y a esa hora; si no, no suena. Eso evita alarmas
-  viejas, pero no hace sonar una que se adelantó.
+  Con la app cerrada, busca cambios cada 15 minutos o más: Android puede
+  juntar esas consultas para ahorrar batería.
+  **Límite conocido:** algo que Claude anota o adelanta para dentro de
+  pocos minutos puede llegar tarde. Si su hora pasó hace menos de 30
+  minutos, suena en cuanto el teléfono se entera. El servicio lo avisa. Y
+  antes de sonar, si hay conexión, la alarma comprueba que la tarea siga
+  pendiente y a esa hora; si no, no suena.
 - Marcar un hábito necesita conexión, igual que completar una tarea.
 - Antes de sonar, la alarma de planificar pregunta al servicio si el día ya
   está confirmado (por si se confirmó desde Claude). Sin respuesta en unos

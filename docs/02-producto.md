@@ -215,8 +215,9 @@ Tindivo.
       una tarea; viene marcada media hora.
     - Si pasa la hora y no la hice, no pasa nada: sigue en su sitio, sin
       rojo y sin la palabra "atrasada".
-    - **La hora no suena sola.** Solo suena si prendo "Sonar una alarma a
-      esa hora".
+    - **Una tarea con hora suena.** Al ponerle hora, "Sonar una alarma a
+      esa hora" viene prendido, también si la anota Claude. Se apaga con un
+      toque. Una que ya tenía hora conserva lo que elegí.
 12. **Los hábitos van aparte del plan.** Aparecen solos y se marcan con un
     toque. No cuentan para el plan de 3, la racha, "Listo por hoy" ni las
     tareas hechas de Semana. **Sí cuentan para saber qué horas están
@@ -280,7 +281,7 @@ parecer un formulario:
   guardar son dos toques.
 - Solo si toco "Poner hora": la hora (hasta dos sugeridas, siempre
   libres, u otra), la duración con "1 hora" marcada, y el interruptor
-  "Sonar una alarma a esa hora", apagado. El botón pasa a decir "Guardar
+  "Sonar una alarma a esa hora", prendido. El botón pasa a decir "Guardar
   para el sábado 26, 3:00 pm".
 
 Abajo, "Para después, sin fecha".
@@ -353,7 +354,7 @@ entonces, fuera.
   bot" y arma la misión con sus pasos. O abre Semana, toca el viernes y lo
   anota.
 - **Queda en una hora con alguien.** En el Inbox toca "Otro día", elige el
-  día y la hora. Si quiere que suene, prende el interruptor.
+  día y la hora. Suena sola a esa hora; si no quiere, apaga el interruptor.
 - **En la noche.** Suena la alarma. Abre mañana: ya salen marcadas las que
   había anotado para ese día. Ajusta, marca lo primero, confirma.
 - **Llegó tarde, con 20 cosas en el Inbox.** Dos tareas y confirmar.
@@ -401,8 +402,6 @@ dibujadas en [`../diseno/`](../diseno/README.md).
 - Vista por horas en otros días que no sean hoy.
 - Tareas que se repiten. Lo que se repite es un hábito.
 - Racha propia de cada hábito y alarma de un hábito.
-- Prender la alarma de una tarea desde Claude. Claude guarda la tarea y
-  dice cómo prenderla en la app.
 - El historial semanal de cada hábito (qué días lo hice).
 - Eliminar una tarea deslizándola.
 - Tareas hijas fuera de una misión.
@@ -493,7 +492,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 11 | ¿A dónde va "sin fecha"? | **Decidido: a "Para después", una fila al final del Inbox** |
 | 12 | ¿Modo oscuro? | **Decidido: por ahora no** |
 | 13 | ¿Cabe en 7 días? | **Decidido: se adapta el plan.** Decidió Claude tras la auditoría de Codex: 9 días es el objetivo de trabajo, no una promesa; lo que no esté listo se aplaza. Lo que importa es usarla desde el día 4. Por qué: Codex calcula de 12 a 17 jornadas con todo el alcance |
-| 14 | ¿Poner hora hace sonar una alarma? | Decidió Claude: no. Solo si se prende el interruptor. Por qué: una alarma por cada hora puesta termina ignorada |
+| 14 | ¿Poner hora hace sonar una alarma? | **Decidido por Jesús (2026-12-22): sí.** Viene prendida al poner la hora, en la app y desde Claude, y se apaga con un toque. Por qué: sin aviso, la app no le decía qué hacer. Antes Claude había decidido que no, para que no sonara demasiado; si pasa, se revisa |
 | 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Decidió Claude: lo que elegí. Por qué: una reunión a las 8 am no es lo más importante del día solo por ser temprano |
 | 16 | Si muevo de día una tarea con hora | Decidió Claude tras la auditoría de Codex: conserva la hora. Si allá está ocupada, la app pregunta: "Cambiar hora", "Mover sin hora" o "Cancelar". Por qué: antes llegaba sin hora con un aviso; si no lo leías, perdías una llamada con alarma |
 | 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
@@ -511,7 +510,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 29 | Si deshago una tarea hecha y el plan ya está lleno | Decidió Claude tras la auditoría de Codex: vuelve como anotada de hoy. Por qué: el plan nunca pasa de 3 pendientes |
 | 30 | Si confirmo sin conexión | Decidió Claude tras la auditoría de Codex: la app distingue "no se envió" de "se envió y no llegó la respuesta", y conserva la fecha que se estaba planificando. Por qué: no decir "no se confirmó" cuando sí se confirmó |
 | 31 | ¿La hora de un hábito es fija? | **Decidido por Jesús (2026-12-19): no, es sugerida** ("por ejemplo leer 8 pm, pero se puede modificar"). Decidió Claude cómo: el hábito se dibuja en su hora y la app no propone ese rato; pero una tarea puesta ahí entra sin freno y el hábito queda sin hora ese día, con un aviso suave antes de guardar. Esto afina el "sí bloquea" de la decisión 17: el hábito guarda su rato frente a las sugerencias, no frente a lo que Jesús elige a propósito |
-| 32 | ¿Quién maneja Isiteki: la app o Claude? | **Decidido por Jesús (2026-12-19): la IA primero** ("la AI va más que nada a controlar todo. El MCP tiene que ser bien hecho"). Decidió Claude cómo, y Codex lo revisó en su quinta auditoría: todo dato de la persona que la app puede ver o cambiar en el servicio también se puede ver o cambiar desde Claude. Por eso los hábitos y las áreas, que antes eran solo de la app, ganan herramientas (specs 06 y 07), y Claude puede leer áreas, hábitos, una misión y el perfil. Lo que depende del aparato se queda en el teléfono: entrar a la cuenta, las alarmas, la cola sin conexión y las preferencias de la pantalla. Por qué: si Claude no puede hacer algo, Jesús tiene que abrir la app y la IA deja de ser lo principal |
+| 32 | ¿Quién maneja Isiteki: la app o Claude? | **Decidido por Jesús (2026-12-19): la IA primero** ("la AI va más que nada a controlar todo. El MCP tiene que ser bien hecho"). Decidió Claude cómo, y Codex lo revisó en su quinta auditoría: todo dato de la persona que la app puede ver o cambiar en el servicio también se puede ver o cambiar desde Claude. Por eso los hábitos y las áreas, que antes eran solo de la app, ganan herramientas (specs 06 y 07), y Claude puede leer áreas, hábitos, una misión y el perfil. Lo que depende del aparato se queda en el teléfono: entrar a la cuenta, hacer sonar las alarmas, la cola sin conexión y las preferencias de la pantalla. Por qué: si Claude no puede hacer algo, Jesús tiene que abrir la app y la IA deja de ser lo principal |
 | 33 | ¿Cuánto decide Claude solo? | **Decidido por Jesús (2026-12-19): "que me muestre primero".** Claude ordena y propone; para confirmar un plan, comprometer una hora, eliminar algo o cambiar una cita que ya existe, muestra la propuesta y espera el sí. El detalle de qué cosas esperan el sí lo escribió Claude con la recomendación de Codex. Por qué: la IA maneja todo, pero el plan sigue siendo de Jesús |
 | 34 | ¿Cuándo se lanza? | **Decidido por Jesús (2026-12-19): este fin de semana, sin perfeccionar** ("la idea es que podamos tener listo el proyecto este finde para organizarme"). Decidió Claude qué entra: la spec 01 usada desde Claude, que ya está programada. La app no entra: no se construye en dos días. Por qué: es lo que ya existe y es lo que más le interesa (el conector) |
 | 35 | ¿Con quién es la racha? | **Decidido por Jesús (2026-12-19): con cualquier usuario, por invitación** ("no quiero que sea inherente a Julio nada más"). Es compañero de racha, no de tareas. Primero se valida en la base y desde Claude. Decidió Claude cómo: un compañero a la vez; la invitación es un código que la persona comparte (el servicio no manda correos); cuenta desde el día siguiente; cualquiera puede salir; sin compañero se ve la racha sola. Nadie lo revisó |
