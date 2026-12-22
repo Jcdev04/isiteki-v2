@@ -547,8 +547,9 @@ suena dentro de la próxima hora: conviene abrir la app.
   los hábitos, repositorios y estilos de esa app, que no son los de esta.
 - Hay dos alarmas: la diaria de planificar y la de cada tarea con `rings`
   prendido. La app las vuelve a programar cada vez que recibe datos nuevos.
-  Con la app cerrada, busca cambios cada 15 minutos o más: Android puede
-  juntar esas consultas para ahorrar batería.
+  Con la app cerrada, busca cambios cada 15 minutos; si el servicio no
+  responde, prueba una vez más a los 2. Un teléfono que ahorra batería a
+  su manera puede tardar más.
   **Límite conocido:** algo que Claude anota o adelanta para dentro de
   pocos minutos puede llegar tarde. Si su hora pasó hace menos de 30
   minutos, suena en cuanto el teléfono se entera. El servicio lo avisa. Y

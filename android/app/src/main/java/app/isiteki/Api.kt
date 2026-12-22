@@ -139,9 +139,11 @@ class Api private constructor(context: Context) {
         return try {
             answer.get(6, java.util.concurrent.TimeUnit.SECONDS)
         } catch (e: java.util.concurrent.TimeoutException) {
+            android.util.Log.w("isiteki", "no answer in 6 s")
             null
         } catch (e: java.util.concurrent.ExecutionException) {
-            when (val why = e.cause) { is SignedOut -> throw why; is java.util.concurrent.CancellationException -> throw why; else -> null }
+            when (val why = e.cause) { is SignedOut -> throw why; is java.util.concurrent.CancellationException -> throw why
+                else -> { android.util.Log.w("isiteki", "no answer: ${why?.javaClass?.simpleName}"); null } }
         }
     }
 

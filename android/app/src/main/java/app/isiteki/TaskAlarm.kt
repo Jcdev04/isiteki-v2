@@ -93,8 +93,11 @@ object TaskAlarm {
     private const val OPEN = 4
     private const val REFRESH = 5
     private const val EVERY = 15 * 60_000L
+    /** No answer: once more soon. Coming out of a long rest, the phone's network may need a moment. */
+    const val RETRY = 2 * 60_000L
     const val NOTIFICATION = 11
     const val EXTRA_ID = "task"
+    const val EXTRA_RETRY = "retry"
 
     private val lock = Any()
     private fun prefs(c: Context) = c.getSharedPreferences("task_alarms", Context.MODE_PRIVATE)
@@ -124,15 +127,21 @@ object TaskAlarm {
             .onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.at, fire(c, r.id)) }   // exact alarms refused: it may come late
     }
 
-    private fun refresh(c: Context) = PendingIntent.getBroadcast(c, REFRESH, Intent(c, TaskRefreshReceiver::class.java),
+    private fun refresh(c: Context, retry: Boolean = false) = PendingIntent.getBroadcast(c, REFRESH,
+        Intent(c, TaskRefreshReceiver::class.java).putExtra(EXTRA_RETRY, retry),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     /**
      * Look again in 15 minutes for what Claude changed, with the app closed.
-     * Not exact on purpose: the phone may group it with others and save battery.
+     * Exact: measured on 22 Dec, the inexact one took 26 minutes instead of 15.
      */
-    fun lookAgain(c: Context) = c.getSystemService(AlarmManager::class.java)
-        .setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + EVERY, refresh(c))
+    fun lookAgain(c: Context, wait: Long = EVERY) {
+        val am = c.getSystemService(AlarmManager::class.java)
+        val at = SystemClock.elapsedRealtime() + wait
+        val again = refresh(c, retry = wait == RETRY)
+        runCatching { am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, again) }
+            .onFailure { am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, again) }   // exact alarms refused: it may come late
+    }
 
     private var lastAsked = 0L
 
@@ -252,6 +261,7 @@ class TaskRefreshReceiver : BroadcastReceiver() {
                 val a = api.askQuickly { api.call("alarms") }
                 if (a?.optBoolean("ok") == true && api.session == session)
                     TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, TaskAlarmRules.LATE)
+                else if (a == null && !intent.getBooleanExtra(TaskAlarm.EXTRA_RETRY, false)) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
             } catch (e: SignedOut) {
                 PlanAlarm.cancelAll(c)
             } catch (e: java.util.concurrent.CancellationException) {
