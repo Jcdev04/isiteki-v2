@@ -850,6 +850,26 @@ con alarma sin avisar; la herramienta para crear una clave imprime la
 clave completa en la terminal; y en el repositorio quedaron el
 identificador del proyecto en la nube y una tarea real de Jesús (regla 5).
 
+## Decimosexta ronda: la alarma también para lo que anota Claude
+
+El 22 de diciembre, Codex revisó `92c8910..2a1dae2` en
+`spec/05-alarma-tarea`: una hora suena por defecto (decisión 14), también
+si la anota Claude, y el teléfono busca cambios con la app cerrada.
+Informe: `diseno/auditorias/auditoria-codex-14.md`.
+
+**Veredicto:** sigue sin haber una vía a datos de otra cuenta desde el
+servicio o Claude, y la migración nueva no cambia tareas que ya existen.
+Pero **siguen sin arreglar** los dos problemas del teléfono de la ronda
+anterior: con el teléfono bloqueado se ve el título y se puede tocar
+"Hecha", y las alarmas guardadas no tienen dueño. Codex no aprobaría el
+paso a `main` todavía.
+
+**También:** una tarea que anota Claude puede no sonar si se abre la
+app justo después de su hora; una alarma puede sonar dos veces o a la
+hora vieja; planificar desde Claude todavía mueve alarmas sin avisar; el
+teléfono consulta unas 96 veces al día; y siguen el identificador del
+proyecto y una tarea real en el repositorio.
+
 ## Respuesta completa de Codex · primera ronda
 
 
