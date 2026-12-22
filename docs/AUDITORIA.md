@@ -826,6 +826,30 @@ de acuerdo: lo que queda solo pasa con otra cuenta en el mismo teléfono
 o en situaciones poco probables. Antes de meter tareas reales hay que
 cumplir la regla 6 de `REGLAS.md` (la base ya no se reinicia).
 
+## Decimoquinta ronda: con la nube creada y la alarma de tareas
+
+El 22 de diciembre, Codex revisó todo lo nuevo de `65447f9` a
+`spec/05-alarma-tarea` (`92c8910`): el proyecto en la nube, la app
+firmada en el teléfono de Jesús, tres migraciones nuevas y la alarma de
+una tarea (spec 05). Informe: `diseno/auditorias/auditoria-codex-13.md`.
+
+**Veredicto:** no hay una vía nueva para leer o cambiar datos de otra
+cuenta desde el servicio ni desde Claude. Las migraciones son archivos
+nuevos y no borran datos (regla 6). Jesús puede seguir usándolo.
+
+**Grave, arreglar ya:** la alarma de una tarea muestra el título completo
+y deja tocar "Hecha" con el teléfono bloqueado. Cualquiera que tenga el
+teléfono en la mano lo ve y lo puede marcar. Se pidió: bloqueado, solo
+"Tienes una tarea" y posponer; el título y "Hecha" después de
+desbloquear.
+
+**También:** las alarmas guardadas no tienen dueño (caso raro, teléfono
+compartido); la app puede decir "Sonará" sin haber programado la
+alarma; elegir, reemplazar y planificar desde Claude mueven una tarea
+con alarma sin avisar; la herramienta para crear una clave imprime la
+clave completa en la terminal; y en el repositorio quedaron el
+identificador del proyecto en la nube y una tarea real de Jesús (regla 5).
+
 ## Respuesta completa de Codex · primera ronda
 
 
