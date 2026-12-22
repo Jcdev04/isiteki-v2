@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 
 const [base, anon, who = "jesus", ...flags] = process.argv.slice(2);
-if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(base ?? "")) {
+if (!URL.canParse(base ?? "") || !["127.0.0.1", "localhost"].includes(new URL(base).hostname)) {
   console.error("Solo en local: la dirección tiene que ser http://127.0.0.1:...");
   process.exit(1);
 }

@@ -386,13 +386,13 @@ texto de la spec. Lo decide Jesús.
 En una PC sin Docker: PostgreSQL 18 desechable, con lo mínimo de Supabase
 y las funciones de pgTAP que usan las pruebas, más un servicio falso que
 llama a las reglas reales y pierde o rechaza respuestas a propósito.
-Emulador API 36. **Falta repetirlo en Docker** con `supabase test db`, y
-probar el conector (`smoke.mjs`, `mcp-client-check.mjs`): no se corrió.
+Emulador API 36. El conector corrió de verdad, en Deno, sobre esa base.
+**Falta repetirlo en Docker** con `supabase test db`.
 
 | Qué | Versión anterior | Con el arreglo |
 |---|---|---|
-| Reglas del servicio (8 archivos) | 171 pasan; de las 15 nuevas fallan 7 | 186 de 186 |
-| Pruebas unitarias de la app | 37 de 37 | 38 de 38 |
+| Reglas del servicio (8 archivos) | 171 pasan | 205 de 205 (34 nuevas) |
+| Pruebas unitarias de la app | 37 de 37 | 41 de 41 |
 | Repetir una llamada rechazada cuando la hora ya se liberó | seguía "ocupada" | se guarda |
 | Un `request_id` viejo (más de 7 días) con una tarea nueva | la tarea se perdía | se guarda |
 | Dar hora a una tarea del Inbox sin decir el día | decía ok y perdía la hora | se rechaza y dice por qué |
@@ -404,8 +404,20 @@ probar el conector (`smoke.mjs`, `mcp-client-check.mjs`): no se corrió.
 | Girar el teléfono después de cerrar el día que abrió la alarma | se volvía a abrir | no se abre |
 | Subir la migración nueva a una base con datos | — | ok, y los reintentos viejos siguen valiendo |
 
+| Conector: `smoke.mjs`, cliente oficial y clave en la dirección | no se midió | 26 de 26, 11 de 11 y 2 de 2 |
+| Inbox con 120 tareas | dice 50 y las otras 70 no se ven | dice 120 y están todas (2 llamadas más al cargar) |
+| Eliminar una tarea y enseguida mover otra | "Deshacer" seguía ahí y era de la eliminada | ya no sale; justo después de eliminar sí funciona |
+| Girar el teléfono con la clave del conector a la vista | se perdía | sigue; al salir de la pantalla se olvida |
+| Buscar `%` o `_` | salían todas las tareas | solo las que llevan ese signo |
+| Buscar "banco" solo en mañana, desde el conector | buscaba en todos los días (2) | solo ese día (1) |
+| `editar` con día u hora; `mover` a Para después con día; duración sin hora | decía ok y no lo hacía | se rechaza y dice por qué |
+| Botones sin nombre para quien escucha la pantalla (Inbox) | 11 de 32 | 0 de 32 |
+| Letra al 160 % en el Inbox | "Maña…", "Otro …" | se leen enteros |
+
 La alarma no se pierde al actualizar la app: se comprobó con la versión
-anterior.
+anterior. Sin probar en pantalla: el texto de Hoy y Racha cuando se abre
+sin conexión y sin copia, y "Probar otra vez" si falla crear la invitación.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una

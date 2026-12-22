@@ -48,7 +48,7 @@ await run("completar_tarea", { request_id: randomUUID(), id: randomUUID() });
 try {
   const r = await client.callTool({ name: "agregar_tareas", arguments: { request_id: randomUUID(), items: [{ title: "X", fecha: "2026-12-24" }] } });
   check(r.isError === true, "an unknown field (fecha) is refused, not ignored");
-} catch { check(true, "an unknown field (fecha) is refused, not ignored"); }
+} catch (e) { check(/fecha/.test(e.message), "an unknown field (fecha) is refused, not ignored"); }   // any other failure is a failure
 
 await client.close();
 console.log(failures ? `${failures} failed` : "all ok");
