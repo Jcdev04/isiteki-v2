@@ -10,6 +10,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -342,7 +343,7 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
                 val span = clash.span()!!
                 Gap(8.dp)
                 Warning("\"${clash.title}\" ocupa de ${clockAt(span.first)} a ${clockAt(span.last + 1)}.", I.clock) {
-                    Text("Ver esa tarea", Modifier.clickable { seeing = clash }.padding(top = 6.dp), style = T.second,
+                    Text("Ver esa tarea", Modifier.clickable { seeing = clash }.defaultMinSize(minHeight = 48.dp).wrapContentHeight(), style = T.second,
                         color = C.dangerInk, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)
                 }
             } else if (tooLong) {
@@ -407,7 +408,7 @@ private fun DayGrid(store: Store, selected: String?, onPick: (String) -> Unit) {
             Row(horizontalArrangement = rowArrangement) {
                 row.forEach { (top, bottom, day) ->
                     val on = if (day != null) selected == day else selected != null && store.nextDays.none { it.first == selected }
-                    Column(Modifier.weight(1f).height(68.dp).clip(RoundedCornerShape(16.dp)).background(if (on) C.ink else C.bg)
+                    Column(Modifier.weight(1f).defaultMinSize(minHeight = 68.dp).clip(RoundedCornerShape(16.dp)).background(if (on) C.ink else C.bg)
                         .clickable {
                             if (day != null) onPick(day) else {
                                 val base = LocalDate.parse(selected ?: store.today.ifEmpty { LocalDate.now().toString() })
@@ -493,11 +494,13 @@ fun Label(text: String, modifier: Modifier = Modifier, color: Color = C.soft) =
 @Composable
 fun InviteSheet(store: Store, onClose: () -> Unit) {
     val context = LocalContext.current
-    LaunchedEffect(Unit) { if (store.inviteCode == null) store.invite() }
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { if (store.inviteCode == null) store.invite(); asked = true }
     val code = store.inviteCode
     Sheet("Tu código", "Pásaselo a tu compañero. Vale 7 días y sirve una vez.", onClose) {
         Box(Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(20.dp)).background(C.bg), contentAlignment = Alignment.Center) {
-            Text(code ?: "Creando…", style = T.code.copy(fontSize = if (code != null) 32.sp else 18.sp, letterSpacing = 2.sp))
+            if (code == null && asked && !store.loading) Quiet("No se pudo crear. Probar otra vez") { store.invite() }
+            else Text(code ?: "Creando…", style = T.code.copy(fontSize = if (code != null) 32.sp else 18.sp, letterSpacing = 2.sp))
         }
         Gap()
         Row(horizontalArrangement = rowArrangement) {

@@ -63,6 +63,13 @@ fun TaskText(store: Store, task: Task, modifier: Modifier = Modifier, extra: Str
 
 private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
+/** Opened without connection and without a kept copy: say it instead of a blank page. */
+@Composable
+private fun NothingYet(store: Store) {
+    if (store.offline && !store.loading)
+        Text("Se verá al volver la conexión. Lo que anotes se guarda en este teléfono.", Modifier.fillMaxWidth().padding(24.dp), style = T.second, textAlign = TextAlign.Center)
+}
+
 // ------------------------------------------------------------------ Hoy
 
 @Composable
@@ -88,9 +95,9 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                 Text("${store.streak?.optInt("streak") ?: 0}", style = T.row.copy(fontSize = 18.sp), color = C.streakInk)
             }
             GapW()
-            Avatar(store.name, 48.dp, modifier = Modifier.clip(CircleShape).clickable(onClick = onProfile))
+            Avatar(store.name, 48.dp, modifier = Modifier.clip(CircleShape).named("Perfil").clickable(onClick = onProfile))
         }
-        if (view == null) return@Column
+        if (view == null) { NothingYet(store); return@Column }
         Screen {
             val chosen = view.tasks.filter { it.position != null }.sortedBy { it.position }
             val pending = chosen.filter { !it.done }
@@ -209,7 +216,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                                 if (i > 0) Divider()
                                 val a = store.areaOf(task)
                                 Row(Modifier.padding(start = 6.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(tone(a?.color).strong, !store.offline) { done(task) }
+                                    Checkbox(tone(a?.color).strong, !store.offline, "Marcar como hecha: ${task.title}") { done(task) }
                                     GapW(4.dp)
                                     TaskText(store, task, Modifier.weight(1f)) { sheet = task }
                                     AreaBadge(a, 40.dp)
@@ -290,21 +297,21 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
                     Card {
                         Row(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             // Touching the icon changes the area: one touch.
-                            AreaBadge(area, 44.dp, Modifier.clip(RoundedCornerShape(13.dp)).clickable { areaFor = task })
-                            GapW(12.dp)
+                            Box(Modifier.size(48.dp).named("Área: ${area?.name ?: "sin área"}. Cambiar").clickable { areaFor = task }, contentAlignment = Alignment.Center) { AreaBadge(area, 44.dp) }
+                            GapW(8.dp)
                             Column(Modifier.weight(1f).tap { sheet = task }) {
                                 Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                 Text(area?.name ?: "Sin área", style = T.small, color = tone(area?.color).text)
                             }
-                            Box(Modifier.size(48.dp).clickable { sheet = task }, contentAlignment = Alignment.Center) { Icon(I.dots, C.ink) }
+                            Box(Modifier.size(48.dp).named("Más opciones").clickable { sheet = task }, contentAlignment = Alignment.Center) { Icon(I.dots, C.ink) }
                         }
                         Row(Modifier.padding(12.dp), horizontalArrangement = rowArrangement) {
-                            Chip("Hoy", modifier = Modifier.weight(1f)) {
+                            Chip("Hoy", modifier = Modifier.weight(1f), pad = 4.dp) {
                                 val full = store.todayView?.let { v -> v.confirmed && v.tasks.count { it.position != null && !it.done } >= 3 } == true
                                 if (full) replaceFor = task else store.toToday(task)
                             }
-                            Chip("Mañana", modifier = Modifier.weight(1f)) { store.move(task, "day", store.tomorrow) }
-                            Chip("Otro día", modifier = Modifier.weight(1f)) { whenFor = task }
+                            Chip("Mañana", modifier = Modifier.weight(1f), pad = 4.dp) { store.move(task, "day", store.tomorrow) }
+                            Chip("Otro día", modifier = Modifier.weight(1f), pad = 4.dp) { whenFor = task }
                         }
                     }
                     Gap()
@@ -555,7 +562,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
     val partnerName = s?.str("partner_name") ?: ""
     Column(Modifier.fillMaxSize()) {
         Header("Racha", lastUpdate(store) ?: if (s == null) null else if (has) "Tú y $partnerName" else "Todavía sin compañero")
-        if (s == null) return@Column
+        if (s == null) { NothingYet(store); return@Column }
         val n = s.optInt("streak")
         val me = s.getJSONObject("me")
         val partner = s.optJSONObject("partner")
@@ -670,7 +677,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
                         Text(store.name, style = T.row.copy(fontSize = 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(store.api.email, style = T.second, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(C.bg).clickable { rename = true }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(C.bg).named("Cambiar tu nombre").clickable { rename = true }, contentAlignment = Alignment.Center) {
                         Icon(I.pencil, C.ink, 22.dp)
                     }
                 }
@@ -715,8 +722,8 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
 fun ConnectScreen(store: Store, onBack: () -> Unit) {
     val context = LocalContext.current
     var askKey by remember { mutableStateOf(false) }
-    // The key is seen once: leaving this screen forgets it.
-    DisposableEffect(Unit) { onDispose { store.connectorKey = null } }
+    // The key is seen once: leaving this screen forgets it. Turning the phone is not leaving.
+    DisposableEffect(Unit) { onDispose { if ((context as? android.app.Activity)?.isChangingConfigurations != true) store.connectorKey = null } }
     val key = store.connectorKey
     Column(Modifier.fillMaxSize()) {
         Header("Conectar con Claude", "Para que Claude maneje tus tareas", onBack)

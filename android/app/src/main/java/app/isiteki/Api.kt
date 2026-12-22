@@ -213,4 +213,21 @@ fun JSONObject.toTask() = Task(
 
 fun JSONArray?.tasks(): List<Task> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it).toTask() }
 
+/**
+ * Asks for a list page by page and gives it back as one answer. If something
+ * changes between two pages a task may come twice: it is kept once.
+ */
+suspend fun wholeList(page: suspend (cursor: String?) -> JSONObject): JSONObject {
+    val first = page(null)
+    val items = LinkedHashMap<String, JSONObject>()
+    var answer = first
+    while (true) {
+        answer.optJSONArray("items").objects().forEach { items.putIfAbsent(it.getString("id"), it) }
+        val next = if (answer.has("next_cursor")) answer.str("next_cursor") else null
+        if (next == null) break
+        answer = page(next)
+    }
+    return first.put("items", JSONArray(items.values.toList()))
+}
+
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }

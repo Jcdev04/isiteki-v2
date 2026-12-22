@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -141,9 +142,9 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
             Capture("¿Qué tienes en la cabeza?") { store.capture(it) }
         }
         if (inner == Inner.None && !keyboardOpen) {
-            Row(Modifier.fillMaxWidth().background(C.card).height(68.dp)) {
+            Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
                 Tab.entries.forEach { t ->
-                    Column(Modifier.weight(1f).fillMaxSize().clickable { if (tab != t) { tab = t; store.refresh() /* Claude may have changed things meanwhile */ } },
+                    Column(Modifier.weight(1f).heightIn(min = 68.dp).clickable { if (tab != t) { tab = t; store.refresh() /* Claude may have changed things meanwhile */ } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                         Icon(t.icon, if (tab == t) C.ink else C.hint)
                         Text(t.label, style = T.small, color = if (tab == t) C.ink else C.hint,
@@ -189,14 +190,16 @@ fun Capture(hint: String, onSend: (String) -> Boolean) {
     // The field is emptied only when the phone really saved what was written.
     fun send() { val t = text.trim(); if (t.isNotEmpty() && onSend(t)) text = "" }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(52.dp)
-            .clip(RoundedCornerShape(26.dp)).background(C.card).padding(start = 8.dp, end = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(26.dp)).background(C.card).padding(start = 2.dp, end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(C.ink).clickable { send() }, contentAlignment = Alignment.Center) {
-            Icon(I.plus, androidx.compose.ui.graphics.Color.White, 20.dp)
+        Box(Modifier.size(48.dp).clip(CircleShape).named("Guardar").clickable { send() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).clip(CircleShape).background(C.ink), contentAlignment = Alignment.Center) {
+                Icon(I.plus, androidx.compose.ui.graphics.Color.White, 20.dp)
+            }
         }
-        GapW(12.dp)
+        GapW(6.dp)
         Box(Modifier.weight(1f)) {
             if (text.isEmpty()) Text(hint, style = T.row, color = C.hint, fontWeight = FontWeight.Medium, maxLines = 1)
             BasicTextField(

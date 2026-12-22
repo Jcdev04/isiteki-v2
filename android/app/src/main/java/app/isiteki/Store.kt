@@ -74,8 +74,11 @@ class Store(app: Application) : AndroidViewModel(app) {
     var offline by mutableStateOf(false); private set
     var loading by mutableStateOf(false); private set
     /** One short line for the person: what just happened, or why it did not. */
-    var notice by mutableStateOf<String?>(null)
-    /** "Deshacer" for the last thing done, if it can be undone. */
+    var notice: String?
+        get() = said
+        set(value) { said = value; undo = null }   // "Deshacer" belongs to its notice: a new one never keeps the old one's
+    private var said by mutableStateOf<String?>(null)
+    /** "Deshacer" for the last thing done, if it can be undone. Set after its notice. */
     var undo by mutableStateOf<(() -> Unit)?>(null)
 
     var today by mutableStateOf(""); private set
@@ -205,8 +208,8 @@ class Store(app: Application) : AndroidViewModel(app) {
             val summary = api.call("summary")
             val copy = JSONObject().put("summary", summary)
                 .put("day", api.call("day", JSONObject().put("day", summary.getString("today"))))
-                .put("inbox", api.call("inbox", JSONObject().put("limit", 50)))
-                .put("later", api.call("later", JSONObject().put("limit", 50)))
+                .put("inbox", whole("inbox"))
+                .put("later", whole("later"))
                 .put("areas", api.call("areas"))
                 .put("profile", api.call("profile"))
                 .put("saved_at", System.currentTimeMillis())
@@ -283,9 +286,13 @@ class Store(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** A list to the end: the service gives 50 at a time. */
+    private suspend fun whole(op: String, args: JSONObject = JSONObject()): JSONObject =
+        wholeList { cursor -> api.call(op, JSONObject(args.toString()).put("limit", 50).apply { if (cursor != null) put("cursor", cursor) }) }
+
     private suspend fun dayAnswers(day: String, today: String, tomorrow: String): DayView {
         val d = api.call("day", JSONObject().put("day", day))
-        val c = if (day == today || day == tomorrow) api.call("candidates", JSONObject().put("day", day).put("limit", 50)) else null
+        val c = if (day == today || day == tomorrow) whole("candidates", JSONObject().put("day", day)) else null
         return dayView(day, d, c)
     }
 
@@ -510,8 +517,8 @@ class Store(app: Application) : AndroidViewModel(app) {
         // The notice and its "Deshacer" come together, after the reload: never a "Deshacer" left for a later notice.
         val r = write("organize", changes(change("eliminar", task.id)), say = false)
         if (r.optBoolean("ok")) {
-            undo = { run { write("organize", changes(change("recuperar", task.id))) } }
             notice = r.optString("message")
+            undo = { run { write("organize", changes(change("recuperar", task.id))) } }
         }
     }
 

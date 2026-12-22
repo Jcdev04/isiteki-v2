@@ -7,6 +7,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -178,9 +180,12 @@ fun Divider() = Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1
 private fun ButtonLabel(text: String, icon: String?, color: Color, style: TextStyle) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) { Icon(icon, color, 22.dp); GapW(10.dp) }
-        Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, Modifier.weight(1f, fill = false), style = style, color = color, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** The name of something that is only a drawing, for whoever listens to the screen. */
+fun Modifier.named(name: String): Modifier = semantics { contentDescription = name }
 
 /**
  * The main button: one per screen. Off, it still answers the touch when
@@ -190,9 +195,9 @@ private fun ButtonLabel(text: String, icon: String?, color: Color, style: TextSt
 fun MainButton(text: String, enabled: Boolean = true, color: Color = C.ink, icon: String? = null,
                modifier: Modifier = Modifier, whyOff: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(18.dp))
+        modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clip(RoundedCornerShape(18.dp))
             .background(if (enabled) color else C.line)
-            .clickable(enabled = enabled || whyOff != null) { if (enabled) onClick() else whyOff?.invoke() },
+            .clickable(enabled = enabled || whyOff != null) { if (enabled) onClick() else whyOff?.invoke() }.padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { ButtonLabel(text, icon, if (enabled) Color.White else C.soft, T.button) }
 }
@@ -205,8 +210,8 @@ fun MainButton(text: String, enabled: Boolean = true, color: Color = C.ink, icon
 fun EdgeButton(text: String, color: Color = C.ink, icon: String? = null, modifier: Modifier = Modifier, edge: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Box(
-        modifier.fillMaxWidth().height(56.dp).clip(shape).background(C.card)
-            .then(if (edge) Modifier.border(2.dp, if (color == C.ink) C.line else color, shape) else Modifier).clickable(onClick = onClick),
+        modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clip(shape).background(C.card)
+            .then(if (edge) Modifier.border(2.dp, if (color == C.ink) C.line else color, shape) else Modifier).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) { ButtonLabel(text, icon, color, T.button) }
 }
@@ -271,14 +276,14 @@ fun StateMark(done: Boolean) {
  * connection it looks faded and the touch only says why.
  */
 @Composable
-fun Checkbox(color: Color, enabled: Boolean, onClick: () -> Unit) {
+fun Checkbox(color: Color, enabled: Boolean, name: String, onClick: () -> Unit) {
     var ticked by remember { mutableStateOf(false) }
     val fill by animateColorAsState(if (ticked) color else C.card, tween(200), label = "tick")
     // If the task is still here after a while, the service did not take it: empty again.
     LaunchedEffect(ticked) { if (ticked) { delay(2500); ticked = false } }
     val edge = if (enabled) color else color.copy(alpha = 0.35f)
     val shape = RoundedCornerShape(10.dp)
-    Box(Modifier.size(48.dp).clickable { if (enabled) ticked = true; onClick() }, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).named(name).clickable { if (enabled) ticked = true; onClick() }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(28.dp).clip(shape).border(2.5.dp, edge, shape).background(fill), contentAlignment = Alignment.Center) {
             if (ticked) Icon(I.check, Color.White, 18.dp)
         }
@@ -300,7 +305,7 @@ fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
 private fun HeaderRow(title: String, sub: String?, onBack: (() -> Unit)?, trailing: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            Box(Modifier.size(48.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) { Icon(I.back, C.ink) }
+            Box(Modifier.size(48.dp).named("Atrás").clickable(onClick = onBack), contentAlignment = Alignment.Center) { Icon(I.back, C.ink) }
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = if (onBack != null) T.inner else T.screen, maxLines = 2, overflow = TextOverflow.Ellipsis)
