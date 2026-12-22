@@ -107,6 +107,12 @@ class CaptureQueueTest {
         assertEquals(listOf(Rejected("1", "muy largo", "2026-12-20", "El título es muy largo.")), q.rejected())
     }
 
+    @Test fun `only an error about the capture itself takes it out of the line`() {
+        listOf(400, 409, 413, 422).forEach { assertTrue("$it", refusesCapture(it)) }
+        // The session, the permissions, a missing function or a busy service: the capture is fine and waits.
+        listOf(401, 403, 404, 408, 429, 500, 503).forEach { assertFalse("$it", refusesCapture(it)) }
+    }
+
     @Test fun `a rejected one that cannot be kept stays in the line`() {
         val phone = Memory()
         val q = CaptureQueue(phone, "ana")

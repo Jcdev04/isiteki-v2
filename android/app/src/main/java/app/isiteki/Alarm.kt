@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -269,16 +272,34 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 }
 
-/** The phone restarted: alarms are lost, set them again. */
+/**
+ * The phone restarted: alarms are lost, set them again.
+ * The time zone changed: the daily one was set for the hour of the old zone.
+ */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val c = context.applicationContext
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED && Api.get(c).signedIn) PlanAlarm.restore(c)
+        if (!Api.get(c).signedIn) return
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED -> PlanAlarm.restore(c)
+            Intent.ACTION_TIMEZONE_CHANGED -> PlanAlarm.scheduleDaily(c)   // a repeat is 30 minutes from its ring, in any zone
+        }
     }
 }
 
 /** Full screen, yellow: the hour, what it is for, and two buttons. */
 class AlarmActivity : ComponentActivity() {
+    /** What is on screen: the ring that opened it, and the hour it rang. */
+    private class Ring(val intent: Intent, val now: LocalDateTime = LocalDateTime.now())
+    private var ring by mutableStateOf<Ring?>(null)
+
+    /** It rang again with this screen still open: the new ring replaces the old one. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ring = Ring(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) {
@@ -288,12 +309,14 @@ class AlarmActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
-        val day = intent.getStringExtra(PlanAlarm.EXTRA_DAY)
-        val partner = intent.getStringExtra(PlanAlarm.EXTRA_PARTNER)
-        val streak = intent.getStringExtra(PlanAlarm.EXTRA_STREAK)
-        val now = LocalDateTime.now()
+        ring = Ring(intent)
         fun silence() = getSystemService(NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
         setContent {
+            val shown = ring ?: return@setContent
+            val day = shown.intent.getStringExtra(PlanAlarm.EXTRA_DAY)
+            val partner = shown.intent.getStringExtra(PlanAlarm.EXTRA_PARTNER)
+            val streak = shown.intent.getStringExtra(PlanAlarm.EXTRA_STREAK)
+            val now = shown.now
             Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(I.alarm, C.streakInk, 44.dp)

@@ -3,6 +3,14 @@ package app.isiteki
 import org.json.JSONArray
 import org.json.JSONObject
 
+/**
+ * The service answered with an HTTP error to a capture. True: it is this
+ * capture it cannot take (bad data, too big, a conflict), and sending it again
+ * would fail forever. Any other error is about the service or the session, so
+ * the capture waits.
+ */
+fun refusesCapture(status: Int) = status == 400 || status == 409 || status == 413 || status == 422
+
 /** Where a queue keeps its text. `write` says whether it was really saved. */
 interface Slot {
     fun read(key: String): String?

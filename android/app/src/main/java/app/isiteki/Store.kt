@@ -91,6 +91,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     var openDay by mutableStateOf<DayView?>(null); private set
     /** The day the person asked to open. Without connection it stays empty until the connection returns. */
     private var wantedDay: String? = null
+    val dayAsked: Boolean get() = wantedDay != null
 
     init {
         if (signedIn) {
@@ -312,10 +313,34 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------- writes
 
+    /**
+     * Sends one write. If the answer is lost, asks once more with the same
+     * request id: the service answers what it did the first time, or does it now.
+     */
+    private suspend fun answered(op: String, args: JSONObject): JSONObject =
+        try {
+            api.call(op, args, write = true)   // puts the request id in `args`
+        } catch (e: Offline) {
+            if (!e.sent) throw e
+            try { api.call(op, args, write = true) } catch (again: Offline) { throw Offline(again, sent = true) }
+        }
+
     /** Sends one write. Says the service's own message, and reloads. Returns the answer. */
     private suspend fun write(op: String, args: JSONObject, say: Boolean = true): JSONObject {
         if (waitForToday()) return JSONObject().put("ok", false)
-        val r = api.call(op, args, write = true)
+        val r = try {
+            answered(op, args)
+        } catch (e: Offline) {
+            if (!e.sent) throw e   // it never left: nothing changed
+            // It may be saved or not. Never say it was not: show what the service has as soon as it can be asked.
+            writes++
+            wentOffline()
+            if (reloadAfterWrite()) {
+                offline = false
+                notice = "No llegó la respuesta. Ya ves lo último guardado: revisa si tu cambio quedó."
+            } else notice = "No llegó la respuesta. Tu cambio puede haberse guardado: revísalo al volver la conexión."
+            return JSONObject().put("ok", false)
+        }
         writes++
         if (say || !r.optBoolean("ok")) {
             val warnings = r.optJSONArray("warnings")
@@ -326,15 +351,17 @@ class Store(app: Application) : AndroidViewModel(app) {
         return r
     }
 
-    /** The write already has its answer. If the reload after it fails, that is not the write failing. */
-    private suspend fun reloadAfterWrite() {
+    /** The write already has its answer. If the reload after it fails, that is not the write failing. False: it could not reload. */
+    private suspend fun reloadAfterWrite(): Boolean {
         try {
             load()
+            return true
         } catch (e: Offline) {
             wentOffline()
             // What is on screen and in the kept copy is from before this write: not to be shown again as if it were current
             // (Codex review 11). What is on screen now stays, with the offline notice.
             if (queue.usable) copyPrefs.edit().remove("copy_" + queue.owner).apply()
+            return false
         }
     }
 
@@ -386,7 +413,13 @@ class Store(app: Application) : AndroidViewModel(app) {
             if (!mine.usable || mine.owner != api.userId) break   // never send one person's captures as another
             val args = mine.waiting().firstOrNull() ?: break
             val id = args.getString("request_id")
-            val r = api.call("capture", JSONObject(args.toString()), write = true)
+            val r = try {
+                api.call("capture", JSONObject(args.toString()), write = true)
+            } catch (e: Api.HttpError) {
+                if (!refusesCapture(e.status)) throw e
+                // One the service cannot even read must not stop the rest: apart, to be corrected or discarded.
+                JSONObject().put("ok", false).put("message", "El servicio no pudo guardarla. Corrígela o descártala.")
+            }
             writes++
             val saved = if (r.optBoolean("ok")) mine.sent(id) else mine.reject(id, r.optString("message"))
             showQueue()

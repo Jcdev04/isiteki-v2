@@ -52,7 +52,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        dayFromAlarm = intent.getStringExtra(PlanAlarm.EXTRA_DAY)
+        // Only once: turning the phone, or coming back from the recent apps, must not open that day again.
+        dayFromAlarm = when {
+            savedInstanceState != null -> savedInstanceState.getString(PENDING_DAY)
+            intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+            else -> intent.getStringExtra(PlanAlarm.EXTRA_DAY)
+        }
         // Asked once: without it the alarm cannot show.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
@@ -60,6 +65,14 @@ class MainActivity : ComponentActivity() {
         }
         setContent { App(dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }) }
     }
+
+    /** A day still not opened (nobody signed in yet) is kept; one already opened is not. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(PENDING_DAY, dayFromAlarm)
+    }
+
+    private companion object { const val PENDING_DAY = "pending_day" }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -80,6 +93,8 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     }
     var tab by rememberSaveable { mutableStateOf(Tab.Hoy) }
     var inner by rememberSaveable { mutableStateOf(Inner.None) }
+    // The phone closed the app in the background: it remembers "a day was open" but not which. Back to the tabs, not to a blank page.
+    LaunchedEffect(Unit) { if (inner == Inner.Day && !store.dayAsked && dayFromAlarm == null) inner = Inner.None }
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     val context = androidx.compose.ui.platform.LocalContext.current
