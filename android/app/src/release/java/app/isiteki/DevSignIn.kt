@@ -53,7 +53,7 @@ private fun Field(value: String, hint: String, keyboard: KeyboardOptions, secret
             value = value, onValueChange = onChange, singleLine = true, textStyle = T.row,
             keyboardOptions = keyboard, keyboardActions = KeyboardActions(onDone = { onDone() }),
             visualTransformation = if (secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().named(hint),
         )
     }
 }

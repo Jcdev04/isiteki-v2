@@ -547,7 +547,8 @@ suena dentro de la próxima hora: conviene abrir la app.
   los hábitos, repositorios y estilos de esa app, que no son los de esta.
 - Hay dos alarmas: la diaria de planificar y la de cada tarea con `rings`
   prendido. La app las vuelve a programar cada vez que recibe datos nuevos.
-  Con la app cerrada, busca cambios cada 15 minutos; si el servicio no
+  Con la app cerrada, busca cambios cada 15 minutos (cada hora entre las
+  11 pm y las 6 am); si el servicio no
   responde, prueba una vez más a los 2. Un teléfono que ahorra batería a
   su manera puede tardar más.
   **Límite conocido:** algo que Claude anota o adelanta para dentro de

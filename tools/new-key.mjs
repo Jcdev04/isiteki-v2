@@ -26,18 +26,15 @@ async function main() {
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ query }),
     });
-    if (!res.ok) { fail(`Error ${res.status}: ${await res.text()}`); return null; }
+    if (!res.ok) { fail(`El servidor respondió ${res.status}. No se cambió nada.`); return null; }
     return res.json();
   }
   const quoted = "'" + email.replaceAll("'", "''") + "'";
-  const users = await sql(`select id from auth.users where email = ${quoted}`);
-  if (!users) return;
-  const [user] = users;
-  if (!user) return fail("No hay ninguna cuenta con ese correo.");
-  // Two calls, in this order: revoking inside the same statement could also revoke the new key.
-  if (!(await sql(`select app.revoke_keys('${user.id}')`))) return;
-  const keys = await sql(`select app.issue_key('${user.id}') as k`);
+  // One single statement: the old key goes only if the new one is made. `materialized` makes the revoking come first.
+  const keys = await sql(`with old as materialized (select u.id, app.revoke_keys(u.id) as n from auth.users u where u.email = ${quoted})
+    select app.issue_key(id) as k from old`);
   if (!keys) return;
+  if (!keys.length) return fail("No hay ninguna cuenta con ese correo.");
   const [row] = keys;
 
   console.log("\nDirección del conector:");

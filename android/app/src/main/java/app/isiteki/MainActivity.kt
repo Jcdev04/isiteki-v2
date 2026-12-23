@@ -214,7 +214,7 @@ fun Capture(hint: String, text: String, onText: (String) -> Unit, onSend: (Strin
             BasicTextField(
                 value = text, onValueChange = { onText(it.take(200)) }, singleLine = true, textStyle = T.row.copy(fontWeight = FontWeight.Medium),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { send() }), modifier = Modifier.fillMaxWidth(),
+                keyboardActions = KeyboardActions(onSend = { send() }), modifier = Modifier.fillMaxWidth().named(hint),
             )
         }
     }

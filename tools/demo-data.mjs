@@ -9,6 +9,7 @@ if (!URL.canParse(base ?? "") || !["127.0.0.1", "localhost"].includes(new URL(ba
   console.error("Solo en local: la dirección tiene que ser http://127.0.0.1:...");
   process.exit(1);
 }
+if (!["jesus", "julio"].includes(who)) { console.error("Solo las cuentas ficticias: jesus o julio."); process.exit(1); }
 
 const post = async (path, body, bearer) => {
   const r = await fetch(base + path, {
@@ -30,11 +31,19 @@ const shift = (n) => { const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.
 
 // 1. Everything of this account goes away.
 const ids = new Set();
-for (const kind of ["inbox", "later"]) (await op(kind, { limit: 50 })).items?.forEach((t) => ids.add(t.id));
+for (const kind of ["inbox", "later"]) {
+  let cursor;
+  do {
+    const page = await op(kind, { limit: 50, ...(cursor && { cursor }) });
+    page.items?.forEach((t) => ids.add(t.id));
+    cursor = page.next_cursor;
+  } while (cursor);
+}
 for (let i = -10; i <= 10; i++) (await op("day", { day: shift(i) })).tasks?.forEach((t) => !t.done && ids.add(t.id));
 const all = [...ids];
 for (let i = 0; i < all.length; i += 20) {
-  await write("organize", { changes: all.slice(i, i + 20).map((id) => ({ action: "eliminar", id })) });
+  const r = await write("organize", { changes: all.slice(i, i + 20).map((id) => ({ action: "eliminar", id })) });
+  if (!r?.ok) { console.error("No se pudieron borrar:", r?.message); process.exit(1); }
 }
 console.log(`borradas: ${all.length}`);
 

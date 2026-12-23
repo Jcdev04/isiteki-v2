@@ -51,7 +51,7 @@ pública, y por ahora todo es local.
 
 ## En la nube (21 dic, madrugada)
 
-Proyecto `txngzlszqnyllolmlftq`. Pasos obligatorios de
+Pasos obligatorios de
 `supabase/README.md`, antes de crear ninguna cuenta real:
 
 | Qué | Resultado |
@@ -83,7 +83,7 @@ Jesús agregó el conector en Claude ("Agregar conector personalizado",
 | Qué | Resultado |
 |---|---|
 | Claude se conecta y descubre las herramientas | ok (200) |
-| "anota para mañana: comprar pasajes" | ok: en la base, 1 tarea anotada para el martes 22, una sola escritura |
+| Anotar una tarea para mañana, dicho con sus palabras | ok: en la base, 1 tarea anotada para el martes 22, una sola escritura |
 
 Notas:
 - El primer intento dio 401: en el campo de la clave quedó pegada la
@@ -459,6 +459,42 @@ cuántas. Falta de la spec 05: el contexto para Claude y el enlace que abre
 la tarea. Arreglado leyendo el código, sin verlo en pantalla: salir de un
 día mientras se confirma, la medianoche con la app abierta, "Mañana listo"
 con datos de otro día y el aviso de sesión cerrada.
+
+## Arreglos de las revisiones 13, 14 y 15 de Codex (23 dic, rama `fix/revision-23-dic`)
+
+En la PC de Jesús, con Docker (Supabase local) y emulador API 35. SQL: 245
+de 245, y las dos pruebas con conexiones reales. Esto cierra el "falta
+repetirlo en Docker" del 22. App: 55 de 55. Conector: `smoke.mjs` 26 de
+26, cliente oficial 11 de 11, clave en la dirección 2 de 2.
+
+| Qué | Antes | Ahora, visto en el emulador |
+|---|---|---|
+| Alarma con el teléfono bloqueado con PIN | se leía la tarea y se podía marcar | "Tienes una tarea", "Desbloquear para verla" y "En 10 minutos". Con el PIN puesto, se ve y "Hecha" la completa |
+| Salir y entrar con otra cuenta | las alarmas no tenían dueño | al salir no queda ninguna; una de otra persona puesta a mano en el archivo se borró al abrir, sin sonar |
+| La misma alarma dos veces | podía | cada una se toma una sola vez (prueba automática) |
+| Claude mueve la tarea con la alarma sonando y se toca "En 10 minutos" | podía guardar la hora vieja | al ponerse al día queda la nueva; antes de sonar, vuelve a preguntar |
+| "Sonará…" si falla la recarga | podía ser falso | la alarma se pone con la respuesta misma de guardar. Sin provocar el fallo en pantalla |
+| Abrir la app poco después de la hora de algo que anotó Claude | nunca sonaba | suena si pasaron menos de 30 minutos (en el código; sin verlo en pantalla) |
+| Planificar, elegir, reemplazar o apagar la alarma desde Claude | no avisaba | avisa (12 pruebas SQL nuevas en total) |
+| Búsquedas con la app cerrada | cada 15 minutos siempre | de 11 pm a 6 am, cada hora. Consumo real: sin medir |
+| Sin servicio a la hora | suena | sigue sonando, en punto |
+| Reiniciar sin abrir la app (sin PIN) | suena | sigue sonando |
+| Anotar en "Para hoy" pasada la medianoche | iba a ayer | no la guarda, lo dice, y el texto sigue en el campo |
+| Contraseña equivocada | "Algo falló" | "El correo o la contraseña no coinciden." |
+| Entrar en horizontal | el botón quedaba fuera | se baja hasta él |
+
+**Sin probar:** nada de esto en un teléfono real, y no se tocó la nube.
+**Límite de Android:** con PIN, tras reiniciar el teléfono las alarmas
+vuelven cuando se desbloquea por primera vez, no antes.
+
+**No se hizo, y por qué:** conservar la copia guardada cuando falla la
+recarga (la revisión 11 pidió lo contrario: borrarla); limitar la lista de
+alarmas a hoy y mañana (un teléfono varios días sin conexión perdería las
+siguientes). El reintento a los 2 minutos se queda: el 22 se midió que la
+primera consulta tras el reposo falla.
+
+**Orden para subirlo:** primero las migraciones, después la app 0.2.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una

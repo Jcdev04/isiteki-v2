@@ -59,6 +59,10 @@ decía qué hacer. Una tarea que ya tenía hora conserva lo que él eligió.
 - Suena como la de planificar: pantalla completa, hasta 3 minutos, y vuelve
   a los 10 si no se responde.
 - Botones: **Hecha** y **En 10 minutos**.
+- **Con el teléfono bloqueado no dice qué tarea es** (Codex 13, 23 dic):
+  muestra la hora y "Tienes una tarea", y deja posponer. Para ver el
+  título o marcarla hecha pide desbloquear. Sin PIN, patrón ni huella no
+  hay nada que pedir, y se ve completa.
 - Si la tarea cambia de día o de hora, la alarma se mueve con ella. Si
   vuelve al Inbox, va a Para después, se completa o se elimina, la alarma
   se quita.
@@ -68,7 +72,8 @@ decía qué hacer. Una tarea que ya tenía hora conserva lo que él eligió.
   alarma, y lo dice. Si se quita la hora, el interruptor se apaga con
   ella.
 - **Si la hora la pone o la cambia Claude,** el teléfono se entera solo:
-  busca cambios cada 15 minutos o más, con la app cerrada. Lo que suena
+  busca cambios cada 15 minutos o más, con la app cerrada (cada hora entre
+  las 11 pm y las 6 am, para cuidar la batería). Lo que suena
   dentro de la próxima hora trae un aviso para abrir la app. Además, antes de sonar y si hay conexión, la alarma
   comprueba que la tarea siga pendiente y a esa hora; si no, no suena.
   Eso evita que suene una alarma vieja. Si el teléfono se entera tarde,

@@ -101,7 +101,8 @@ Sin estos cuatro pasos no se ponen datos reales.
 
 ## El proyecto en la nube (desde el 21 dic)
 
-Proyecto `txngzlszqnyllolmlftq` (us-east-1, plan gratis), en una cuenta
+Un proyecto en us-east-1, plan gratis (cuál: `supabase/.temp/project-ref`,
+que deja `supabase link` y no se sube), en una cuenta
 de Supabase aparte de la de Tindivo. Los cuatro pasos de arriba se
 hicieron así:
 
