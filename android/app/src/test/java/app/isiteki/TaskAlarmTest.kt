@@ -50,4 +50,25 @@ class TaskAlarmTest {
         assertEquals(0L, TaskAlarmRules.rang(ring("a", "23:50", at(23, 50)), at(23, 55), lima).at)
         assertEquals(0L, TaskAlarmRules.snoozed(ring("a", "23:50", 0), at(23, 50), lima).at)
     }
+    @Test fun `a change saved here moves only its own alarm`() {
+        val kept = listOf(ring("a", "15:00", at(15, 0)), ring("b", "16:00", at(16, 10), 1))
+        assertEquals(listOf(kept[1], ring("a", "17:00", at(17, 0))), TaskAlarmRules.changed(kept, setOf("a"), listOf(task("a", "17:00")), lima, at(10, 0)))
+        assertEquals(listOf(kept[1]), TaskAlarmRules.changed(kept, setOf("a"), emptyList(), lima, at(10, 0)))
+    }
+    @Test fun `an hour already past, put here, stays silent also when the service is read after`() {
+        val put = TaskAlarmRules.changed(emptyList(), setOf("a"), listOf(task("a", "09:55")), lima, at(10, 0))
+        assertEquals(0L, put.single().at)
+        assertEquals(0L, TaskAlarmRules.merge(put, listOf(task("a", "09:55")), lima, at(10, 1), TaskAlarmRules.LATE).single().at)
+    }
+    @Test fun `one ring is taken one time, and only at its hour`() {
+        val r = ring("a", "15:00", at(15, 0))
+        assertEquals(false, TaskAlarmRules.due(r, at(14, 59)))
+        assertEquals(true, TaskAlarmRules.due(r, at(15, 0)))
+        assertEquals(false, TaskAlarmRules.due(TaskAlarmRules.rang(r, at(15, 0), lima), at(15, 0)))
+        assertEquals(false, TaskAlarmRules.due(ring("a", "15:00", 0), at(15, 0)))
+    }
+    @Test fun `it looks every 15 minutes by day and every hour at night, without passing 6 am`() {
+        fun wait(h: Int, m: Int) = TaskAlarmRules.wait(java.time.LocalTime.of(h, m)) / 60_000
+        assertEquals(listOf(15L, 15L, 60L, 60L, 60L, 30L, 15L), listOf(wait(6, 0), wait(22, 59), wait(23, 0), wait(0, 0), wait(5, 0), wait(5, 30), wait(5, 55)))
+    }
 }

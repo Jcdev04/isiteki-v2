@@ -528,7 +528,11 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
         }
 
         // Below, fixed: the field writes straight into this day, and the button confirms it.
-        Capture(if (isToday) "Para hoy" else "Para el ${dayName(view.day).substringBefore(' ')}") { store.capture(it, view.day) }
+        Capture(if (isToday) "Para hoy" else "Para el ${dayName(view.day).substringBefore(' ')}") {
+            // Midnight passed with "Para hoy" on screen: it would go to yesterday. The text stays in the field.
+            if (isToday && store.oldCopyDay != null) { store.checkDay(); store.notice = "Ya es otro día. Revisa dónde quieres anotarla."; false }
+            else store.capture(it, view.day)
+        }
         if (plannable && !view.confirmed) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 val min = if (isToday) 1 else 2

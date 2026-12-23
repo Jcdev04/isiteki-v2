@@ -161,6 +161,12 @@ object PlanAlarm {
         TaskAlarm.cancelAll(c)
     }
 
+    /** The session ran out with the app closed: the same closing as signing out by hand. Nothing of that person rings, nor stays to be shown. */
+    fun sessionEnded(c: Context) {
+        cancelAll(c)
+        c.getSharedPreferences("last_copy", Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     private fun channel(c: Context): NotificationManager {
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Alarma de planificar", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -249,9 +255,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     if (n > 0) streakLine = if (streak?.optBoolean("has_partner") == true) "Llevan ${if (n == 1) "1 día" else "$n días"} juntos"
                                             else "Llevas ${if (n == 1) "1 día" else "$n días"} planificando"
                 } catch (e: SignedOut) {
-                    PlanAlarm.cancelAll(c)   // the session ended: nobody to ring for
-                    // ...and nothing of that person stays to be shown: the same closing as signing out by hand.
-                    c.getSharedPreferences("last_copy", Context.MODE_PRIVATE).edit().clear().apply()
+                    PlanAlarm.sessionEnded(c)
                     return@thread
                 } catch (e: java.util.concurrent.CancellationException) {
                     return@thread            // someone else signed in meanwhile: this answer is nobody's
