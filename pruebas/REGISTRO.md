@@ -573,6 +573,32 @@ total no cambia y no se nota hasta la siguiente carga;
 la spec 05 dice que sacar una tarea del plan apaga su alarma, y hoy sigue
 sonando porque sigue anotada: falta decidir cuál vale.
 
+## La nube al día y la app 0.2.1 (23 dic)
+
+Jesús dio el sí a cada subida. Antes de cada una: copia de los datos fuera
+del repositorio, y `db push --dry-run` mostró solo lo esperado.
+
+| Qué | Resultado |
+|---|---|
+| Primera subida: `20261222000100` a `000400` y `20261223000100` | aplicadas las cinco |
+| Conector `mcp` | desplegado con la primera subida; con la segunda no cambió |
+| Segunda subida: `20261223000200_clear_words` | aplicada |
+| Migraciones en la nube | 10 de 10 |
+| Funciones SQL de la nube contra las locales | 63 de 63 iguales |
+| Tareas y áreas | las mismas antes y después de cada subida |
+| Conector, tras la primera subida | sin clave, 401; desde Claude, `listar_tareas` responde |
+
+Antes de la segunda subida, en la PC de Jesús con Supabase local (Docker):
+SQL 257 de 257, las cuatro pruebas con conexiones reales, y app 62 de 62.
+
+En la primera subida, `db push` mostró un error de su herramienta auxiliar
+`pgdelta` (no encontró un certificado) y terminó bien. No afectó la base:
+se comprobó con las filas de arriba.
+
+App 0.2.1 (versionCode 3) de publicación: misma firma que la 0.1, y apunta
+a la nube. **Sin probar:** instalarla en el teléfono de Jesús, y escribir
+una tarea en la nube después de estas subidas.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una
