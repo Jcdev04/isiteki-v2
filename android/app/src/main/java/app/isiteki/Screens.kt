@@ -27,8 +27,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -262,7 +265,9 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                 val partnerDone = store.streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true
                 // Yellow from the hour of the planning alarm, or once the partner confirmed.
                 val alarmAt = java.time.LocalTime.of(PlanAlarm.hour(context), PlanAlarm.minute(context))
-                val night = !java.time.LocalTime.now().isBefore(alarmAt) || partnerDone
+                // Looked at again by itself: the hour may arrive with this screen open.
+                val clock by produceState(java.time.LocalTime.now()) { while (true) { value = java.time.LocalTime.now(); delay(30_000) } }
+                val night = !clock.isBefore(alarmAt) || partnerDone
                 val ink = if (night) C.streakInk else C.ink
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(if (night) C.streakBg else Color.Transparent)
                     .clickable { onDay(store.tomorrow) }.padding(horizontal = if (night) 16.dp else 4.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -413,7 +418,8 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
     // Everything that could be chosen, without repeats. The order is the service's.
     val pool = (view.tasks.filter { !it.done } + view.candidates).distinctBy { it.id }
     // Until confirming, what is chosen is a draft kept here. Confirmed: the real plan.
-    var draft by remember(view.day, view.confirmed) {
+    // Turning the phone does not lose it.
+    var draft by rememberSaveable(view.day, view.confirmed) {
         mutableStateOf(view.tasks.filter { !it.done && it.place == "day" }.sortedBy { it.position ?: 9 }.take(3).map { it.id })
     }
     val chosen: List<Task> =
@@ -424,13 +430,13 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
 
     // The today this draft was made with. Confirming says so to the service,
     // so a draft from before midnight is never confirmed as if nothing changed.
-    var seenToday by remember(view.day, view.confirmed) { mutableStateOf(store.today) }
+    var seenToday by rememberSaveable(view.day, view.confirmed) { mutableStateOf(store.today) }
     val pending = store.pendingPlan?.takeIf { it.day == view.day }
     // While a confirmation is in doubt the draft is what was sent: it cannot change, and it looks so.
     val dim = pending != null
     fun locked(): Boolean { if (pending != null) store.notice = "Primero termina de confirmar."; return pending != null }
 
-    fun choose(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day) else if (draft.size < 3) draft = draft + t.id else store.notice = "Tu plan ya tiene 3. Saca una primero." }
+    fun choose(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day) else if (chosen.size < 3) draft = chosen.map { it.id } + t.id else store.notice = "Tu plan ya tiene 3. Saca una primero." }
     fun unchoose(t: Task) { if (locked()) return; if (view.confirmed) store.unchoose(t) else draft = draft - t.id }
     fun first(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day, 1) else draft = listOf(t.id) + (draft - t.id) }
     // The day changed under the draft: say it once, and the next press is a decision made knowing it.

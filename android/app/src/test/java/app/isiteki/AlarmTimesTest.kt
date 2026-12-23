@@ -34,6 +34,11 @@ class AlarmTimesTest {
     @Test fun `without connection it rings if nothing is known`() =
         assertFalse(AlarmTimes.withoutConnection(today, null, false).second)
 
+    @Test fun `off at the hour and on again the same day it was missed`() = assertTrue(AlarmTimes.missed(at(21, 30), at(21, 45), 21, 30))
+    @Test fun `on again before the hour nothing was missed`() = assertFalse(AlarmTimes.missed(at(21, 30), at(21, 0), 21, 30))
+    @Test fun `on again the next day it is too late to ring`() = assertFalse(AlarmTimes.missed(at(21, 30), at(0, 5, 20), 21, 30))
+    @Test fun `off for more than a day it still rings the night it comes back`() = assertTrue(AlarmTimes.missed(at(21, 30), at(22, 0, 20), 21, 30))
+
     @Test fun `snooze is offered early`() = assertTrue(AlarmTimes.canSnooze(at(21, 30)))
     @Test fun `snooze is not offered from 11 30 pm`() = assertFalse(AlarmTimes.canSnooze(at(23, 30)))
 }

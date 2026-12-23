@@ -62,6 +62,10 @@ object AlarmTimes {
         return if (again.toLocalDate() == now.toLocalDate() && !again.toLocalTime().isAfter(lastCall)) again else null
     }
 
+    /** The phone was off when the ring set for `due` had to sound, that day or days ago, and today's hour has passed too. */
+    fun missed(due: LocalDateTime, now: LocalDateTime, hour: Int, minute: Int) =
+        !due.isAfter(now) && !now.toLocalTime().isBefore(LocalTime.of(hour, minute))
+
     /** Whether "Recordarme en 30 minutos" is still offered. */
     fun canSnooze(now: LocalDateTime) = repeat(now) != null
 
@@ -127,7 +131,11 @@ object PlanAlarm {
 
     private fun millis(at: LocalDateTime) = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-    fun scheduleDaily(c: Context) = setAt(c, DAILY, millis(AlarmTimes.next(LocalDateTime.now(), hour(c), minute(c))))
+    fun scheduleDaily(c: Context) {
+        val at = millis(AlarmTimes.next(LocalDateTime.now(), hour(c), minute(c)))
+        prefs(c).edit().putLong("daily_at", at).apply()   // kept: after a restart it says whether today's was missed
+        setAt(c, DAILY, at)
+    }
 
     fun scheduleRepeat(c: Context, day: String) {
         val again = AlarmTimes.repeat(LocalDateTime.now())
@@ -144,7 +152,13 @@ object PlanAlarm {
 
     /** After a restart the phone forgets its alarms: the daily one and a repeat that was still due. */
     fun restore(c: Context) {
+        val due = prefs(c).getLong("daily_at", 0)   // read before the next one takes its place
         scheduleDaily(c)
+        if (due > 0 && AlarmTimes.missed(Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault()).toLocalDateTime(), LocalDateTime.now(), hour(c), minute(c))) {
+            // The phone was off at the hour itself: ask now, and ring if tomorrow is not confirmed.
+            c.sendBroadcast(Intent(c, AlarmReceiver::class.java))
+            return
+        }
         val at = prefs(c).getLong("repeat_at", 0)
         if (at > System.currentTimeMillis()) setAt(c, REPEAT, at, prefs(c).getString("repeat_day", null))
         else if (at > 0 && Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now())
@@ -156,7 +170,7 @@ object PlanAlarm {
     fun cancelAll(c: Context) = synchronized(this) {
         val am = c.getSystemService(AlarmManager::class.java)
         am.cancel(fire(c, DAILY)); am.cancel(fire(c, REPEAT))
-        prefs(c).edit().remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
+        prefs(c).edit().remove("daily_at").remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         TaskAlarm.cancelAll(c)
     }

@@ -61,10 +61,10 @@ class MainActivity : ComponentActivity() {
             intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
             else -> intent.getStringExtra(PlanAlarm.EXTRA_DAY)
         }
-        // Asked once: without it the alarm cannot show.
+        // Asked when opening, not each time the phone turns: without it the alarm cannot show.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
-            registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
-                .launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+            if (savedInstanceState == null) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent { App(dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }) }
     }
@@ -224,7 +224,7 @@ fun Capture(hint: String, text: String, onText: (String) -> Unit, onSend: (Strin
 @Composable
 fun Notice(store: Store, modifier: Modifier = Modifier) {
     val text = store.notice ?: return
-    LaunchedEffect(text) {
+    LaunchedEffect(text, store.undo) {   // the same words with another "Deshacer" are a new notice
         delay(if (store.undo != null) 8000 else 5000)   // with "Deshacer", time to reach it
         store.notice = null
         store.undo = null

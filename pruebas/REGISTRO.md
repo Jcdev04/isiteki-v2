@@ -522,6 +522,35 @@ botones.
 22 de diciembre y con el título cambiado podría duplicarse; una sola
 búsqueda entre 5:46 y 5:59 am puede pasar de las 6; medir la batería.
 
+### Tercera pasada, en `develop` (23 dic, tarde)
+
+`develop` junta todo lo hecho hasta hoy (specs 01, 02, 03 y la alarma de la
+05, con las correcciones del 22 y el 23). Cuatro revisiones buscaron fallos
+en el servicio, las pantallas, la sesión y las alarmas. En el servicio no
+salió ninguno grave: la base y el conector no cambian. En la app:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Teléfono apagado a la hora de planificar, y encendido después | esa noche no sonaba | al encender pregunta, y suena si falta confirmar (reinicio real en el emulador) |
+| Lo mismo, tras más de un día apagado | no sonaba | suena la noche en que vuelve (solo prueba de la regla) |
+| Girar el teléfono con dos elegidas sin confirmar | se perdían | siguen |
+| Salir de un día con la confirmación en duda | no decía nada | "No sabemos si se confirmó…" |
+| Una elegida que otro ya completó o movió | seguía contando para el tope de 3 | no cuenta (solo en el código) |
+| Llega la hora de planificar con Hoy abierto | la fila seguía gris | se pone amarilla sola (solo en el código) |
+| Vuelve la conexión | la recarga podía chocar con otra | van en el mismo hilo (solo en el código) |
+
+Pruebas: app 60 de 60; SQL 245 de 245, en una base desechable (PGlite,
+PostgreSQL 19), no en Supabase; en el emulador (Android 16), con la app
+contra esas mismas reglas, 12 casos del camino diario y 14 de alarmas de
+tareas. No se probó en un teléfono real ni contra la nube. Codex revisó el
+cambio (revisión 21); lo de más de un día apagado salió de ahí.
+
+**Queda para después:** con más de 50 tareas en el Inbox, si Claude cambia
+algo justo mientras se carga, una puede no verse hasta la siguiente carga;
+al deshacer o recuperar una tarea con alarma no se avisa que vuelve a sonar;
+la spec 05 dice que sacar una tarea del plan apaga su alarma, y hoy sigue
+sonando porque sigue anotada: falta decidir cuál vale.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una

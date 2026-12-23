@@ -109,7 +109,7 @@ class Store(app: Application) : AndroidViewModel(app) {
                 // A confirmation in doubt is settled first, by asking. It is never sent again by itself.
                 if (pendingPlan != null) checkPlan() else if (offline || waiting > 0) refresh()
             }
-        })
+        }, android.os.Handler(android.os.Looper.getMainLooper()))   // on the screens' own thread, like every other reload
     }
 
     private var offlineSeen = 0
@@ -333,7 +333,11 @@ class Store(app: Application) : AndroidViewModel(app) {
         wantedDay = day
         run(true) { loadTurn.withLock { loadDay(day, withCandidates = true).let { if (it.day == wantedDay) openDay = it } } }
     }
-    fun closeDay() { wantedDay = null; openDay = null; pendingPlan = null; planDone = {} }
+    fun closeDay() {
+        // Leaving with a confirmation in doubt: say it. One still travelling says it itself when it fails (sendPlan).
+        pendingPlan?.let { if (it.sent && !planSending) notice = "No sabemos si se confirmó el ${dayName(it.day)}. Ábrelo para revisarlo." }
+        wantedDay = null; openDay = null; pendingPlan = null; planDone = {}
+    }
 
     // ------------------------------------------------------------- writes
 
