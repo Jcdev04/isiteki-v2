@@ -870,6 +870,19 @@ hora vieja; planificar desde Claude todavía mueve alarmas sin avisar; el
 teléfono consulta unas 96 veces al día; y siguen el identificador del
 proyecto y una tarea real en el repositorio.
 
+## Decimoséptima ronda: la búsqueda cada 15 minutos
+
+El 22 de diciembre, Codex revisó `2a1dae2..86b9375`: con la app cerrada,
+el teléfono busca cambios de forma exacta cada 15 minutos y, si no hay
+respuesta, prueba otra vez a los 2. Informe:
+`diseno/auditorias/auditoria-codex-15.md`.
+
+**Veredicto:** los registros nuevos no escriben títulos ni claves, y el
+reintento no se repite sin fin. Siguen sin arreglar los dos problemas
+del teléfono (título y "Hecha" con la pantalla bloqueada; alarmas sin
+dueño). Preocupa la batería: unas 96 búsquedas exactas al día, aunque no
+haya tareas. Se pidió espaciarlas de noche y medir en un teléfono real.
+
 ## Respuesta completa de Codex · primera ronda
 
 
