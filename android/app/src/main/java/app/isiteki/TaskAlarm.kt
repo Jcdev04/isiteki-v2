@@ -210,7 +210,8 @@ object TaskAlarm {
     /** One ring, one time. Gives it back as it was left; null: already taken, or not its hour. */
     fun take(c: Context, id: String): TaskRing? = synchronized(lock) {
         val now = System.currentTimeMillis()
-        find(c, id)?.takeIf { TaskAlarmRules.due(it, now) }?.let { r ->
+        val today = LocalDate.now(zone(c)).toString()   // never on the next day
+        find(c, id)?.takeIf { TaskAlarmRules.due(it, now) && it.day == today }?.let { r ->
             // The phone's alarm first: cut in between, it still comes and finds the task due.
             TaskAlarmRules.taken(r, now).also { set(c, it); update(c, it) }
         }
@@ -419,6 +420,7 @@ class TaskAlarmActivity : OverLockActivity() {
     override fun onResume() { super.onResume(); look() }
 
     private fun unlock(r: TaskRing) {
+        if (!TaskAlarm.locked(this)) return   // already open: it is about to be shown, still sounding
         TaskAlarm.silence(this, r.id)
         getSystemService(android.app.KeyguardManager::class.java).requestDismissKeyguard(this,
             object : android.app.KeyguardManager.KeyguardDismissCallback() { override fun onDismissSucceeded() = look() })
