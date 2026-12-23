@@ -38,7 +38,8 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 | `habits` | Los hábitos: título, área, ícono opcional, qué días se repite (`days`), hora opcional (`start_time`), duración (`duration_min`), orden, desde qué día existe (`starts_on`) y desde cuándo dejó de repetirse (`ended_on`). Hasta 6 activos |
 | `habit_checks` | Una fila por hábito y fecha en que pasó algo. Puede ser una fecha futura. Guarda `done` (hecho), `skipped` (saltado), `start_time` (otra hora, solo ese día) y `no_time` (ese día va sin hora **porque la persona lo pidió**; un cruce con una tarea no se guarda aquí) |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día: a qué hora exacta se confirmó (`confirmed_at`) y si fue un descanso (`rest`) |
-| `duos` | La pareja de la racha (Jesús y Julio) y desde qué día existe |
+| `duos` | Una pareja de racha: dos personas cualesquiera, desde qué día (`starts_on`) y hasta cuándo (`ended_on`). Una persona tiene como máximo una sin terminar |
+| `duo_invites` | Invitaciones a ser compañero: quién invitó, la huella del código, cuándo vence, quién aceptó y si se anuló |
 | `mcp_tokens` | Claves del conector: solo su huella (SHA-256), de quién es y cuándo se revocó |
 | `requests` | Cada escritura ya atendida: persona, `request_id`, huella de lo que pidió y la respuesta que se dio. Sirve para que repetir una llamada no la ejecute dos veces. Se limpia sola a los 7 días |
 
@@ -54,7 +55,7 @@ Campos de una tarea:
 | `last_position` | La posición que tenía cuando fue elegida. Sirve para devolverla a su lugar al deshacer o recuperar |
 | `start_time` | Hora del día a la que va, opcional. Solo cuando `place = day` |
 | `duration_min` | Cuánto dura, en minutos. Solo si hay `start_time`. Por defecto 60 |
-| `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto no |
+| `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto sí (decisión 14) |
 | `mission_id` | Misión de la que es un paso, opcional |
 | `completed_at` | Cuándo se hizo |
 | `created_at` | Cuándo se creó. Ordena el Inbox, lo más nuevo arriba |
@@ -222,7 +223,8 @@ Es una sola regla, escrita una sola vez en el servicio.
 | `mission(id)` y `missions()` | Una misión con todos sus pasos, también los hechos. Y las misiones pendientes |
 | `week(start)` | Los siete días con sus tareas (con hora si la tienen), misiones y los ratos de los hábitos con hora, y las hechas por área |
 | `summary()` | Las fechas (ver "Fechas", abajo); lo primero de hoy, las elegidas de hoy y de mañana, cantidad en Inbox y en Para después, próxima misión, hábitos de hoy, racha y contexto. Es corta: no trae todas las tareas |
-| `streak()` | Días seguidos, si cada uno ya cumplió hoy y mañana con su hora de confirmación, y las últimas siete fechas con la hora de cada uno o "reiniciada" |
+| `streak()` | Días seguidos (de la pareja, o de la persona sola si no tiene compañero), si cada uno ya cumplió hoy y mañana con su hora de confirmación, el nombre del compañero, y las últimas siete fechas con la hora de cada uno o "reiniciada" |
+| `invite_partner()`, `accept_invite(code)`, `leave_duo()` | Invitar a un compañero con un código, aceptar una invitación y salir de la racha (spec 02) |
 | `save_habit(...)` | Crea o cambia un hábito, o lo deja de repetir. Rechaza el séptimo activo |
 | `check_habit(id, done)` | Marca o desmarca un hábito **para hoy**. No se marcan otros días. Desmarcar conserva la hora cambiada de hoy |
 | `adjust_habit_day(id, date, cambio)` | El cambio de un solo día: otra hora (solo hoy), saltarlo (solo hoy), dejarlo sin hora (hoy o una fecha futura), o volver a lo normal. Rechaza una hora ocupada diciendo qué la ocupa |
@@ -333,9 +335,13 @@ Reglas del plan:
 - Las herramientas reciben fechas concretas (`2026-12-24`), nunca "hoy" ni
   "mañana". Decidió Claude: un solo formato, sin nada que interpretar.
   Codex proponía aceptar también fechas relativas.
-- Una confirmación lleva la fecha que Jesús vio al elegir. Si pasa
-  medianoche entre la propuesta y el sí, no se confirma otro día por
-  error: el servicio rechaza y dice que la fecha cambió.
+- Una confirmación lleva la fecha que Jesús vio al elegir y además
+  `expected_today`: el "hoy" que traía el resumen cuando se hizo la
+  propuesta. Después del bloqueo el servicio lo compara con el hoy real.
+  Si cambió, rechaza con `DATE_CHANGED`. Sin eso, un plan propuesto para
+  "mañana" a las 11:59 pm y aceptado a las 12:01 am se guardaría como
+  plan de hoy sin que nadie lo note (lo encontró Codex al revisar el
+  código).
 - La hora de una confirmación la toma la base en el momento de validar,
   después de obtener el bloqueo (`clock_timestamp()`, no `now()`). Con
   esa misma hora se guarda y se decide si cuenta para la racha.
@@ -410,10 +416,11 @@ Reglas del plan:
   "Bearer". No se guardan claves, cabeceras ni contenidos privados en los
   registros.
 - **Un aviso honesto:** quien administra el proyecto de Supabase puede ver
-  los datos desde su panel. La cuenta la da Julio, así que Julio podría ver
-  las tareas de Jesús ahí, aunque la app y el conector no se lo muestren.
-  Si eso importa, la salida es que el proyecto esté a nombre de Jesús.
-  No está decidido: la cuenta la da Julio (decisión 5).
+  los datos de todas las personas desde su panel, aunque la app y el
+  conector no se los muestren. Ahora que cualquiera puede tener cuenta
+  esto pesa más. Por eso el proyecto va a nombre de Jesús y separado de
+  Tindivo (lo recomendó Codex). Cuál proyecto, no está decidido
+  (decisión 5).
 - La clave se genera una vez al crear la cuenta, se muestra una vez y en la
   base solo queda su huella. Se puede revocar y generar otra.
 
@@ -430,7 +437,7 @@ su quinta auditoría, corrigió tres y agregó cinco.
    Claude. Lo que depende del aparato se queda en el teléfono: entrar a la
    cuenta, las alarmas, la cola sin conexión y las preferencias de la
    pantalla.
-2. **Pocas herramientas, una por intención.** No una por tabla. Son once
+2. **Pocas herramientas, una por intención.** No una por tabla. Son doce
    (tabla de abajo). No hay un número máximo: lo que se mira es si Claude
    entiende cuál usar y con qué datos.
 3. **Cada respuesta trae lo que cambió.** Las tareas tocadas, también las
@@ -492,11 +499,11 @@ fecha ni de posición.
 | Spec | Herramientas | Total |
 |---|---|---|
 | 01 | `agregar_tareas`, `listar_tareas`, `organizar_tareas`, `completar_tarea`, `planificar_dia` | 5 |
-| 02 | `ver_racha` | 6 |
-| 04 | `guardar_mision` | 7 |
-| 05 | `guardar_perfil` (nombre y contexto) | 8 |
-| 06 | `guardar_habito`, `ajustar_habito` | 10 |
-| 07 | `guardar_area` | 11 |
+| 02 | `ver_racha`, `companero_racha` | 7 |
+| 04 | `guardar_mision` | 8 |
+| 05 | `guardar_perfil` (nombre y contexto) | 9 |
+| 06 | `guardar_habito`, `ajustar_habito` | 11 |
+| 07 | `guardar_area` | 12 |
 
 `listar_tareas` es la única que lee. Sus vistas, por spec:
 
@@ -510,17 +517,16 @@ Las vistas `areas` y `perfil` nacen en la spec 01 porque Claude necesita
 saber qué áreas existen para usarlas. Las columnas `icon` y `position` de
 `areas` también nacen ahí.
 
-**Lo que Claude todavía no puede:** prender la alarma de una tarea. La
-alarma la programa el teléfono, y el teléfono no se entera de un cambio
-hasta que se abre la app. Claude guarda la tarea y dice cómo prenderla
-(el texto está en la spec 05). Es la excepción que más se va a notar; se
-revisa después de la primera semana de uso.
+**Las alarmas desde Claude:** una tarea con hora suena, y `rings: false`
+la apaga. La alarma la programa el teléfono, que busca cambios solo cada
+15 minutos o más (ver "Alarmas"). Por eso el servicio avisa cuando algo
+suena dentro de la próxima hora: conviene abrir la app.
 
 ## App Android
 
 - Kotlin y Jetpack Compose con componentes estándar, un solo módulo.
-- Habla con Supabase por HTTP. Inicia sesión con un código que llega al
-  correo.
+- Habla con Supabase por HTTP. Inicia sesión con Google (decisión 36).
+  Ya no hay código por correo.
 - **Guarda en el teléfono solo tres cosas:** la última copia de lo que se
   ve (para abrir al instante), una cola de capturas pendientes y las
   preferencias de esta pantalla: hora de la alarma de planificar, desde qué
@@ -541,12 +547,15 @@ revisa después de la primera semana de uso.
   los hábitos, repositorios y estilos de esa app, que no son los de esta.
 - Hay dos alarmas: la diaria de planificar y la de cada tarea con `rings`
   prendido. La app las vuelve a programar cada vez que recibe datos nuevos.
-  **Límite conocido y aceptado en la primera versión:** si Claude cambia
-  la hora de una tarea, el teléfono se entera recién al abrir la app. Por
-  eso Claude lo dice: "Abre Isiteki para actualizar la alarma del
-  teléfono." Y antes de sonar, si hay conexión, la alarma comprueba que la
-  tarea siga pendiente y a esa hora; si no, no suena. Eso evita alarmas
-  viejas, pero no hace sonar una que se adelantó.
+  Con la app cerrada, busca cambios cada 15 minutos (cada hora entre las
+  11 pm y las 6 am); si el servicio no
+  responde, prueba una vez más a los 2. Un teléfono que ahorra batería a
+  su manera puede tardar más.
+  **Límite conocido:** algo que Claude anota o adelanta para dentro de
+  pocos minutos puede llegar tarde. Si su hora pasó hace menos de 30
+  minutos, suena en cuanto el teléfono se entera. El servicio lo avisa. Y
+  antes de sonar, si hay conexión, la alarma comprueba que la tarea siga
+  pendiente y a esa hora; si no, no suena.
 - Marcar un hábito necesita conexión, igual que completar una tarea.
 - Antes de sonar, la alarma de planificar pregunta al servicio si el día ya
   está confirmado (por si se confirmó desde Claude). Sin respuesta en unos
@@ -587,10 +596,14 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 
 ## Riesgos y cosas por resolver
 
-1. **Dónde vive el servicio.** Decidido por Jesús (2026-12-19): Supabase,
-   en una cuenta que le dará Julio. No se usa la organización donde están
-   `tindivo-dev` y `tindivo-prod`. **El día 1 espera a esa cuenta.** El
-   conector MCP se conecta después, sobre ella.
+1. **Dónde vive el servicio.** Supabase. Las pruebas corren en la base
+   local con Docker (Jesús, 2026-12-19: "las pruebas hazlo desde supabase
+   docker"). **El proyecto en la nube todavía no existe:** Jesús decidió
+   seguir solo con Docker por ahora y crear otro proyecto después ("luego
+   crearé otro proyecto de supabase"). Es lo único que impide usar Isiteki
+   desde el teléfono. Ya no se espera la cuenta de Julio. **Ojo:** la
+   base de Docker es de pruebas; si se usa con tareas reales, no se
+   reinicia, y hay que pasar esos datos al proyecto nuevo.
 2. **Esta Mac no tiene Java ni el SDK de Android.** Hay que instalarlos
    antes del día 3.
 3. **Pantalla completa de la alarma.** Android puede pedir permisos para
@@ -605,10 +618,10 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
    la función de Supabase acepta la clave propia de Isiteki y la valida
    antes de tocar cualquier dato (según Codex, esas funciones comprueban
    por defecto otro tipo de credencial).
-5. **El correo con el código.** Según la documentación de Supabase que
-   revisó Codex (Claude no lo comprobó): el correo que viene por defecto
-   solo envía a miembros del proyecto, tiene un límite bajo de envíos por
-   hora y manda un enlace, no un código. Hay que configurar un servicio de
-   correo propio y el formato de código de seis números, y limitar el
-   registro a las dos cuentas. Se prueba con los dos correos reales antes
-   del día 3.
+5. **Entrar con Google.** Reemplaza al código por correo (decisión 36),
+   así que ya no hace falta un servicio de correo. Falta comprobar al
+   construir la app: crear las credenciales de Google, el inicio de sesión
+   en Android, y que una cuenta creada a mano con el mismo correo quede
+   unida a la de Google y no duplicada. **El registro queda abierto:**
+   cualquiera con Google puede crear cuenta, así que las pruebas de
+   privacidad pesan más.

@@ -101,6 +101,9 @@ no existen todavía: llegan con las specs 07, 06 y 04.
 ### Inbox
 
 - Lo más nuevo arriba. Arriba dice cuántas hay: "4 por decidir".
+- Lo que se captura en la app entra **sin área**: la captura no pregunta
+  nada. Se cambia tocando el ícono, o lo pone Claude. Decidió Claude: una
+  pregunta más al capturar frena lo más usado.
 - Cada tarea es una tarjeta con el ícono de su área y tres botones de
   solo texto: **Hoy · Mañana · Otro día**.
 - A la derecha del título, un menú de tres puntos. Abre una hoja con el
@@ -301,6 +304,13 @@ la alarma y, en la spec 04, tocando un día en Semana.
   para la siguiente. No pregunta nada.
 - Sin internet se guarda en el teléfono y se envía sola cuando vuelve. Cada
   captura lleva un identificador único para que un reintento no la duplique.
+- **Como quedó construido:** toda captura entra primero a la cola del
+  teléfono y sale solo cuando el servicio responde que la guardó. El campo
+  se vacía solo si quedó guardada. La cola es de cada persona y no se
+  borra al cerrar sesión.
+- Si el servicio rechaza una captura (por ejemplo, más de 200 letras), no
+  se pierde: queda en Inbox con **Corregir** y **Descartar**, sin frenar
+  las demás.
 - Para dictar se usa el micrófono del teclado.
 
 ## Sin internet
@@ -323,6 +333,16 @@ funcionó.
 - Al anotar sin conexión: "Guardada en este teléfono. Se enviará al volver
   la conexión." Con varias: "3 anotaciones pendientes de enviar".
 - Al volver la conexión, el aviso se va y todo se actualiza.
+- **Datos de otro día, aunque haya conexión.** Si la app quedó abierta
+  desde ayer, o abre con una copia vieja, se compara el día en que se
+  cargaron los datos con el de ahora. Si cambió: se puede leer y capturar,
+  pero mover, completar o planificar espera a tener los datos de hoy. Si
+  se toca antes, la app primero se actualiza y no envía nada; después
+  dice: "Estabas viendo una copia de otro día. Ya está al día: repite lo
+  que querías hacer." Sin conexión sale el aviso normal. Con datos de
+  otro día no se muestra "Mañana listo".
+- La copia es de cada persona, se borra al cerrar sesión y no sale del
+  teléfono: ni copias en la nube ni traspaso a otro teléfono.
 
 ### Confirmar sin conexión
 
@@ -370,8 +390,14 @@ Hay dos casos y no son lo mismo:
   perdió, pero el día todavía se puede ordenar.
 - Suena hasta 3 minutos. Sin respuesta, vuelve a sonar a los 30.
 - Sobrevive a reiniciar el teléfono.
-- Al instalar, la app pide los permisos de alarma exacta y de pantalla
-  completa y explica para qué.
+- Sin conexión, usa lo último que dijo el servicio: la fecha, la zona y si
+  ya estaba confirmado. Con la sesión cerrada no suena.
+- Si falta un permiso (avisos, alarma exacta o pantalla completa), una
+  franja lo dice en toda la app y en Perfil, y al tocarla abre el ajuste.
+- Al abrir, la app pide solo el permiso de avisos, con el diálogo del
+  sistema. Alarma exacta y pantalla completa vienen dados al instalar; si
+  alguno falta, lo dice la franja. Decidió Claude: un texto propio antes
+  del diálogo sería una pantalla más, y la franja ya explica qué falta.
 - **Se prueba en el teléfono real antes del día 3,** no al final: es lo
   más incierto de toda la app (ver "Antes de empezar").
 
@@ -379,14 +405,20 @@ Que una tarea suene a su hora llega en la spec 05.
 
 ## Entrar
 
-Dos pasos, una sola vez:
+**Con Google** (decisión 36, Jesús el 2026-12-19: "sea login con
+google"). Un solo paso, una sola vez:
 
-1. El correo y el botón "Enviarme un código". "Te llega un código de 6
-   números. No hay contraseña."
-2. "Revisa tu correo": seis casillas y "Entrar", que se activa al
-   completar las seis. Se puede pegar el código entero. Debajo, "¿No
-   llegó? Podrás pedir otro código en 0:42" y "Usar otro correo". Con un código
-   equivocado: "Ese código no es. Revísalo o pide otro."
+- Un botón: "Continuar con Google". Debajo: "No hay contraseña. Usamos tu
+  cuenta de Google solo para saber quién eres."
+- Si es la primera vez, se crea la cuenta con las áreas Trabajo y
+  Personal, y entra directo a Hoy.
+- Si algo falla: "No pudimos entrar con Google. Prueba otra vez."
+- **Ya no hay código por correo.** La pantalla está redibujada
+  (`diseno/capturas/Entrar.png`).
+- En local, y solo en la versión de prueba, hay dos botones para entrar
+  con cuentas ficticias. La versión real no los tiene.
+- Cualquiera con una cuenta de Google puede entrar. Ya no son solo dos
+  cuentas.
 
 ## Perfil
 
@@ -395,7 +427,14 @@ Se abre desde el círculo con la inicial, en Hoy. En esta spec tiene:
 - Nombre y correo. Un lápiz al lado cambia el nombre; el correo no se
   cambia. Un correo largo baja a dos líneas. El nombre también se puede
   cambiar desde Claude (`guardar_perfil`, spec 05).
-- **Racha con:** dice "Julio". Solo informa; no lleva flecha.
+- **Racha con:** el nombre del compañero, por ejemplo "Julio". Al tocar:
+  "Salir de la racha", que pregunta antes ("Se pierde la racha de 5
+  días"). Sin compañero dice "Sin compañero" y al tocar ofrece "Invitar"
+  (muestra el código y un botón para compartirlo) y "Tengo un código"
+  (spec 02).
+- **Conectar con Claude** (dibujada: `Conectar-claude.png`): muestra la
+  dirección del conector y un botón "Crear mi clave". La clave se ve una sola vez, con "Copiar". "Crear
+  otra" anula la anterior, y lo avisa antes.
 - **Alarma para planificar:** la hora.
 - **Cerrar sesión.**
 
@@ -406,13 +445,14 @@ Se abre desde el círculo con la inicial, en Hoy. En esta spec tiene:
 Semana y misiones (spec 04), hábitos (06), vista por horas y áreas (07),
 alarma de una tarea (05), buscar, ver tareas hechas de otros días,
 arrastrar para ordenar, modo oscuro, acceso directo en el ícono, widget,
-sonidos propios, tablets.
+sonidos propios. En pantallas anchas (tablet) la app usa una columna de
+600 de ancho, como un teléfono grande; no hay diseño propio de tablet.
 
 ## Entregas parciales
 
 | Día | Se puede probar en el teléfono |
 |---|---|
-| 3 (parte A) | Entrar con código, capturar con y sin internet, ver Hoy, completar y deshacer, Inbox con Hoy, Mañana y Otro día, la hoja ¿Cuándo? con día y hora, Para después, meter un imprevisto con el plan lleno |
+| 3 (parte A) | Entrar, capturar con y sin internet, ver Hoy, completar y deshacer, Inbox con Hoy, Mañana y Otro día, la hoja ¿Cuándo? con día y hora, Para después, meter un imprevisto con el plan lleno |
 | 4 (parte B) | Abrir un día, elegir, quitar y confirmar hoy o mañana, declarar descanso, anotar algo en una fecha, pestaña Racha, alarma de planificar, "Listo por hoy", "Hoy no tiene plan", confirmar con mala conexión, Perfil |
 
 ## Antes de empezar (antes del día 3)
@@ -420,12 +460,10 @@ sonidos propios, tablets.
 Tres pruebas que pidió Codex. Lo que dice de Supabase y de Android sale de
 la documentación que revisó Codex; Claude no lo comprobó.
 
-1. **Entrar con código, con los dos correos reales** (Jesús y Julio).
-   Según Codex, el correo que trae Supabase por defecto solo envía a
-   miembros del proyecto, tiene un límite bajo de envíos por hora y manda
-   un enlace en vez de un código. Hay que configurar un servicio de
-   correo y el formato de código de seis números. Probar también pedir
-   otro código.
+1. **Entrar con Google, con dos cuentas reales.** Reemplaza a la prueba
+   del código por correo. Probar: la primera entrada crea la cuenta; una
+   cuenta creada antes a mano con ese mismo correo queda unida y no
+   duplicada; cerrar sesión y volver a entrar.
 2. **La clave del conector:** que se valide antes de tocar datos.
 3. **La alarma de planificar en el teléfono real:** bloqueado,
    desbloqueado, con el permiso rechazado, después de reiniciar, sin
@@ -456,9 +494,13 @@ la documentación que revisó Codex; Claude no lo comprobó.
 
 ## Preguntas abiertas
 
-1. ¿Dónde se compila? Esta Mac no tiene Java ni el SDK de Android. Debe
-   estar resuelto antes del día 3.
-2. ¿Cuánto del código viejo de alarmas se puede aprovechar? Codex revisó
-   que depende de hábitos, repositorios y estilos de la app anterior. Se
-   decide antes de la prueba de la alarma en el teléfono real (antes del
-   día 3), no el día 4: adaptar o reescribir lo mínimo.
+1. ~~¿Dónde se compila?~~ Resuelto: en la PC de Jesús, que tiene Android
+   Studio y Docker.
+2. ~~¿Cuánto del código viejo de alarmas se aprovecha?~~ Resuelto: se
+   escribió de nuevo, corta (`android/.../Alarm.kt`).
+3. **Falta probar en el teléfono de Jesús:** la alarma (bloqueado,
+   reiniciado, sin internet, cerca de medianoche) y entrar con Google. En
+   el emulador y en su tablet ya se probó lo demás. **Nadie probó
+   todavía:** que la alarma vuelva tras reiniciar el teléfono, y que la
+   repetición suene de verdad a los 30 minutos (solo se comprobó que
+   queda programada).

@@ -1,1 +1,9 @@
 .DS_Store
+
+# Claves: nunca al repositorio
+.env
+.env.*
+*.pem
+*.key
+
+node_modules/

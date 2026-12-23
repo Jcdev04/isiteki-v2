@@ -619,6 +619,270 @@ exige su credencial antes de ejecutar una función.
    o te muestra la propuesta y espera tu sí? **Respondida (2026-12-19):
    "que me muestre primero"** (decisión 33).
 
+## Después: lanzar el fin de semana, compañero por invitación y Google
+
+El 19 de diciembre, a la sesión que programa en su PC, Jesús le dijo
+(lo relató esa sesión; la sesión de diseño no lo oyó directo):
+
+- "voy a necesitar que podamos lanzarlo cuanto antes sin perfeccionarlo.
+  La idea es que podamos tener listo el proyecto este finde para
+  organizarme."
+- "sea login con google. Enviar invitación a julio para poder trabajar.
+  en realidad no quiero que sea inherente a julio nada más. puede ser
+  cualquier otro usuario."
+- Entre compañero de racha o compartir tareas: "A. compañero de racha.
+  pero ahora pensándolo bien hay que manejarlo internamente en la db para
+  poder trabajarlo. Primero tenemos que validar que funcione."
+- "las pruebas hazlo desde supabase docker."
+
+Qué cambió (decisiones 34, 35 y 36, y la 5):
+
+- **Este fin de semana sale la spec 01,** usada desde Claude. Ya está
+  programada. Falta el proyecto en la nube.
+- **La spec 02 se reescribió:** racha con cualquier usuario, por un
+  código de invitación que la persona comparte. Tablas `duos` y
+  `duo_invites`, herramienta nueva `companero_racha`. Son doce
+  herramientas.
+- **Se entra con Google.** Sale el código por correo, y con él la prueba
+  y el riesgo del servicio de correo. El registro queda abierto.
+- Perfil gana "Conectar con Claude", para que cada persona cree su clave.
+
+Cómo se hace cada cosa lo decidió Claude y **nadie lo revisó**. Faltan
+los dibujos de Entrar, del compañero y de la clave.
+
+## Octava ronda: Codex revisa el código de la spec 01
+
+El 19 de diciembre, Codex (solo lectura) revisó el código subido a
+`spec/01-servicio` (`92a9af0`), buscando solo lo peligroso o lo que falle
+al usarlo de verdad. Informe: `diseno/auditorias/auditoria-codex-6.md`.
+
+**Veredicto:** "Sí, con estos arreglos." La base está bien protegida: no
+encontró cómo leer ni cambiar datos de otra persona.
+
+Cuatro arreglos antes de usarlo:
+
+1. **Claude rechazaría las respuestas de las cinco herramientas.** El
+   formato publicado prohíbe campos que el servicio siempre devuelve. Un
+   cambio se guardaría y Claude diría que falló. Las 19 pruebas no lo
+   ven porque no usan el cliente oficial. Es un cambio de una línea, cinco
+   veces.
+2. **Una prueba manda una clave válida por la dirección.** Puede quedar en
+   registros. Usar una clave de prueba y anularla.
+3. **Un plan de "mañana" aceptado después de medianoche** se guarda como
+   plan de hoy. Se arregla mandando `expected_today`.
+4. **Dos tareas distintas con el mismo `client_id`:** se guarda una y la
+   otra se pierde sin aviso. Se quita ese campo del conector.
+
+También, sin urgencia: campos equivocados que se ignoran en silencio,
+Claude podía prender una alarma, las eliminadas no se podían buscar para
+recuperarlas, y tres casos raros de posiciones y horas al recuperar.
+
+Codex no pudo correr las 99 pruebas de la base ni las 19 del conector: su
+copia no tenía Docker. Sí probó el fallo 1 con el cliente oficial. Nadie
+probó todavía en la nube ni desde el teléfono.
+
+Los documentos ya recogen `expected_today`, el rechazo de campos
+desconocidos, la vista `eliminadas` y lo que el conector no recibe.
+
+## Novena ronda: Codex revisa el código de la racha
+
+El 19 de diciembre, Codex (solo lectura) revisó `spec/02-racha`
+(`0789017`): la racha por invitación y los arreglos de la ronda anterior.
+Informe: `diseno/auditorias/auditoria-codex-7.md`.
+
+**Veredicto:** aprobaría la rama con dos arreglos antes de invitar a otra
+persona. No encontró cómo leer tareas ajenas ni el descanso del
+compañero. La cuenta de la racha está bien para Lima.
+
+Dos arreglos antes de invitar:
+
+1. **La prueba sigue mandando una clave válida por la dirección.** Solo se
+   agregó un aviso. Hay que sacar esa prueba del script general.
+2. **Repetir una salida vieja puede terminar una pareja nueva,** porque el
+   conector inventa un `request_id` cuando falta. `salir` tiene que
+   exigirlo.
+
+De los cuatro arreglos de la ronda anterior: dos bien hechos
+(`outputSchema`, `client_id`), dos a medias (la clave en la dirección, y
+`expected_today`, que la base todavía deja pasar vacío).
+
+Sin urgencia: buscar entre las eliminadas por título, dos pedidos de
+invitación que se pueden trabar entre sí, y pruebas que faltan (dos
+personas aceptando el mismo código a la vez; permisos de las tablas
+nuevas).
+
+Codex no pudo correr las 155 pruebas: su copia no tenía Docker.
+
+## Décima ronda: Codex revisa la app Android
+
+El 20 de diciembre, Codex (solo lectura) revisó lo nuevo de `spec/03-app`
+(hasta `dc1e180`) frente a la racha ya revisada. Informe:
+`diseno/auditorias/auditoria-codex-8.md`.
+
+**Veredicto:** se puede seguir probando en local; todavía no con datos
+reales. El servicio mantiene separadas las cuentas y la racha de una
+cuenta nueva quedó bien. Los problemas están en la app.
+
+Ocho arreglos antes de usarla con datos reales:
+
+1. Al cambiar de cuenta en el mismo teléfono, una respuesta tardía puede
+   mostrar datos de la cuenta anterior, incluida su clave.
+2. Crear dos claves a la vez puede dejar las dos activas.
+3. Una captura puede perderse si Android cierra la app mientras se envía.
+4. La cola sin conexión borra capturas rechazadas y puede perder otras.
+5. Cerrar sesión borra todas las capturas pendientes.
+6. Las cuentas ficticias no están aisladas del todo: la entrada de prueba
+   está en el código normal, y la configuración local podría subirse a la
+   nube.
+7. Una confirmación perdida no se comprueba, y un reintento cuenta como
+   pedido nuevo.
+8. Se editaron migraciones viejas: una base ya creada no recibe esos
+   cambios. (Es la regla 6 de `REGLAS.md`.)
+
+Codex no pudo correr nada: su copia no tiene Docker ni Android.
+
+## Undécima ronda: Codex revisa los arreglos de la app y la alarma
+
+El 20 de diciembre, Codex revisó lo nuevo de `spec/03-app` desde
+`dc1e180` hasta `baefac8`. Informe: `diseno/auditorias/auditoria-codex-9.md`.
+
+**Veredicto:** todavía no con datos reales; sí seguir probando con las
+cuentas ficticias. De los ocho arreglos, dos quedaron bien (dos claves a
+la vez, migraciones) y seis a medias.
+
+Lo que falta antes de datos reales:
+
+1. La alarma usa su propio control de sesión: si alguien cambia de cuenta
+   mientras la alarma renueva la sesión, puede volver la cuenta anterior.
+2. Una captura rechazada (por ejemplo, demasiado larga) se pierde a los
+   cinco segundos; y capturas viejas quedan olvidadas al actualizar la app.
+3. "Comprobar" puede reenviar un plan que Jesús ya cambió, y el "hoy"
+   esperado se toma al confirmar, no al hacer el borrador.
+4. Sin conexión, la alarma calcula "mañana" con el reloj del teléfono y
+   puede sonar aunque el plan ya esté confirmado.
+5. La alarma puede quedarse muda si faltan permisos, sin avisar.
+6. Las cuentas ficticias en el servicio siguen protegidas solo por un
+   aviso escrito.
+
+La sesión de diseño comprobó con Git lo que Codex no pudo: las dos
+migraciones viejas son idénticas a las de `spec/02-racha`.
+
+## Duodécima ronda: tercera revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `baefac8` a `4999ed9`.
+Informe: `diseno/auditorias/auditoria-codex-10.md`. Avisos de permisos:
+bien hechos. Lo demás, a medias; sin secretos nuevos ni forma de elegir
+de quién son los datos.
+
+Las revisiones empezaban a encontrar casos cada vez más raros. La sesión
+de diseño separó lo que importa para como Jesús la va a usar (una sola
+cuenta, su teléfono) y lo pidió primero:
+
+- **Antes de datos reales:** las recargas de pestañas (una respuesta vieja
+  puede pisar una nueva y mostrar "mañana pendiente" cuando ya se
+  confirmó), y confirmar con duda (bloquear la selección desde el primer
+  toque; no tratar una recarga fallida como confirmación fallida).
+- **Antes de que Julio u otra persona use el mismo teléfono que otra
+  cuenta:** los tres caminos de sesión (borrado de credenciales sin
+  comprobar, alarma tardía tras salir, dos entradas a la vez).
+- **Pronto:** corrección de una captura rechazada en un solo guardado, la
+  fecha en la repetición de la alarma, y volver a Racha al reconectar.
+- **Al crear el proyecto en la nube:** separar de verdad las cuentas
+  ficticias.
+
+Por qué: Jesús quiere usarla ya, sin perfeccionar. Lo que solo pasa al
+cambiar de cuenta en el mismo teléfono no le pasa a él.
+
+## Decimotercera ronda: cuarta revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `4999ed9` a `dc86c73`.
+Informe: `diseno/auditorias/auditoria-codex-11.md`. Recargas y corrección
+de capturas, bien; confirmar con duda, a medias.
+
+**Lo nuevo trajo un problema real para Jesús:** la copia para abrir sin
+internet. Si abre el jueves con la copia del miércoles y la conexión va
+lenta, "Mañana" puede mandar la tarea al jueves en vez del viernes. Se
+pidió: con una copia vieja, se puede leer y capturar, pero mover,
+completar o planificar espera a tener datos de hoy.
+
+También: una confirmación buena puede verse "Pendiente" si falla la
+recarga, y al girar el teléfono la selección visible puede no ser la
+enviada. Para otra cuenta en el mismo teléfono quedan caminos por los que
+la copia de una persona queda guardada a nombre de otra.
+
+## Decimocuarta ronda: quinta revisión de la app
+
+El 20 de diciembre, Codex revisó `spec/03-app` de `dc86c73` a `c69ba30`.
+Informe: `diseno/auditorias/auditoria-codex-12.md`.
+
+Queda **un arreglo** antes de que Jesús la use: si deja la app abierta
+de un día para otro y vuelve con internet lento, "Mañana" todavía puede
+mandar una tarea al día equivocado. La comparación de fechas solo se
+hacía con una copia o sin conexión; hay que hacerla siempre.
+
+Recomendación de Codex: hacer ese arreglo y **empezar a usarla con una
+sola cuenta**, sin otra ronda por casos raros. La sesión de diseño está
+de acuerdo: lo que queda solo pasa con otra cuenta en el mismo teléfono
+o en situaciones poco probables. Antes de meter tareas reales hay que
+cumplir la regla 6 de `REGLAS.md` (la base ya no se reinicia).
+
+## Decimoquinta ronda: con la nube creada y la alarma de tareas
+
+El 22 de diciembre, Codex revisó todo lo nuevo de `65447f9` a
+`spec/05-alarma-tarea` (`92c8910`): el proyecto en la nube, la app
+firmada en el teléfono de Jesús, tres migraciones nuevas y la alarma de
+una tarea (spec 05). Informe: `diseno/auditorias/auditoria-codex-13.md`.
+
+**Veredicto:** no hay una vía nueva para leer o cambiar datos de otra
+cuenta desde el servicio ni desde Claude. Las migraciones son archivos
+nuevos y no borran datos (regla 6). Jesús puede seguir usándolo.
+
+**Grave, arreglar ya:** la alarma de una tarea muestra el título completo
+y deja tocar "Hecha" con el teléfono bloqueado. Cualquiera que tenga el
+teléfono en la mano lo ve y lo puede marcar. Se pidió: bloqueado, solo
+"Tienes una tarea" y posponer; el título y "Hecha" después de
+desbloquear.
+
+**También:** las alarmas guardadas no tienen dueño (caso raro, teléfono
+compartido); la app puede decir "Sonará" sin haber programado la
+alarma; elegir, reemplazar y planificar desde Claude mueven una tarea
+con alarma sin avisar; la herramienta para crear una clave imprime la
+clave completa en la terminal; y en el repositorio quedaron el
+identificador del proyecto en la nube y una tarea real de Jesús (regla 5).
+
+## Decimosexta ronda: la alarma también para lo que anota Claude
+
+El 22 de diciembre, Codex revisó `92c8910..2a1dae2` en
+`spec/05-alarma-tarea`: una hora suena por defecto (decisión 14), también
+si la anota Claude, y el teléfono busca cambios con la app cerrada.
+Informe: `diseno/auditorias/auditoria-codex-14.md`.
+
+**Veredicto:** sigue sin haber una vía a datos de otra cuenta desde el
+servicio o Claude, y la migración nueva no cambia tareas que ya existen.
+Pero **siguen sin arreglar** los dos problemas del teléfono de la ronda
+anterior: con el teléfono bloqueado se ve el título y se puede tocar
+"Hecha", y las alarmas guardadas no tienen dueño. Codex no aprobaría el
+paso a `main` todavía.
+
+**También:** una tarea que anota Claude puede no sonar si se abre la
+app justo después de su hora; una alarma puede sonar dos veces o a la
+hora vieja; planificar desde Claude todavía mueve alarmas sin avisar; el
+teléfono consulta unas 96 veces al día; y siguen el identificador del
+proyecto y una tarea real en el repositorio.
+
+## Decimoséptima ronda: la búsqueda cada 15 minutos
+
+El 22 de diciembre, Codex revisó `2a1dae2..86b9375`: con la app cerrada,
+el teléfono busca cambios de forma exacta cada 15 minutos y, si no hay
+respuesta, prueba otra vez a los 2. Informe:
+`diseno/auditorias/auditoria-codex-15.md`.
+
+**Veredicto:** los registros nuevos no escriben títulos ni claves, y el
+reintento no se repite sin fin. Siguen sin arreglar los dos problemas
+del teléfono (título y "Hecha" con la pantalla bloqueada; alarmas sin
+dueño). Preocupa la batería: unas 96 búsquedas exactas al día, aunque no
+haya tareas. Se pidió espaciarlas de noche y medir en un teléfono real.
+
 ## Respuesta completa de Codex · primera ronda
 
 

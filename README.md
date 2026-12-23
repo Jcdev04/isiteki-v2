@@ -18,6 +18,7 @@ cuál empezar. Se hace de cero: la versión anterior
 | 5 | [docs/specs/](docs/specs/) | Siete specs, una por etapa. El orden de construcción está en `02-producto.md` |
 | 6 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisiones de Codex y de Claude, y qué se cambió |
 | 7 | [diseno/](diseno/README.md) | Las pantallas dibujadas, sus capturas y las auditorías de diseño |
+| 8 | [docs/REGLAS.md](docs/REGLAS.md) | Las siete reglas de trabajo: ramas, `main`, PR, qué nunca se sube |
 
 ## Estado
 

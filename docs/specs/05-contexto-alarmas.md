@@ -14,8 +14,7 @@ Es la primera spec que se corre si algo anterior se atrasa.
 1. Le cuenta a Claude sus proyectos y qué es lo más importante este mes.
    Claude lo guarda. En otro chat, otro día, Claude ya lo sabe y pregunta:
    "esto no es de Tindivo ni del trabajo, ¿seguro que va mañana?".
-2. En la hoja ¿Cuándo? prende "Sonar una alarma a esa hora" y la tarea
-   suena a su hora.
+2. Le pone hora a una tarea, en la app o con Claude, y suena a su hora.
 
 ## Contexto
 
@@ -43,22 +42,27 @@ Es la primera spec que se corre si algo anterior se atrasa.
 
 | | Qué es | Qué hace |
 |---|---|---|
-| **Hora** | A qué hora pienso hacer la tarea | Se ve en la tarea y la dibuja en la vista por horas. No suena |
-| **Alarma** | Un interruptor de la tarea con hora | Suena a esa hora, a pantalla completa |
+| **Hora** | A qué hora pienso hacer la tarea | Se ve en la tarea y la dibuja en la vista por horas |
+| **Alarma** | Un interruptor de la tarea con hora, prendido de entrada | Suena a esa hora, a pantalla completa |
 
-La hora ordena. La alarma empuja. Por eso el interruptor viene apagado: si
-cada tarea con hora sonara, Jesús dejaría de poner horas.
+La hora ordena. La alarma empuja. **El interruptor viene prendido**
+(decidido por Jesús, 2026-12-22, decisión 14): sin aviso, la app no le
+decía qué hacer. Una tarea que ya tenía hora conserva lo que él eligió.
 
 ## Alarma de una tarea
 
-- Se prende en la hoja ¿Cuándo?, con el interruptor "Sonar una alarma a
-  esa hora". Solo aparece activo cuando la tarea tiene día y hora.
+- Se apaga y se prende en la hoja ¿Cuándo?, con el interruptor "Sonar una alarma a
+  esa hora", o tocando la tarea. Solo aparece activo cuando la tarea tiene día y hora.
 - **No hay una hora de alarma distinta de la hora de la tarea.** Para un
   recordatorio simple ("llamar al banco a las 3"), se anota la tarea a las
-  3 y se prende el interruptor.
+  3.
 - Suena como la de planificar: pantalla completa, hasta 3 minutos, y vuelve
   a los 10 si no se responde.
 - Botones: **Hecha** y **En 10 minutos**.
+- **Con el teléfono bloqueado no dice qué tarea es** (Codex 13, 23 dic):
+  muestra la hora y "Tienes una tarea", y deja posponer. Para ver el
+  título o marcarla hecha pide desbloquear. Sin PIN, patrón ni huella no
+  hay nada que pedir, y se ve completa.
 - Si la tarea cambia de día o de hora, la alarma se mueve con ella. Si
   vuelve al Inbox, va a Para después, se completa o se elimina, la alarma
   se quita.
@@ -67,12 +71,14 @@ cada tarea con hora sonara, Jesús dejaría de poner horas.
   "Mover sin hora" o "Cancelar" (spec 03). Solo "Mover sin hora" quita la
   alarma, y lo dice. Si se quita la hora, el interruptor se apaga con
   ella.
-- **Si la hora la cambia Claude,** el teléfono no se entera hasta abrir
-  la app. Claude lo dice: "Abre Isiteki para actualizar la alarma del
-  teléfono." Además, antes de sonar y si hay conexión, la alarma
+- **Si la hora la pone o la cambia Claude,** el teléfono se entera solo:
+  busca cambios cada 15 minutos o más, con la app cerrada (cada hora entre
+  las 11 pm y las 6 am, para cuidar la batería). Lo que suena
+  dentro de la próxima hora trae un aviso para abrir la app. Además, antes de sonar y si hay conexión, la alarma
   comprueba que la tarea siga pendiente y a esa hora; si no, no suena.
-  Eso evita que suene una alarma vieja. No resuelve una tarea que Claude
-  adelantó: esa puede no sonar. Se acepta en la primera versión.
+  Eso evita que suene una alarma vieja. Si el teléfono se entera tarde,
+  suena igual cuando la hora pasó hace menos de 30 minutos.
+- Sin respuesta suena 6 veces, cada 10 minutos, y para.
 - **La app vuelve a programar todas sus alarmas cada vez que se abre.**
   Lee las tareas con alarma y deja en el teléfono solo las que siguen
   pendientes, con su hora de ahora.
@@ -82,29 +88,26 @@ cada tarea con hora sonara, Jesús dejaría de poner horas.
 
 ## Alarmas y Claude
 
-Claude no prende ni apaga alarmas: la alarma la programa el teléfono. Es
-la excepción de "la IA primero" que más se va a notar (decisión 32). Para
-que no se sienta como un muro:
+Lo que Claude anota con hora suena, y `rings: false` lo apaga. La alarma
+la programa el teléfono, así que puede tardar en enterarse:
 
 - **Cuando Jesús pide una alarma,** Claude guarda la tarea con su día y
-  su hora y responde: 'Guardé "Llamar al banco" para mañana a las 3:00
-  pm. La alarma todavía está apagada. Ábrela en Isiteki y activa "Sonar
-  una alarma".' Nunca dice que la alarma quedó puesta.
+  su hora. La respuesta dice que sonará. No promete el minuto exacto de
+  algo para dentro de poco.
 - **Un enlace que abre esa tarea, si es viable.** La respuesta de la
   herramienta trae un enlace que abre la app directo en esa tarea. Lleva
   solo el identificador de la tarea, nunca credenciales. El teléfono
-  comprueba la sesión y que la tarea sea de quien la abre; Jesús prende
-  la alarma con un toque. Que el enlace funcione desde el chat de Claude
+  comprueba la sesión y que la tarea sea de quien la abre. Que el enlace funcione desde el chat de Claude
   se comprueba al construir; si no, queda la frase sola.
 - **Si Claude mueve, elimina, completa o le quita la hora a una tarea
-  que tiene alarma,** lo avisa: la alarma vieja queda en el teléfono
-  hasta abrir la app. La respuesta de la herramienta trae ese aviso para
+  que tiene alarma,** lo avisa: el teléfono tarda 15 minutos o más en
+  enterarse. La respuesta de la herramienta trae ese aviso para
   que Claude no tenga que acordarse.
 - No se agregan servidores de notificaciones para esto.
 
 ## Fuera de esta spec
 
-Alarmas prendidas desde Claude, alarma de un hábito, avisar minutos antes,
+Alarma de un hábito, avisar minutos antes,
 que la app edite el contexto, historial del contexto, metas por horas.
 
 ## Cómo se prueba
