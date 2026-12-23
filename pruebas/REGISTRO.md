@@ -509,11 +509,14 @@ simulado (ni Docker ni la nube). App: 56 de 56. No cambia la base.
 | Aviso de la alarma con el teléfono desbloqueado | llevaba el título, y seguía ahí al bloquear | siempre dice "Tienes una tarea"; al tocarlo se ve cuál es |
 | Bloquear con la alarma ya abierta | seguían el título y "Hecha" | se tapa y pide desbloquear |
 | Alarmas de otra cuenta en el teléfono | si no tenían dueño, se aceptaban | no suenan |
+| "En 10 minutos" en la última vez | si la app se cerraba ahí, no volvía | queda guardada y puesta en Android a los 10 minutos; el corte justo ahí, solo en el código |
 
 Solo en el código, sin verlo en pantalla: salir de la cuenta en pleno
 disparo; que la alarma de planificar ya no diga el nombre del compañero con
 el teléfono bloqueado; y que las alarmas queden al día aunque falle otra
-lectura.
+lectura; que la pantalla de la alarma se cierre al salir de la cuenta; y que
+una tarea que suena encima de otra que se está guardando conserve sus
+botones.
 
 **Queda para después:** una captura de hace más de siete días, de antes del
 22 de diciembre y con el título cambiado podría duplicarse; una sola

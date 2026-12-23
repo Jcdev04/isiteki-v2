@@ -162,8 +162,7 @@ object PlanAlarm {
     }
 
     /** The session ran out with the app closed: the same closing as signing out by hand. Nothing of that person rings, nor stays to be shown. */
-    fun sessionEnded(c: Context) {
-        if (Api.get(c).signedIn) return   // someone signed in meanwhile: what is kept now is theirs
+    fun sessionEnded(c: Context) = Api.get(c).ifSignedOut {   // someone signed in meanwhile: what is kept now is theirs
         cancelAll(c)
         c.getSharedPreferences("last_copy", Context.MODE_PRIVATE).edit().clear().apply()
     }
@@ -228,7 +227,7 @@ class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val c = context.applicationContext
         val api = Api.get(c)   // the same one the screens use: one single idea of who is signed in
-        if (!api.signedIn) { PlanAlarm.cancelAll(c); return }
+        if (!api.signedIn) { PlanAlarm.sessionEnded(c); return }
         PlanAlarm.scheduleDaily(c)
         val session = api.session
         val target = PlanAlarm.target(intent)   // a repeat: the date it was set for
@@ -298,15 +297,10 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 /** Full screen, yellow: the hour, what it is for, and two buttons. */
-class AlarmActivity : ComponentActivity() {
+class AlarmActivity : OverLockActivity() {
     /** What is on screen: the ring that opened it, and the hour it rang. */
     private class Ring(val intent: Intent, val now: LocalDateTime = LocalDateTime.now())
     private var ring by mutableStateOf<Ring?>(null)
-    /** Locked, the partner's name is not shown: anyone may be holding the phone. */
-    private var locked by mutableStateOf(true)
-
-    override fun onResume() { super.onResume(); locked = TaskAlarm.locked(this) }
-    override fun onStop() { super.onStop(); locked = true }
 
     /** It rang again with this screen still open: the new ring replaces the old one. */
     override fun onNewIntent(intent: Intent) {
@@ -327,7 +321,7 @@ class AlarmActivity : ComponentActivity() {
         ring = Ring(intent)
         fun silence() = getSystemService(NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
         setContent {
-            androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { locked = TaskAlarm.locked(this@AlarmActivity); kotlinx.coroutines.delay(500) } }
+            WatchLock()
             val shown = ring ?: return@setContent
             val day = shown.intent.getStringExtra(PlanAlarm.EXTRA_DAY)
             val partner = shown.intent.getStringExtra(PlanAlarm.EXTRA_PARTNER)
@@ -341,7 +335,7 @@ class AlarmActivity : ComponentActivity() {
                     Gap(8.dp)
                     Text("Hora de planificar mañana", style = T.first.copy(fontSize = 28.sp, lineHeight = 32.sp), color = C.streakInk, textAlign = TextAlign.Center)
                     Gap(16.dp)
-                    if (partner != null && !locked) Text(partner, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
+                    if (partner != null && !locked) /* anyone may be holding the phone */ Text(partner, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
                     Text("Tienes hasta las 11:59 pm.", style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
                     if (streak != null) {
                         Gap(32.dp)

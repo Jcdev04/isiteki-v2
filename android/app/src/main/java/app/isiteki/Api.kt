@@ -85,6 +85,9 @@ class Api private constructor(context: Context) {
         }
     }
 
+    /** Closing what is left of a session that ended, in one step with nobody coming in meanwhile. */
+    fun ifSignedOut(close: () -> Unit) = synchronized(lock) { if (!signedIn) close() }
+
     /** Google gives an id token; the service turns it into a session. */
     suspend fun signInWithGoogle(idToken: String) =
         generation.let { g -> saveSession(post("/auth/v1/token?grant_type=id_token", JSONObject().put("provider", "google").put("id_token", idToken), null), g) }
