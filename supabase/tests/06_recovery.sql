@@ -38,8 +38,8 @@ select pg_temp.org(jsonb_build_array(jsonb_build_object('action','eliminar','id'
 create temp table d as select tests.task(tests.ana(), '{"title":"D","day":"2026-12-24","start_time":"10:00","rings":false}') as d;
 select is((pg_temp.org(jsonb_build_array(
     jsonb_build_object('action','recuperar','id',(select c from t)),
-    jsonb_build_object('action','mover','id',(select d from d),'start_time','12:00')))) -> 'warnings', '[]'::jsonb,
-  'recovering and freeing the stretch in one batch gives no warning');
+    jsonb_build_object('action','mover','id',(select d from d),'start_time','12:00')))) -> 'warnings', '["\"C\" volverá a sonar el jueves 24 a las 10:00 am."]'::jsonb,
+  'recovering and freeing the stretch in one batch keeps its hour, and says it rings again');
 select is((tests.get((select c from t))).start_time, '10:00'::time, 'and the recovered task keeps its time');
 
 -- Recover onto a taken stretch: comes back without time and says so.

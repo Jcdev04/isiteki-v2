@@ -25,6 +25,20 @@ class WholeListTest {
         assertEquals(1, times)
     }
 
+    @Test fun `if one leaves between two pages it is asked again and none is missing`() = runBlocking {
+        var asked = 0
+        // First time: t1 leaves after the first page, so t5 slips into the part already read.
+        val all = wholeList { c -> asked++; when (asked) { 1 -> page(1..4, 6, 4); 2 -> page(6..6, 5, null); else -> if (c == null) page(2..5, 5, 4) else page(6..6, 5, null) } }
+        assertEquals((2..6).map { "t$it" }, ids(all))
+        assertEquals(4, asked)
+    }
+
+    @Test fun `a list that never stays still is not asked for ever`() = runBlocking {
+        var asked = 0
+        wholeList { asked++; page(1..1, 9, null) }
+        assertEquals(3, asked)
+    }
+
     @Test fun `a task that moved between two pages is not repeated`() = runBlocking {
         assertEquals((1..6).map { "t$it" }, ids(wholeList { c -> if (c == null) page(1..4, 6, 4) else page(4..6, 6, null) }))
     }

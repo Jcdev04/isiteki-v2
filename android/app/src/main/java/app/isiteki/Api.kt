@@ -238,9 +238,17 @@ fun JSONArray?.tasks(): List<Task> = if (this == null) emptyList() else (0 until
 
 /**
  * Asks for a list page by page and gives it back as one answer. If something
- * changes between two pages a task may come twice: it is kept once.
+ * changes between two pages a task may come twice, and is kept once, or be
+ * skipped: then the list is asked for again from the start, up to three times.
  */
 suspend fun wholeList(page: suspend (cursor: String?) -> JSONObject): JSONObject {
+    repeat(2) { val (list, still) = pagesOf(page); if (still) return list }
+    return pagesOf(page).first
+}
+
+/** The list, and whether it had the same total from the first page to the last. */
+private suspend fun pagesOf(page: suspend (cursor: String?) -> JSONObject): Pair<JSONObject, Boolean> {
+    var still = true
     val first = page(null)
     val items = LinkedHashMap<String, JSONObject>()
     var answer = first
@@ -249,8 +257,10 @@ suspend fun wholeList(page: suspend (cursor: String?) -> JSONObject): JSONObject
         val next = if (answer.has("next_cursor")) answer.str("next_cursor") else null
         if (next == null) break
         answer = page(next)
+        if (answer.optInt("total") != first.optInt("total")) still = false
     }
-    return first.put("items", JSONArray(items.values.toList()))
+    if (items.size != first.optInt("total")) still = false
+    return first.put("items", JSONArray(items.values.toList())) to still
 }
 
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }

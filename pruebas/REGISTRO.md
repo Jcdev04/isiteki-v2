@@ -549,9 +549,27 @@ contra esas mismas reglas, 12 casos del camino diario y 14 de alarmas de
 tareas. No se probó en un teléfono real ni contra la nube. Codex revisó el
 cambio (revisión 21); lo de más de un día apagado salió de ahí.
 
-**Queda para después:** con más de 50 tareas en el Inbox, si Claude cambia
-algo justo mientras se carga, una puede no verse hasta la siguiente carga;
-al deshacer o recuperar una tarea con alarma no se avisa que vuelve a sonar;
+### Fallos pequeños antes de probar en el teléfono (23 dic, app 0.2.1)
+
+Lleva una migración nueva, `20261223000200_clear_words.sql`: cambia dos
+funciones y agrega una; no toca datos.
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Recuperar una eliminada | solo con "Deshacer", 8 segundos | Inbox, al final, "Ver eliminadas" (no estaba en el diseño) |
+| Deshacer o recuperar una tarea con alarma | no avisaba | "… volverá a sonar el jueves 24 a las 3:00 pm." |
+| Deshacer una hecha con "quedó" en el título | mensaje roto | el título sale entero (prueba SQL) |
+| Mensajes con nombres de herramientas de Claude | salían en la app | texto para la persona (prueba SQL; el de medianoche, solo en el código) |
+| La lista cambia entre dos páginas (más de 50) | podía faltar una | se pide de nuevo, hasta tres veces (prueba de la app) |
+
+Pruebas: app 62 de 62; SQL 257 de 257 en la base desechable; en el emulador,
+eliminadas, recuperar con aviso e Inbox de 64. Una prueba vieja de
+`06_recovery` cambió a propósito: ahora espera el aviso. Codex, revisión 22:
+su punto de "antes de usar" (un título que dice "Abre Isiteki" escondía el
+aviso) está corregido.
+
+**Queda para después:** si entre dos páginas sale una tarea y entra otra, el
+total no cambia y no se nota hasta la siguiente carga;
 la spec 05 dice que sacar una tarea del plan apaga su alarma, y hoy sigue
 sonando porque sigue anotada: falta decidir cuál vale.
 

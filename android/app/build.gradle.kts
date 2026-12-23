@@ -23,8 +23,8 @@ android {
         applicationId = "app.isiteki"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.2.1"
         buildConfigField("String", "SUPABASE_URL", cfg("supabase.url"))
         buildConfigField("String", "SUPABASE_ANON_KEY", cfg("supabase.anonKey"))
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", cfg("google.webClientId"))

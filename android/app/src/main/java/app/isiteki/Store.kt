@@ -185,7 +185,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
         waiting = 0; rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; nextDays = emptyList(); todayView = null; openDay = null; wantedDay = null
-        tomorrowConfirmed = false; inbox = emptyList(); later = emptyList(); areas = emptyList()
+        tomorrowConfirmed = false; inbox = emptyList(); deleted = null; later = emptyList(); areas = emptyList()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; undo = null; streakStale = false
     }
 
@@ -357,8 +357,9 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun saying(r: JSONObject): String {
         // The service explains to Claude how to look for it. Here it went away while it was on screen.
         if (r.optString("code") == "NOT_FOUND") return "Eso ya no está: cambió en otro lado."
-        val warning = r.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.getString(it) } }?.firstOrNull { "Abre Isiteki" !in it }
-        return if (r.optBoolean("ok") && warning != null) warning else r.optString("message")
+        if (r.optString("code") == "DATE_CHANGED") return "Ya es otro día. No se confirmó: revisa tu plan y confirma otra vez."
+        val warnings = r.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty().filter { "Abre Isiteki" !in it.substringAfterLast("\"") }   // after the title, which may say anything
+        return if (r.optBoolean("ok") && warnings.isNotEmpty()) warnings.joinToString(" ") else r.optString("message")
     }
 
     /** Sends one write. Says the service's own message, and reloads. Returns the answer. */
@@ -575,9 +576,15 @@ class Store(app: Application) : AndroidViewModel(app) {
         val r = write("organize", changes(change("eliminar", task.id)), say = false)
         if (r.optBoolean("ok")) {
             notice = r.optString("message")
-            undo = { run { write("organize", changes(change("recuperar", task.id))) } }
+            undo = { recover(task) }
         }
     }
+
+    fun recover(task: Task): Unit = run { write("organize", changes(change("recuperar", task.id))) }
+
+    /** What was deleted and can still come back. Null: not asked yet, or it could not be asked (and that was said). */
+    var deleted by mutableStateOf<List<Task>?>(null); private set
+    fun loadDeleted() { deleted = null; run(true) { deleted = whole("deleted").optJSONArray("items").tasks() } }
 
     /** A confirmation that was sent, or could not be sent, and has no answer yet. */
     data class PendingPlan(val day: String, val args: JSONObject, val sent: Boolean) {

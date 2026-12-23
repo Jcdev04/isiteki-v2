@@ -295,6 +295,7 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
     var areaFor by remember { mutableStateOf<Task?>(null) }
     var whenFor by remember { mutableStateOf<Task?>(null) }
     var replaceFor by remember { mutableStateOf<Task?>(null) }
+    var showDeleted by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Header("Inbox", when {
             store.today.isEmpty() -> null   // nothing was ever loaded: not the same as nothing to decide
@@ -351,12 +352,14 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
                 Text(" · ${store.later.size} sin fecha", Modifier.weight(1f), style = T.second)
                 Icon(I.next, C.soft, 20.dp)
             }
+            Quiet("Ver eliminadas", C.soft) { showDeleted = true }
         }
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
     areaFor?.let { AreaSheet(store, it) { areaFor = null } }
     whenFor?.let { WhenSheet(store, it, startAtTime = false) { whenFor = null } }
     replaceFor?.let { ReplaceSheet(store, it) { replaceFor = null } }
+    if (showDeleted) DeletedSheet(store) { showDeleted = false }
     fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { if (store.fixRejected(r, it)) fixing = null } }
 }
 

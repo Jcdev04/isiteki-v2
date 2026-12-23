@@ -486,6 +486,29 @@ fun ReplaceSheet(store: Store, incoming: Task, onClose: () -> Unit) {
     }
 }
 
+/** What was deleted, after its "Deshacer" is gone: each one can come back to where it was. */
+@Composable
+fun DeletedSheet(store: Store, onClose: () -> Unit) {
+    LaunchedEffect(Unit) { store.loadDeleted() }
+    Sheet("Eliminadas", onClose = onClose) {
+        val tasks = store.deleted
+        if (tasks == null) Text(if (store.loading) "Buscando…" else "No se pudo cargar. Cierra y prueba otra vez.", style = T.second)
+        else if (tasks.isEmpty()) Text("No hay tareas eliminadas.", style = T.second)
+        else tasks.forEach { t ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.bg).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(t.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(store.areaOf(t)?.name ?: "Sin área", style = T.small)
+                }
+                GapW(8.dp)
+                Chip("Recuperar", color = C.card) { store.recover(t); onClose() }
+            }
+            Gap(8.dp)
+        }
+    }
+}
+
 /** The place of a task in a plan: 1, 2, 3, in a dark circle. */
 @Composable
 fun Number(n: Int) {
