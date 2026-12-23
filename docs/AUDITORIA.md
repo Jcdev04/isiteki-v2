@@ -826,6 +826,63 @@ de acuerdo: lo que queda solo pasa con otra cuenta en el mismo teléfono
 o en situaciones poco probables. Antes de meter tareas reales hay que
 cumplir la regla 6 de `REGLAS.md` (la base ya no se reinicia).
 
+## Decimoquinta ronda: con la nube creada y la alarma de tareas
+
+El 22 de diciembre, Codex revisó todo lo nuevo de `65447f9` a
+`spec/05-alarma-tarea` (`92c8910`): el proyecto en la nube, la app
+firmada en el teléfono de Jesús, tres migraciones nuevas y la alarma de
+una tarea (spec 05). Informe: `diseno/auditorias/auditoria-codex-13.md`.
+
+**Veredicto:** no hay una vía nueva para leer o cambiar datos de otra
+cuenta desde el servicio ni desde Claude. Las migraciones son archivos
+nuevos y no borran datos (regla 6). Jesús puede seguir usándolo.
+
+**Grave, arreglar ya:** la alarma de una tarea muestra el título completo
+y deja tocar "Hecha" con el teléfono bloqueado. Cualquiera que tenga el
+teléfono en la mano lo ve y lo puede marcar. Se pidió: bloqueado, solo
+"Tienes una tarea" y posponer; el título y "Hecha" después de
+desbloquear.
+
+**También:** las alarmas guardadas no tienen dueño (caso raro, teléfono
+compartido); la app puede decir "Sonará" sin haber programado la
+alarma; elegir, reemplazar y planificar desde Claude mueven una tarea
+con alarma sin avisar; la herramienta para crear una clave imprime la
+clave completa en la terminal; y en el repositorio quedaron el
+identificador del proyecto en la nube y una tarea real de Jesús (regla 5).
+
+## Decimosexta ronda: la alarma también para lo que anota Claude
+
+El 22 de diciembre, Codex revisó `92c8910..2a1dae2` en
+`spec/05-alarma-tarea`: una hora suena por defecto (decisión 14), también
+si la anota Claude, y el teléfono busca cambios con la app cerrada.
+Informe: `diseno/auditorias/auditoria-codex-14.md`.
+
+**Veredicto:** sigue sin haber una vía a datos de otra cuenta desde el
+servicio o Claude, y la migración nueva no cambia tareas que ya existen.
+Pero **siguen sin arreglar** los dos problemas del teléfono de la ronda
+anterior: con el teléfono bloqueado se ve el título y se puede tocar
+"Hecha", y las alarmas guardadas no tienen dueño. Codex no aprobaría el
+paso a `main` todavía.
+
+**También:** una tarea que anota Claude puede no sonar si se abre la
+app justo después de su hora; una alarma puede sonar dos veces o a la
+hora vieja; planificar desde Claude todavía mueve alarmas sin avisar; el
+teléfono consulta unas 96 veces al día; y siguen el identificador del
+proyecto y una tarea real en el repositorio.
+
+## Decimoséptima ronda: la búsqueda cada 15 minutos
+
+El 22 de diciembre, Codex revisó `2a1dae2..86b9375`: con la app cerrada,
+el teléfono busca cambios de forma exacta cada 15 minutos y, si no hay
+respuesta, prueba otra vez a los 2. Informe:
+`diseno/auditorias/auditoria-codex-15.md`.
+
+**Veredicto:** los registros nuevos no escriben títulos ni claves, y el
+reintento no se repite sin fin. Siguen sin arreglar los dos problemas
+del teléfono (título y "Hecha" con la pantalla bloqueada; alarmas sin
+dueño). Preocupa la batería: unas 96 búsquedas exactas al día, aunque no
+haya tareas. Se pidió espaciarlas de noche y medir en un teléfono real.
+
 ## Respuesta completa de Codex · primera ronda
 
 
