@@ -337,7 +337,7 @@ class AlarmActivity : OverLockActivity() {
                     Gap(16.dp)
                     if (partner != null && !locked) /* anyone may be holding the phone */ Text(partner, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
                     Text("Tienes hasta las 11:59 pm.", style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
-                    if (streak != null) {
+                    if (streak != null && !locked) {
                         Gap(32.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(I.flame, C.streakInk, 22.dp); GapW(10.dp)

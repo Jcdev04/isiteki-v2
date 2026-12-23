@@ -230,9 +230,9 @@ object TaskAlarm {
 
     /** "En 10 minutos", for the hour that was on screen. If it moved meanwhile, its new hour is already set. */
     fun snooze(c: Context, seen: TaskRing) = synchronized(lock) {
-        silence(c, seen.id)
         val r = find(c, seen.id)
         if (r != null && r.day == seen.day && r.start == seen.start) update(c, TaskAlarmRules.snoozed(r, System.currentTimeMillis(), zone(c)))
+        silence(c, seen.id)   // last: once it is quiet, the next one is already kept
     }
 
     private fun remove(c: Context, id: String) {
@@ -246,7 +246,10 @@ object TaskAlarm {
     }
 
     /** Every alarm that is kept, set again: one that was kept but never set (the app was closed in between) is not lost. */
-    fun setAgain(c: Context) = synchronized(lock) { all(c).filter { it.at > 0 }.forEach { set(c, it) } }
+    fun setAgain(c: Context) = synchronized(lock) {
+        val today = LocalDate.now(zone(c)).toString()
+        all(c).filter { it.at > System.currentTimeMillis() || (it.at > 0 && it.day == today) }.forEach { set(c, it) }
+    }
 
     /** Done from the alarm itself. What was asked before this does not know it, and cannot put it back. */
     fun forget(c: Context, id: String, session: Int) = synchronized(lock) {
@@ -369,7 +372,6 @@ abstract class OverLockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         session = Api.get(this).session
-        locked = TaskAlarm.locked(this)
     }
     override fun onStop() { super.onStop(); locked = true }
 
@@ -379,7 +381,7 @@ abstract class OverLockActivity : ComponentActivity() {
         var open = 0
         while (true) {
             delay(250)
-            if (Api.get(this@OverLockActivity).session != session) { locked = true; finish() }
+            if (Api.get(this@OverLockActivity).session != session) { locked = true; finish(); break }
             open = if (!TaskAlarm.locked(this@OverLockActivity) && lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED) open + 1 else 0
             if (open == 0) locked = true else if (open >= 2) locked = false
         }
