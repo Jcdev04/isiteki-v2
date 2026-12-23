@@ -215,6 +215,9 @@ class Store(app: Application) : AndroidViewModel(app) {
             val session = api.session
             val asked = android.os.SystemClock.elapsedRealtime()
             val alarms = api.call("alarms")
+            // At once: if one of the readings below fails, the alarms are already up to date.
+            // A service that does not know this reading yet says ok: false: the phone keeps what it had.
+            if (alarms.optBoolean("ok")) TaskAlarm.sync(getApplication(), alarms.optJSONArray("items").tasks(), alarms.optString("timezone"), asked, session)
             val summary = api.call("summary")
             val copy = JSONObject().put("summary", summary)
                 .put("day", api.call("day", JSONObject().put("day", summary.getString("today"))))
@@ -227,15 +230,13 @@ class Store(app: Application) : AndroidViewModel(app) {
             // The day on screen, or the one that could not open without connection.
             val open = wantedDay?.let { dayAnswers(it, summary.getString("today"), summary.getString("tomorrow")) }
             if (before != writes) continue   // something was written meanwhile: this is already old
-            if (owner != queue.owner) return@withLock   // nobody else's data on this screen
+            if (owner != queue.owner || session != api.session) return@withLock   // nobody else's data on this screen
             show(copy, live = true)
             open?.let { if (it.day == wantedDay) openDay = it }
             // Kept under the person it was loaded for, and never without one.
             if (owner.isNotEmpty() && owner == queue.owner) copyPrefs.edit().putString("copy_$owner", copy.toString()).apply()
             // The alarm keeps the last thing the service said, for when it cannot ask.
             PlanAlarm.remember(getApplication(), tomorrow, timezone, tomorrowConfirmed)
-            // A service that does not know this reading yet says ok: false: the phone keeps what it had.
-            if (alarms.optBoolean("ok")) TaskAlarm.sync(getApplication(), alarms.optJSONArray("items").tasks(), timezone, asked, session)
             if (streak?.optBoolean("has_partner") == true) inviteCode = null   // that code is used
             break
         }
@@ -357,6 +358,7 @@ class Store(app: Application) : AndroidViewModel(app) {
     /** Sends one write. Says the service's own message, and reloads. Returns the answer. */
     private suspend fun write(op: String, args: JSONObject, say: Boolean = true): JSONObject {
         if (waitForToday()) return JSONObject().put("ok", false)
+        val session = api.session
         val r = try {
             answered(op, args)
         } catch (e: Offline) {
@@ -371,7 +373,7 @@ class Store(app: Application) : AndroidViewModel(app) {
             return JSONObject().put("ok", false)
         }
         writes++
-        if (r.optBoolean("ok")) TaskAlarm.changed(getApplication(), r, timezone)
+        if (r.optBoolean("ok")) TaskAlarm.changed(getApplication(), r, timezone, session)
         if (say || !r.optBoolean("ok")) {
             notice = saying(r)
         }
@@ -604,6 +606,7 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     private suspend fun sendPlan(p: PendingPlan) {
         planSending = true
+        val session = api.session
         val r = try {
             api.call("plan_day", JSONObject(p.args.toString()), write = true)
         } catch (e: Offline) {
@@ -621,7 +624,7 @@ class Store(app: Application) : AndroidViewModel(app) {
         val here = pendingPlan === p   // still on that day, not already on another confirmation
         if (here) pendingPlan = null
         if (r.optBoolean("ok")) confirmedNow(p.day)
-        if (r.optBoolean("ok")) TaskAlarm.changed(getApplication(), r, timezone)
+        if (r.optBoolean("ok")) TaskAlarm.changed(getApplication(), r, timezone, session)
         notice = saying(r)
         reloadAfterWrite()
         if (here && r.optBoolean("ok")) planDone()

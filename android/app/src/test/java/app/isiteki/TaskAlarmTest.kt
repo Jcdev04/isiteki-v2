@@ -67,6 +67,14 @@ class TaskAlarmTest {
         assertEquals(false, TaskAlarmRules.due(TaskAlarmRules.rang(r, at(15, 0), lima), at(15, 0)))
         assertEquals(false, TaskAlarmRules.due(ring("a", "15:00", 0), at(15, 0)))
     }
+    @Test fun `taken but never shown, it comes back in a minute, and the count does not move`() {
+        val last = ring("a", "15:00", at(15, 50), 5)
+        val taken = TaskAlarmRules.taken(last, at(15, 50))
+        assertEquals(ring("a", "15:00", at(15, 51), 5), taken)
+        assertEquals(false, TaskAlarmRules.due(taken, at(15, 50)))
+        assertEquals(true, TaskAlarmRules.due(taken, at(15, 51)))
+        assertEquals(listOf(taken), TaskAlarmRules.merge(listOf(taken), listOf(task("a", "15:00")), lima, at(15, 50), TaskAlarmRules.LATE))
+    }
     @Test fun `it looks every 15 minutes by day and every hour at night, without passing 6 am`() {
         fun wait(h: Int, m: Int) = TaskAlarmRules.wait(java.time.LocalTime.of(h, m)) / 60_000
         assertEquals(listOf(15L, 15L, 60L, 60L, 60L, 30L, 15L), listOf(wait(6, 0), wait(22, 59), wait(23, 0), wait(0, 0), wait(5, 0), wait(5, 30), wait(5, 55)))

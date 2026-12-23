@@ -495,6 +495,30 @@ primera consulta tras el reposo falla.
 
 **Orden para subirlo:** primero las migraciones, después la app 0.2.
 
+### Segunda pasada sobre la misma rama (23 dic, mediodía)
+
+Codex revisó `86b9375..7fb5146` y encontró cuatro fallos graves en las
+alarmas. Arreglados y vistos en un emulador API 36, con un servicio
+simulado (ni Docker ni la nube). App: 56 de 56. No cambia la base.
+
+| Qué | Antes | Ahora, visto en el emulador |
+|---|---|---|
+| Android cierra la app justo cuando iba a sonar | ese aviso se perdía | vuelve sola en un minuto, también si era la última vez |
+| "Hecha" mientras llega una respuesta anterior | la alarma podía volver | no vuelve |
+| Claude mueve la tarea mientras suena | seguía sonando | calla y queda a su hora nueva |
+| Aviso de la alarma con el teléfono desbloqueado | llevaba el título, y seguía ahí al bloquear | siempre dice "Tienes una tarea"; al tocarlo se ve cuál es |
+| Bloquear con la alarma ya abierta | seguían el título y "Hecha" | se tapa y pide desbloquear |
+| Alarmas de otra cuenta en el teléfono | si no tenían dueño, se aceptaban | no suenan |
+
+Solo en el código, sin verlo en pantalla: salir de la cuenta en pleno
+disparo; que la alarma de planificar ya no diga el nombre del compañero con
+el teléfono bloqueado; y que las alarmas queden al día aunque falle otra
+lectura.
+
+**Queda para después:** una captura de hace más de siete días, de antes del
+22 de diciembre y con el título cambiado podría duplicarse; una sola
+búsqueda entre 5:46 y 5:59 am puede pasar de las 6; medir la batería.
+
 ## Incidentes de la sesión de pruebas
 
 - **Comandos en un dispositivo equivocado.** El emulador se cerró y una

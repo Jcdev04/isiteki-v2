@@ -33,7 +33,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,6 +50,7 @@ data class TaskRing(val id: String, val title: String, val day: String, val star
 object TaskAlarmRules {
     const val AGAIN = 10 * 60_000L
     const val LATE = 30 * 60_000L
+    const val LEASE = 60_000L
     /** Without an answer it comes back every 10 minutes, for about an hour. Then it stops: the task is still in Hoy. */
     const val MAX_UNANSWERED = 6
 
@@ -88,6 +90,12 @@ object TaskAlarmRules {
         return toSix.coerceIn(15, 60) * 60_000L
     }
 
+    /**
+     * Taken, not shown yet: the service is being asked. If the phone closes
+     * the app right now, it rings by itself in a minute instead of being lost.
+     */
+    fun taken(r: TaskRing, now: Long) = r.copy(at = now + LEASE)
+
     /** It rings now: if nobody answers, again in 10 minutes, on the same day only. */
     fun rang(r: TaskRing, now: Long, zone: ZoneId): TaskRing {
         val n = r.unanswered + 1
@@ -118,9 +126,12 @@ object TaskAlarm {
     private val lock = Any()
     private fun prefs(c: Context) = c.getSharedPreferences("task_alarms", Context.MODE_PRIVATE)
 
-    /** The alarms of whoever is signed in. What another person left is never read, only removed. (No owner: kept by an older version.) */
+    /** Grows with every change of what is kept: an alarm on screen looks again if it is still the one. */
+    var changes by mutableStateOf(0); private set
+
+    /** The alarms of whoever is signed in. What another person left, or nobody knows whose it is, is never read, only removed. */
     private fun all(c: Context): List<TaskRing> =
-        if (prefs(c).getString("owner", null).let { it == null || it == Api.get(c).userId }) kept(c) else emptyList()
+        if (prefs(c).getString("owner", null) == Api.get(c).userId) kept(c) else emptyList()
 
     private fun kept(c: Context): List<TaskRing> = runCatching {
         JSONArray(prefs(c).getString("all", "[]")).objects().map {
@@ -130,7 +141,7 @@ object TaskAlarm {
 
     private fun keep(c: Context, list: List<TaskRing>) = prefs(c).edit().putString("owner", Api.get(c).userId).putString("all", JSONArray(list.map {
         JSONObject().put("id", it.id).put("title", it.title).put("day", it.day).put("start", it.start).put("at", it.at).put("unanswered", it.unanswered)
-    }).toString()).commit()
+    }).toString()).commit().also { changes++ }
 
     fun zone(c: Context): ZoneId = runCatching { ZoneId.of(prefs(c).getString("zone", null)) }.getOrDefault(ZoneId.systemDefault())
     fun find(c: Context, id: String): TaskRing? = all(c).firstOrNull { it.id == id }
@@ -180,8 +191,8 @@ object TaskAlarm {
     }
 
     /** A change made here was saved: its alarm is set from that very answer, without waiting for the next reading. */
-    fun changed(c: Context, answer: JSONObject, timezone: String) = synchronized(lock) {
-        if (!Api.get(c).signedIn) return@synchronized
+    fun changed(c: Context, answer: JSONObject, timezone: String, session: Int) = synchronized(lock) {
+        if (Api.get(c).session != session) return@synchronized
         val named = answer.optJSONArray("changed").objects()
         lastAsked = SystemClock.elapsedRealtime()   // whatever was asked before this does not know the change
         prefs(c).edit().putString("zone", timezone).commit()
@@ -190,18 +201,28 @@ object TaskAlarm {
     }
 
     private fun leave(c: Context, new: List<TaskRing>) {
-        kept(c).filter { o -> new.none { it.id == o.id } }.forEach { remove(c, it.id) }
+        // Gone, or moved: if it was sounding for its old hour, it stops.
+        kept(c).filter { o -> new.none { it.id == o.id && it.day == o.day && it.start == o.start } }.forEach { remove(c, it.id) }
         keep(c, new)
         new.forEach { set(c, it) }
     }
 
-    /**
-     * One ring, one time: whoever takes it leaves the next one set (10
-     * minutes later, if nobody answers). Null: already taken, or not its hour.
-     */
+    /** One ring, one time. Gives it back as it was left; null: already taken, or not its hour. */
     fun take(c: Context, id: String): TaskRing? = synchronized(lock) {
         val now = System.currentTimeMillis()
-        find(c, id)?.takeIf { TaskAlarmRules.due(it, now) }?.also { update(c, TaskAlarmRules.rang(it, now, zone(c))) }
+        find(c, id)?.takeIf { TaskAlarmRules.due(it, now) }?.let { r -> TaskAlarmRules.taken(r, now).also { update(c, it) } }
+    }
+
+    /**
+     * Shows the ring that was taken, and only then leaves the next one set.
+     * Not if meanwhile it was done, moved or put off, or that person left:
+     * checking and showing are one single step.
+     */
+    fun ringTaken(c: Context, taken: TaskRing, session: Int) = synchronized(lock) {
+        val r = find(c, taken.id)
+        if (Api.get(c).session != session || r == null || r.day != taken.day || r.start != taken.start || r.at != taken.at) return@synchronized
+        ring(c, r)
+        update(c, TaskAlarmRules.rang(r, System.currentTimeMillis(), zone(c)))
     }
 
     /** "En 10 minutos", for the hour that was on screen. If it moved meanwhile, its new hour is already set. */
@@ -217,10 +238,16 @@ object TaskAlarm {
 
     private fun update(c: Context, r: TaskRing) = synchronized(lock) {
         val list = all(c)
-        if (list.any { it.id == r.id }) { keep(c, list.map { if (it.id == r.id) r else it }); set(c, r) }
+        // The phone's alarm first: cut in between, it still comes and finds the task.
+        if (list.any { it.id == r.id }) { set(c, r); keep(c, list.map { if (it.id == r.id) r else it }) }
     }
 
-    fun forget(c: Context, id: String) = synchronized(lock) { remove(c, id); keep(c, all(c).filter { it.id != id }) }
+    /** Done from the alarm itself. What was asked before this does not know it, and cannot put it back. */
+    fun forget(c: Context, id: String, session: Int) = synchronized(lock) {
+        if (Api.get(c).session != session) return@synchronized
+        lastAsked = SystemClock.elapsedRealtime()
+        remove(c, id); keep(c, all(c).filter { it.id != id })
+    }
 
     fun silence(c: Context, id: String) = c.getSystemService(NotificationManager::class.java).cancel(id, NOTIFICATION)
 
@@ -236,7 +263,7 @@ object TaskAlarm {
     }
 
     /** Signing out: nothing of that person rings or stays. */
-    fun cancelAll(c: Context) = synchronized(lock) { c.getSystemService(AlarmManager::class.java).cancel(refresh(c)); kept(c).forEach { remove(c, it.id) }; prefs(c).edit().clear().commit() }
+    fun cancelAll(c: Context) = synchronized(lock) { c.getSystemService(AlarmManager::class.java).cancel(refresh(c)); kept(c).forEach { remove(c, it.id) }; prefs(c).edit().clear().commit(); changes++ }
 
     fun channel(c: Context): NotificationManager {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -248,15 +275,15 @@ object TaskAlarm {
     }
 
     /** Locked with a PIN, a pattern or a fingerprint: anyone may be holding the phone. */
-    fun locked(c: Context) = c.getSystemService(android.app.KeyguardManager::class.java).isDeviceLocked
+    fun locked(c: Context) = c.getSystemService(android.app.KeyguardManager::class.java).run { isDeviceLocked || (isDeviceSecure && isKeyguardLocked) }
 
-    fun ring(c: Context, r: TaskRing) {
+    private fun ring(c: Context, r: TaskRing) {
         val open = PendingIntent.getActivity(c, OPEN,
             Intent(c, TaskAlarmActivity::class.java).setData(Uri.parse("isiteki:task/${r.id}")).putExtra(EXTRA_ID, r.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(if (locked(c)) "Tienes una tarea" else r.title)
+            .setContentTitle("Tienes una tarea")   // never which one: the phone may be locked while it sounds
             .setContentText("Es la hora: ${clock(r.start)}")
             .setCategory(Notification.CATEGORY_ALARM)
             .setFullScreenIntent(open, true)
@@ -275,8 +302,8 @@ class TaskAlarmReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(TaskAlarm.EXTRA_ID) ?: return
         val api = Api.get(c)
         if (!api.signedIn) { TaskAlarm.cancelAll(c); return }
-        val before = TaskAlarm.take(c, id) ?: return
         val session = api.session
+        val taken = TaskAlarm.take(c, id) ?: return
         val result = goAsync()
         thread {
             try {
@@ -284,12 +311,11 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                 val a = try { api.askQuickly { api.call("alarms") } } catch (e: SignedOut) {
                     PlanAlarm.sessionEnded(c); return@thread
                 } catch (e: java.util.concurrent.CancellationException) { return@thread }
-                if (api.session != session) return@thread
                 // Not reached: ring by what is known. An alarm that stays silent is worse than one too many.
+                // And ask again soon: if it was done or moved, it stops.
                 if (a?.optBoolean("ok") == true) TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, session)
-                val r = TaskAlarm.find(c, id) ?: return@thread
-                if (r.day != before.day || r.start != before.start) return@thread   // moved: it was set again for its new hour
-                TaskAlarm.ring(c, r)
+                else if (a == null && api.session == session) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
+                TaskAlarm.ringTaken(c, taken, session)
             } finally {
                 result.finish()
             }
@@ -312,7 +338,7 @@ class TaskRefreshReceiver : BroadcastReceiver() {
                 val a = api.askQuickly { api.call("alarms") }
                 if (a?.optBoolean("ok") == true)
                     TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, session)
-                else if (a == null && !intent.getBooleanExtra(TaskAlarm.EXTRA_RETRY, false)) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
+                else if (a == null && api.session == session && !intent.getBooleanExtra(TaskAlarm.EXTRA_RETRY, false)) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
             } catch (e: SignedOut) {
                 PlanAlarm.sessionEnded(c)
             } catch (e: java.util.concurrent.CancellationException) {
@@ -329,22 +355,26 @@ class TaskRefreshReceiver : BroadcastReceiver() {
  * does not say which task, nor lets anyone mark it: that asks to unlock.
  */
 class TaskAlarmActivity : ComponentActivity() {
+    private companion object { val answers = MainScope() }
+
     private var shown by mutableStateOf<TaskRing?>(null)
     private var locked by mutableStateOf(true)
     private var saving by mutableStateOf(false)
     private var problem by mutableStateOf<String?>(null)
 
-    /** What to show now. Nothing left (done elsewhere, or that person signed out): it closes. */
+    /** What to show now. Nothing left (done elsewhere, moved to another hour, or that person signed out): it closes. */
     private fun look() {
         locked = TaskAlarm.locked(this)
-        shown = TaskAlarm.find(this, intent.getStringExtra(TaskAlarm.EXTRA_ID) ?: "")
+        val r = TaskAlarm.find(this, intent.getStringExtra(TaskAlarm.EXTRA_ID) ?: "")
+        val before = shown
+        shown = r?.takeIf { before == null || (it.day == before.day && it.start == before.start) }
         if (shown == null) finish()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        problem = null
+        problem = null; shown = null
         look()
     }
 
@@ -358,13 +388,18 @@ class TaskAlarmActivity : ComponentActivity() {
     }
 
     private fun done(r: TaskRing) {
+        if (TaskAlarm.locked(this)) { locked = true; return }   // locked since it was last looked at
         TaskAlarm.silence(this, r.id)
         saving = true; problem = null
-        lifecycleScope.launch {
-            val ok = try { Api.get(this@TaskAlarmActivity).call("complete", JSONObject().put("id", r.id).put("done", true), write = true).optBoolean("ok") }
-                     catch (e: java.util.concurrent.CancellationException) { throw e } catch (e: Exception) { false }
+        val c = applicationContext
+        val api = Api.get(c)
+        val session = api.session
+        // Not tied to this screen: closed halfway, the task is saved and its alarm still goes.
+        answers.launch {
+            val ok = try { api.call("complete", JSONObject().put("id", r.id).put("done", true), write = true).optBoolean("ok") }
+                     catch (e: java.util.concurrent.CancellationException) { finish(); return@launch } catch (e: Exception) { false }
             saving = false
-            if (ok) { TaskAlarm.forget(this@TaskAlarmActivity, r.id); finish() }
+            if (ok) { TaskAlarm.forget(c, r.id, session); finish() }
             else problem = "No se pudo guardar. Revisa la conexión y prueba otra vez."
         }
     }
@@ -375,6 +410,9 @@ class TaskAlarmActivity : ComponentActivity() {
         else @Suppress("DEPRECATION") window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         look()
         setContent {
+            androidx.compose.runtime.LaunchedEffect(TaskAlarm.changes) { look() }
+            // This screen stays above the lock: locked with it open, nobody tells it.
+            androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { locked = TaskAlarm.locked(this@TaskAlarmActivity); delay(500) } }
             val r = shown ?: return@setContent
             Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -388,7 +426,7 @@ class TaskAlarmActivity : ComponentActivity() {
                 }
                 if (locked) MainButton("Desbloquear para verla") { unlock(r) }
                 else MainButton(if (saving) "Guardando…" else "Hecha", enabled = !saving, icon = I.check) { done(r) }
-                if (TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0) {
+                if (!saving && TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0) {
                     Gap(8.dp)
                     Quiet("En 10 minutos", C.streakInk, Modifier.fillMaxWidth()) {
                         TaskAlarm.silence(this@TaskAlarmActivity, r.id)
