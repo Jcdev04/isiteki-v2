@@ -436,7 +436,7 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
     val dim = pending != null
     fun locked(): Boolean { if (pending != null) store.notice = "Primero termina de confirmar."; return pending != null }
 
-    fun choose(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day) else if (chosen.size < 3) draft = chosen.map { it.id } + t.id else store.notice = "Tu plan ya tiene 3. Saca una primero." }
+    fun choose(t: Task) { if (locked()) return; if (chosen.size >= 3) store.notice = "Tu plan ya tiene 3. Saca una primero." else if (view.confirmed) store.choose(t, view.day) else draft = chosen.map { it.id } + t.id }
     fun unchoose(t: Task) { if (locked()) return; if (view.confirmed) store.unchoose(t) else draft = draft - t.id }
     fun first(t: Task) { if (locked()) return; if (view.confirmed) store.choose(t, view.day, 1) else draft = listOf(t.id) + (draft - t.id) }
     // The day changed under the draft: say it once, and the next press is a decision made knowing it.

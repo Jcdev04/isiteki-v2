@@ -538,6 +538,10 @@ salió ninguno grave: la base y el conector no cambian. En la app:
 | Una elegida que otro ya completó o movió | seguía contando para el tope de 3 | no cuenta (solo en el código) |
 | Llega la hora de planificar con Hoy abierto | la fila seguía gris | se pone amarilla sola (solo en el código) |
 | Vuelve la conexión | la recarga podía chocar con otra | van en el mismo hilo (solo en el código) |
+| "Elegir" una cuarta con el plan confirmado | un texto escrito para Claude | "Tu plan ya tiene 3. Saca una primero." |
+| Crear la clave de Claude y que se pierda la respuesta | "Sin conexión", sin decir que la anterior pudo dejar de servir | lo dice y pide crear otra |
+| Aceptar compañero y que falle la recarga | podía decir que falló | queda el mensaje del servicio (solo en el código) |
+| Tocar una tarea que ya se borró en otro lado | un texto escrito para Claude | "Eso ya no está: cambió en otro lado." (solo en el código) |
 
 Pruebas: app 60 de 60; SQL 245 de 245, en una base desechable (PGlite,
 PostgreSQL 19), no en Supabase; en el emulador (Android 16), con la app

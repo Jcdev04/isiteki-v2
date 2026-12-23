@@ -355,6 +355,8 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     /** What to tell the person. "Abre Isiteki para que el teléfono se entere" is for Claude: here the alarm is already up to date. */
     private fun saying(r: JSONObject): String {
+        // The service explains to Claude how to look for it. Here it went away while it was on screen.
+        if (r.optString("code") == "NOT_FOUND") return "Eso ya no está: cambió en otro lado."
         val warning = r.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.getString(it) } }?.firstOrNull { "Abre Isiteki" !in it }
         return if (r.optBoolean("ok") && warning != null) warning else r.optString("message")
     }
@@ -715,13 +717,24 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     fun acceptInvite(code: String) = run(true) {
         val r = api.call("accept_invite", JSONObject().put("code", code), write = true)
+        writes++
         notice = r.optString("message")
-        load()
+        reloadAfterWrite()   // if only this fails, the partner is still accepted
     }
 
     fun leaveDuo() = run(true) { write("leave_duo", JSONObject()) }
 
     fun saveName(newName: String) = run { write("save_profile", JSONObject().put("name", newName), say = false) }
 
-    fun createKey() = run(true) { connectorKey = api.newKey() }
+    fun createKey() = run(true) {
+        try {
+            connectorKey = api.newKey()
+        } catch (e: Offline) {
+            if (!e.sent) throw e
+            // It may have been made: then the old one is already off, and the new one is seen only once.
+            wentOffline()
+            connectorKey = null
+            notice = "No llegó tu clave nueva, y la anterior puede haber dejado de servir. Crea otra."
+        }
+    }
 }
