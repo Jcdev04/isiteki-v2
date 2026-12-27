@@ -9,16 +9,16 @@ create temp table ids as select
   tests.task(tests.ana(), '{"title":"Dentista","day":"2026-12-24","start_time":"15:00"}') as busy,
   tests.task(tests.ana(), '{"title":"Banco","day":"2026-12-24"}') as bank;
 create temp table ask as select jsonb_build_object('request_id','same-call','changes', jsonb_build_array(
-  jsonb_build_object('action','mover','id',(select bank from ids),'start_time','15:00'))) as args;
+  jsonb_build_object('action','elegir','id',(select bank from ids),'day','2026-12-22'))) as args;
 
-select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'code', 'TIME_CONFLICT', 'the hour is taken');
-select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'code', 'TIME_CONFLICT', 'and it still is on a retry');
-select tests.w(tests.ana(), 'organize', jsonb_build_object('changes', jsonb_build_array(
-  jsonb_build_object('action','mover','id',(select busy from ids),'start_time','18:00'))));
+select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'code', 'INVALID_PLAN', 'that day has no plan yet');
+select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'code', 'INVALID_PLAN', 'and it still has none on a retry');
+select tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids', jsonb_build_array(
+  (select busy from ids), tests.task(tests.ana(), '{"title":"Otra"}'))));
 create temp table again as select app.run(tests.ana(), 'organize', (select args from ask)) as res;
-select is((select res ->> 'ok' from again), 'true', 'once the hour is free, the same call goes through');
+select is((select res ->> 'ok' from again), 'true', 'once the day has a plan, the same call goes through');
 select is((select res ->> 'replayed' from again), null, 'and it is not an old answer');
-select is((tests.get((select bank from ids))).start_time, '15:00'::time, 'the hour was saved');
+select is((tests.get((select bank from ids))).day, '2026-12-22'::date, 'the day was saved');
 select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'replayed', 'true',
   'a good answer is still remembered');
 
@@ -63,8 +63,8 @@ select is((tests.change(jsonb_build_object('action','editar','id',(select id fro
 select is((tests.get((select id from f))).title, 'Campos', 'and changes nothing');
 select is((tests.change(jsonb_build_object('action','eliminar','id',(select id from f),'fecha','2026-12-24'))) ->> 'code', 'INVALID_INPUT', 'an unknown field is refused');
 select is((tests.change(jsonb_build_object('action','mover','id',(select id from f),'place','later','day','2026-12-24'))) ->> 'code', 'INVALID_INPUT', 'Para después has no day');
-select is((tests.change(jsonb_build_object('action','mover','id',(select id from f),'day','2026-12-24','duration_min',60))) ->> 'code', 'INVALID_INPUT', 'a duration without an hour is refused');
-select is((tests.w(tests.ana(), 'capture', '{"items":[{"title":"Corta","duration_min":30}]}')) ->> 'code', 'INVALID_INPUT', 'also when capturing');
+select is((tests.change(jsonb_build_object('action','mover','id',(select id from f),'day','2026-12-24','duration_min',60))) ->> 'ok', 'true', 'a duration without an hour is fine');
+select is((tests.w(tests.ana(), 'capture', '{"items":[{"title":"Corta","duration_min":30}]}')) ->> 'ok', 'true', 'also when capturing');
 select is((tests.change(jsonb_build_object('action','editar','id',(select id from f),'title','Nuevo','day',null))) ->> 'ok', 'true', 'a null that does not go asks for nothing');
 select is((tests.change(jsonb_build_object('action','volar','id',(select id from f),'day','2026-12-24'))) ->> 'message',
   'Cada cambio lleva "action": editar, mover, elegir, sacar, reemplazar, eliminar o recuperar.', 'an unknown action still says which ones exist');

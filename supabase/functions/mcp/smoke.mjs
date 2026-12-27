@@ -54,10 +54,10 @@ check(a2.structuredContent.replayed === true, "retry with the same request_id is
 const byTitle = (t) => a1.structuredContent.changed.find((x) => x.title === t);
 const [recibo, pr, banco] = ["Pagar el recibo", "Revisar el PR de Víctor", "Llamar al banco"].map(byTitle);
 
-// Conflict: a clear rejection
+// Two tasks at the same hour: kept, and said
 const clash = await tool(key1, "agregar_tareas", { request_id: randomUUID(), items: [{ title: "Reunión", day: tomorrow, start_time: "15:30" }] });
-check(clash.isError === true && clash.structuredContent.code === "TIME_CONFLICT", "a taken hour is rejected");
-check(clash.structuredContent.message.includes("Llamar al banco"), "the rejection names the blocker");
+check(clash.isError === false && clash.structuredContent.changed.length === 1, "a taken hour is kept");
+check(clash.structuredContent.warnings.some((w) => w.includes("se cruza con \"Llamar al banco\"")), "and the warning names the other one");
 
 // Search, plan, complete
 const found = await tool(key1, "listar_tareas", { text: "victor" });

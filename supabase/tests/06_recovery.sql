@@ -42,11 +42,11 @@ select is((pg_temp.org(jsonb_build_array(
   'recovering and freeing the stretch in one batch keeps its hour, and says it rings again');
 select is((tests.get((select c from t))).start_time, '10:00'::time, 'and the recovered task keeps its time');
 
--- Recover onto a taken stretch: comes back without time and says so.
+-- Recover onto a taken stretch: comes back with its hour, and says what is there.
 select pg_temp.org(jsonb_build_array(jsonb_build_object('action','eliminar','id',(select c from t))));
 select pg_temp.org(jsonb_build_array(jsonb_build_object('action','mover','id',(select d from d),'start_time','10:00')));
-select is((pg_temp.org(jsonb_build_array(jsonb_build_object('action','recuperar','id',(select c from t))))) -> 'warnings' ->> 0,
-  'Su hora ya la ocupa "D", así que "C" volvió sin hora.', 'recovering onto a taken stretch comes back without time');
+select is((pg_temp.org(jsonb_build_array(jsonb_build_object('action','recuperar','id',(select c from t))))) -> 'warnings' ->> 1,
+  'Guardada. Ojo: "C" se cruza con "D", de 10:00 am a 11:00 am.', 'recovering onto a taken stretch says what is there');
 
 select * from finish();
 rollback;

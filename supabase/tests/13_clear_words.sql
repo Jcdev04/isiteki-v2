@@ -39,7 +39,7 @@ select is(a -> 'warnings', '["\"Ver lo que quedó\" volverá a sonar el jueves 2
 select tests.org(jsonb_build_object('action', 'eliminar', 'id', rings)) from x;
 select tests.task(tests.ana(), '{"title":"Ocupa","day":"2026-12-24","start_time":"15:00"}');
 update r set a = (select tests.org(jsonb_build_object('action', 'recuperar', 'id', rings)) from x);
-select is(a -> 'warnings', '["Su hora ya la ocupa \"Ocupa\", así que \"Ver lo que quedó\" volvió sin hora."]'::jsonb, 'without its hour it will not ring') from r;
+select is(a -> 'warnings', '["\"Ver lo que quedó\" volverá a sonar el jueves 24 a las 3:00 pm.", "Guardada. Ojo: \"Ver lo que quedó\" se cruza con \"Ocupa\", de 3:00 pm a 4:00 pm."]'::jsonb, 'it rings again, and says what is at that hour') from r;
 
 select tests.done(loose, true) from x;
 update r set a = (select tests.org(jsonb_build_object('action', 'mover', 'id', loose, 'place', 'later')) from x);

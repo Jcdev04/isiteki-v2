@@ -1,4 +1,5 @@
--- Two requests at the same time for the same hour leave only one saved.
+-- Two requests at the same time of one person go one after the other: the
+-- second one sees what the first one saved, and says that they cross.
 -- Needs two real connections, so it cannot run inside one ROLLBACK like
 -- the other tests. It uses its own fictitious person and deletes her at
 -- the end. Run only against a test base:
@@ -24,18 +25,18 @@ $q$) as r(code text);
 -- c2 asks for the same hour; it must wait for c1.
 select extensions.dblink_send_query('c2', $q$
   select (app.run('00000000-0000-0000-0000-0000000000cc', 'capture',
-    '{"request_id":"c2","items":[{"title":"Segundo","day":"2030-01-07","start_time":"10:30"}]}')) ->> 'code'
+    '{"request_id":"c2","items":[{"title":"Segundo","day":"2030-01-07","start_time":"10:30"}]}')) -> 'warnings' ->> 0
 $q$);
 select pg_sleep(0.5);
 insert into results select case when extensions.dblink_is_busy('c2') = 1 then 'ok: c2 waits for the lock'
             else 'FAIL: c2 did not wait' end as check_wait;
 
 select extensions.dblink_exec('c1', 'commit');
-insert into results select case when code = 'TIME_CONFLICT' then 'ok: the second one got TIME_CONFLICT'
+insert into results select case when code like '%se cruza con "Primero"%' then 'ok: the second one saw the first'
             else 'FAIL: second answered ' || coalesce(code, 'null') end as check_second
   from extensions.dblink_get_result('c2') as r(code text);
 
-insert into results select case when count(*) = 1 then 'ok: only one task saved at that hour'
+insert into results select case when count(*) = 2 then 'ok: both are saved'
             else 'FAIL: ' || count(*) || ' tasks saved' end as check_count
   from public.tasks where user_id = '00000000-0000-0000-0000-0000000000cc' and day = '2030-01-07';
 

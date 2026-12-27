@@ -1,7 +1,7 @@
--- One thing at a time: times, durations, midnight, conflicts.
+-- Times, durations, midnight, and two tasks at the same hour (kept and said, since spec 08).
 begin;
 \ir helpers/setup.psql
-select plan(16);
+select plan(17);
 
 -- A time without a day is rejected.
 select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Sin día","start_time":"10:00"}]}') ->> 'code',
@@ -15,15 +15,18 @@ select is((tests.get(tests.task(tests.ana(), '{"title":"Reunión","day":"2026-12
 select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Antes","day":"2026-12-22","start_time":"10:00"}]}') ->> 'ok',
   'true', 'a task ending when another starts is accepted');
 
--- A one-minute overlap is rejected and says who is there.
-select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Cruce","day":"2026-12-22","start_time":"11:59"}]}') ->> 'code',
-  'TIME_CONFLICT', 'a one-minute overlap is rejected');
-select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Cruce","day":"2026-12-22","start_time":"11:30"}]}') ->> 'message',
-  '"Reunión" ocupa de 11:00 am a 12:00 pm. No se guardó ningún cambio.', 'the rejection names what is there');
+-- A one-minute overlap is kept, and says who is there.
+select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Cruce","day":"2026-12-22","start_time":"11:59"}]}') -> 'warnings' ->> 0,
+  'Guardada. Ojo: "Cruce" se cruza con "Reunión", de 11:00 am a 12:00 pm.', 'a one-minute overlap is kept and says what is there');
+select is(jsonb_array_length(tests.w(tests.ana(), 'capture', '{"items":[
+    {"title":"Uno","day":"2026-12-29","start_time":"11:00","rings":false},{"title":"Dos","day":"2026-12-29","start_time":"11:30","rings":false}]}') -> 'warnings'),
+  1, 'two new ones that cross are said once');
 
--- 45 minutes is rejected; past midnight is rejected; 23:30-24:00 is fine.
-select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Corto","day":"2026-12-23","start_time":"09:00","duration_min":45}]}') ->> 'code',
-  'INVALID_DURATION', '45 minutes is rejected');
+-- 45 minutes is fine, 40 is not; past midnight is rejected; 23:30-24:00 is fine.
+select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Corto","day":"2026-12-23","start_time":"09:00","duration_min":45}]}') ->> 'ok',
+  'true', '45 minutes is accepted');
+select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Raro","day":"2026-12-23","start_time":"14:00","duration_min":40}]}') ->> 'code',
+  'INVALID_DURATION', '40 minutes is rejected');
 select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Tarde","day":"2026-12-23","start_time":"23:30","duration_min":60}]}') ->> 'code',
   'INVALID_DURATION', 'a stretch past midnight is rejected');
 select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Último","day":"2026-12-23","start_time":"23:30","duration_min":30}]}') ->> 'ok',
@@ -37,11 +40,11 @@ select is((tests.w(tests.ana(), 'organize', jsonb_build_object('changes', jsonb_
     jsonb_build_object('action','mover','id',(select banco from ids),'day','2026-12-26'))))) -> 'changed' -> 0 ->> 'start_time',
   '15:00', 'moving to another day keeps the time');
 
--- Moving to a day where the stretch is taken is rejected and names the blocker.
+-- Moving to a day where the stretch is taken goes through and names what is there.
 select is((tests.w(tests.ana(), 'organize', jsonb_build_object('changes', jsonb_build_array(
-    jsonb_build_object('action','mover','id',(select banco from ids),'day','2026-12-25'))))) -> 'conflict' ->> 'title',
-  'Dentista', 'moving onto a taken stretch is rejected naming the blocker');
-select is((tests.get((select banco from ids))).day, '2026-12-26'::date, 'the rejected move changed nothing');
+    jsonb_build_object('action','mover','id',(select banco from ids),'day','2026-12-25'))))) -> 'warnings' -> 1 #>> '{}',
+  'Guardada. Ojo: "Banco" se cruza con "Dentista", de 3:30 pm a 4:30 pm.', 'moving onto a taken stretch says what is there');
+select is((tests.get((select banco from ids))).day, '2026-12-25'::date, 'and it was moved');
 
 -- Back to the Inbox clears time, duration and alarm.
 select tests.w(tests.ana(), 'organize', jsonb_build_object('changes', jsonb_build_array(
@@ -63,17 +66,15 @@ select tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select a from 
 select is(tests.w(tests.ana(), 'capture', '{"items":[{"title":"Encima","day":"2026-12-28","start_time":"10:00"}]}') ->> 'ok',
   'true', 'a done task does not occupy its stretch');
 
--- Undoing a done task whose stretch is now taken brings it back without time.
+-- Undoing a done task whose stretch is now taken keeps its time.
 select is((tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select a from sw), 'done', false))) -> 'changed' -> 0 ->> 'start_time',
-  null, 'undo with the stretch taken comes back without time');
+  '10:00', 'undo with the stretch taken keeps the time');
 
--- The database itself refuses an overlap even without the functions.
+-- The database itself refuses an hour without its duration.
 select throws_ok($$
   insert into public.tasks (user_id, title, place, day, start_time, duration_min, rings)
-  values (tests.ana(), 'X', 'day', '2026-12-30', '09:00', 60, false),
-         (tests.ana(), 'Y', 'day', '2026-12-30', '09:30', 60, false);
-  set constraints all immediate;
-$$, '23P01', null, 'the exclusion constraint refuses an overlap');
+  values (tests.ana(), 'X', 'day', '2026-12-30', '09:00', null, false);
+$$, '23514', null, 'an hour always has its duration');
 
 select * from finish();
 rollback;
