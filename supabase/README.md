@@ -69,7 +69,17 @@ docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres \
   -v ON_ERROR_STOP=1 < supabase/tests/concurrency/fake_now_locked.psql
 ```
 
-Sin Docker: `pg_prove` contra la base del proyecto, con los datos de
+Sin Docker, en segundos (Deno, una base en memoria; no toca ninguna real):
+
+```
+deno run -A --node-modules-dir=none --no-lock tools/sql-tests.ts       # todos los tests/*.sql
+deno run -A --node-modules-dir=none --no-lock tools/local-service.ts   # servicio para probar la app en el emulador
+```
+
+No reemplaza a `supabase test db`: roles y acceso son los mínimos, y las
+pruebas con varias conexiones (`tests/concurrency`) siguen pidiendo Docker.
+
+Otra forma sin Docker: `pg_prove` contra la base del proyecto, con los datos de
 conexión fuera del repositorio. Cada archivo ya termina con `ROLLBACK`.
 
 ## Lo que es solo local y nunca va a la nube
