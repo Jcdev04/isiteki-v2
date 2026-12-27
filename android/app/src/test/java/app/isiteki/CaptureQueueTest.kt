@@ -157,4 +157,25 @@ class CaptureQueueTest {
         assertTrue(CaptureQueue(phone, "ana").waiting().isEmpty())
         assertTrue(phone.map.containsKey("items"))   // and it is not deleted either
     }
+
+    @Test fun `a pasted list enters whole or not at all`() {
+        val phone = Memory()
+        val q = CaptureQueue(phone, "ana")
+        assertTrue(q.addAll(listOf(capture("1", "uno"), capture("2", "dos"))))
+        assertEquals(listOf("1", "2"), ids(q))
+        phone.broken = true
+        assertFalse(q.addAll(listOf(capture("3", "tres"), capture("4", "cuatro"))))
+        phone.broken = false
+        assertEquals(listOf("1", "2"), ids(q))
+    }
+
+    @Test fun `a rejected one keeps everything that was written`() {
+        val q = CaptureQueue(Memory(), "ana")
+        val args = capture("1", "uno", "2026-12-28")
+        args.getJSONArray("items").getJSONObject(0).put("start_time", "15:00").put("priority", 1)
+        q.add(args)
+        q.reject("1", "no")
+        assertEquals("15:00", q.rejected().single().item.getString("start_time"))
+        assertEquals(1, q.rejected().single().item.getInt("priority"))
+    }
 }

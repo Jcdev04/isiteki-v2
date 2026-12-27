@@ -108,6 +108,10 @@ object T {
 // Tabler icons, as strokes. Only the ones used.
 object I {
     const val check = "M5 12l5 5l10 -10"
+    const val flag = "M5 5a5 5 0 0 1 7 0a5 5 0 0 0 7 0v9a5 5 0 0 1 -7 0a5 5 0 0 0 -7 0v-9M5 21v-7"
+    const val arrowUp = "M12 5v14M18 11l-6 -6M6 11l6 -6"
+    const val close = "M18 6l-12 12M6 6l12 12"
+    const val hourglass = "M6.5 7h11M6.5 17h11M6 20v-2a6 6 0 1 1 12 0v2a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1M6 4v2a6 6 0 1 0 12 0v-2a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1"
     const val plus = "M12 5v14M5 12h14"
     const val back = "M15 6l-6 6l6 6"
     const val next = "M9 6l6 6l-6 6"
@@ -356,11 +360,24 @@ fun clock(hhmm: String): String {
     return "$h12:${m.toString().padStart(2, '0')} ${if (h < 12) "am" else "pm"}"
 }
 
+/** The color of a priority. 4 is the usual one: it says nothing. */
+fun priorityColor(p: Int): Color = when (p) { 1 -> C.danger; 2 -> Color(0xFFC2410C); 3 -> Color(0xFF1D4ED8); else -> C.soft }
+
+/** "P1" with its flag. The usual priority is not drawn. */
+@Composable
+fun PriorityMark(p: Int) {
+    if (p > 3) return
+    Row(Modifier.named("Prioridad $p"), verticalAlignment = Alignment.CenterVertically) {
+        Icon(I.flag, priorityColor(p), 16.dp); GapW(2.dp)
+        Text("P$p", style = T.small, color = priorityColor(p), fontWeight = FontWeight.Bold)
+    }
+}
+
 /** Minutes of the day → "9:00 am". */
 fun clockAt(minutes: Int) = clock("%02d:%02d".format(minutes / 60 % 24, minutes % 60))
 
 fun Task.whenText(): String {
-    val start = startTime ?: return "Sin hora"
+    val start = startTime ?: return durationMin?.let { durationText(it) } ?: "Sin hora"
     val d = durationMin ?: return clock(start)
     val end = clockAt(minutes(start) + d)
     val begin = clock(start)

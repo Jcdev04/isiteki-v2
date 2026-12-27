@@ -116,16 +116,23 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
         "time" -> WhenSheet(store, task, startAtTime = true, onClose = onClose)
         "rename" -> RenameSheet(task.title, "Cambiar texto", onClose) { store.rename(task, it); onClose() }
         "area" -> AreaSheet(store, task, onClose)
+        "priority" -> Sheet("Prioridad", task.title, onClose) {
+            (1..4).forEach { p ->
+                SheetRow(I.flag, if (p == 4) "P4 · Normal" else "P$p", if (p == task.priority) "Ahora" else null, priorityColor(p)) { store.setPriority(task, p); onClose() }
+            }
+        }
         else -> Sheet(task.title, onClose = onClose) {
             val area = store.areaOf(task)
             when (task.place) {
                 "day" -> {
+                    SheetRow(I.flag, "Prioridad", "P${task.priority}") { step = "priority" }
                     SheetRow(if (task.startTime != null) I.clock else I.clockPlus, if (task.startTime != null) "Cambiar hora" else "Poner hora") { step = "time" }
                     if (task.startTime != null) SheetRow(I.alarm, if (task.rings) "Que no suene" else "Que suene a las ${clock(task.startTime)}") { store.setRings(task, !task.rings); onClose() }
                     if (task.startTime != null) SheetRow(I.clockOff, "Quitar hora") { store.move(task, "day", task.day, time = ""); onClose() }
                     SheetRow(I.calendarPlus, "Otro día") { step = "when" }
                     SheetRow(I.inbox, "Al Inbox") { store.move(task, "inbox"); onClose() }
                     SheetRow(I.pencil, "Cambiar texto") { step = "rename" }
+                    SheetRow(I.area(area?.icon), "Cambiar área", area?.name ?: "Sin área") { step = "area" }
                 }
                 "later" -> {
                     SheetRow(I.calendarPlus, "Poner fecha") { step = "when" }
@@ -134,6 +141,7 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
                     SheetRow(I.area(area?.icon), "Cambiar área", area?.name ?: "Sin área") { step = "area" }
                 }
                 else -> {
+                    SheetRow(I.flag, "Prioridad", "P${task.priority}") { step = "priority" }
                     SheetRow(I.pencil, "Cambiar texto") { step = "rename" }
                     SheetRow(I.area(area?.icon), "Cambiar área", area?.name ?: "Sin área") { step = "area" }
                     SheetRow(I.later, "Para después, sin fecha") { store.move(task, "later"); onClose() }
@@ -219,24 +227,24 @@ fun suggestedHours(slots: List<Pair<Int, Int>>, duration: Int, from: Int): List<
 
 /** "1 hora", "2 h 30". */
 fun durationText(min: Int): String = when {
-    min == 30 -> "30 min"
+    min < 60 -> "$min min"
     min == 60 -> "1 hora"
     min % 60 == 0 -> "${min / 60} horas"
-    else -> "${min / 60} h 30"
+    else -> "${min / 60} h ${min % 60}"
 }
 
 /** "2 horas seguidas", "30 minutos seguidos". */
 private fun stretchText(min: Int): String = when {
-    min == 30 -> "30 minutos seguidos"
+    min < 60 -> "$min minutos seguidos"
     min == 60 -> "1 hora seguida"
     min % 60 == 0 -> "${min / 60} horas seguidas"
-    else -> "${min / 60} horas y media seguidas"
+    else -> "${durationText(min)} seguidas"
 }
 
 /**
- * One sheet to decide day and time. Day first; hour only if asked. The
- * service is the one that refuses two things at once; this sheet says it
- * before saving, and offers the way out.
+ * One sheet to decide day and time. Day first; hour only if asked. Two
+ * things at once are allowed: this sheet says it before saving, and offers
+ * the next free hour.
  */
 @Composable
 fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = null, onClose: () -> Unit) {
@@ -376,7 +384,7 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
             if (moreDurations) {
                 Gap(8.dp)
                 FlowRow(horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {
-                    listOf(90, 150, 180, 210, 240, 300, 360, 480).forEach { min ->
+                    listOf(15, 45, 90, 150, 180, 210, 240, 300, 360, 480).forEach { min ->
                         Chip(durationText(min), selected = duration == min) { duration = min; moreDurations = false }
                     }
                 }
@@ -399,11 +407,10 @@ fun WhenSheet(store: Store, task: Task, startAtTime: Boolean, forDay: String? = 
             }
         }
         Gap(20.dp)
-        val blocked = showTime && (clash != null || tooLong)
+        val blocked = showTime && tooLong
         MainButton(
             when {
                 d == null -> "Elige un día"
-                showTime && clash != null -> "Elige otra hora"
                 showTime && tooLong -> "Elige otra duración"
                 else -> "Guardar para el ${dayName(d)}" + (if (showTime && time != null) ", ${clock(time!!)}" else "")
             },

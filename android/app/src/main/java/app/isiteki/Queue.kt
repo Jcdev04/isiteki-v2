@@ -18,7 +18,10 @@ interface Slot {
 }
 
 /** A capture the service did not accept, kept so the person can correct it. */
-data class Rejected(val id: String, val title: String, val day: String?, val reason: String)
+data class Rejected(val id: String, val title: String, val day: String?, val reason: String) {
+    /** All that was written (hour, priority...), so correcting the text loses nothing. */
+    var item: JSONObject = JSONObject(); internal set
+}
 
 /**
  * The captures of one person that wait for the service. Nothing here
@@ -64,11 +67,14 @@ class CaptureQueue(private val slot: Slot, val owner: String) {
 
     @Synchronized fun rejected(): List<Rejected> = read().rejected.map {
         val item = it.getJSONArray("items").getJSONObject(0)
-        Rejected(it.id(), item.optString("title"), if (item.isNull("day")) null else item.optString("day"), it.optString("reason"))
+        Rejected(it.id(), item.optString("title"), if (item.isNull("day")) null else item.optString("day"), it.optString("reason")).apply { this.item = item }
     }
 
     /** False: it was not saved, so it is not in the line. */
-    @Synchronized fun add(args: JSONObject): Boolean = read().let { write(it.waiting + args, it.rejected) }
+    @Synchronized fun add(args: JSONObject): Boolean = addAll(listOf(args))
+
+    /** Several at once, all or none: a list pasted whole is never kept by halves. */
+    @Synchronized fun addAll(all: List<JSONObject>): Boolean = read().let { write(it.waiting + all, it.rejected) }
 
     /** The service saved this one. Only this one leaves, found by its request id. */
     @Synchronized fun sent(requestId: String): Boolean = read().let { write(it.waiting.filter { w -> w.id() != requestId }, it.rejected) }

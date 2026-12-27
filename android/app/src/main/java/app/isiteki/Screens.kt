@@ -58,7 +58,8 @@ fun TaskText(store: Store, task: Task, modifier: Modifier = Modifier, extra: Str
         Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row {
             // In a list, only when it starts; the whole stretch is for "Lo primero".
-            Text(extra ?: task.startTime?.let { clock(it) } ?: "Sin hora", style = T.small)
+            if (task.priority < 4) { PriorityMark(task.priority); Text(" · ", style = T.small) }
+            Text(extra ?: listOfNotNull(task.startTime?.let { clock(it) }, task.durationMin?.let { durationText(it) }).joinToString(" · ").ifEmpty { "Sin hora" }, style = T.small)
             if (extra == null && task.rings) { GapW(4.dp); Icon(I.alarm, C.soft, 16.dp, Modifier.named("Con alarma")) }
             if (area != null) Text(" · ${area.name}", style = T.small, color = tone(area.color).text)
         }
@@ -217,6 +218,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onDay
                                     Text("Lo primero", style = T.row.copy(fontSize = 17.sp), color = if (area != null) t.text else C.ink)
                                     Text(area?.name ?: "Sin área", style = T.second)
                                 }
+                                if (first.priority < 4) { PriorityMark(first.priority); GapW(8.dp) }
                                 if (first.rings) { Icon(I.alarm, C.soft, 18.dp, Modifier.named("Con alarma")); GapW(4.dp) }
                                 Text(first.whenText(), style = T.second)
                             }
@@ -329,7 +331,11 @@ fun InboxScreen(store: Store, onLater: () -> Unit) {
                             GapW(8.dp)
                             Column(Modifier.weight(1f).tap { sheet = task }) {
                                 Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                                Text(area?.name ?: "Sin área", style = T.small, color = tone(area?.color).text)
+                                Row {
+                                    if (task.priority < 4) { PriorityMark(task.priority); Text(" · ", style = T.small) }
+                                    if (task.durationMin != null) Text(durationText(task.durationMin) + " · ", style = T.small)
+                                    Text(area?.name ?: "Sin área", style = T.small, color = tone(area?.color).text)
+                                }
                             }
                             Box(Modifier.size(48.dp).named("Más opciones").clickable { sheet = task }, contentAlignment = Alignment.Center) { Icon(I.dots, C.ink) }
                         }
@@ -537,10 +543,11 @@ fun DayScreen(store: Store, onBack: () -> Unit, onConfirmedTomorrow: () -> Unit)
         }
 
         // Below, fixed: the field writes straight into this day, and the button confirms it.
-        Capture(if (isToday) "Para hoy" else "Para el ${dayName(view.day).substringBefore(' ')}") {
+        var draft by androidx.compose.runtime.saveable.rememberSaveable(view.day) { mutableStateOf("") }
+        QuickAdd(store, if (isToday) "Para hoy" else "Para el ${dayName(view.day).substringBefore(' ')}", view.day, draft, { draft = it }) {
             // Midnight passed with "Para hoy" on screen: it would go to yesterday. The text stays in the field.
             if (isToday && store.oldCopyDay != null) { store.checkDay(); store.notice = "Ya es otro día. Revisa dónde quieres anotarla."; false }
-            else store.capture(it, view.day)
+            else store.capture(it)
         }
         if (plannable && !view.confirmed) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {

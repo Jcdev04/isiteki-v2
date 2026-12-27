@@ -24,9 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,8 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -143,7 +138,8 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         }
         // A day carries its own field, which writes into that day.
         if (inner == Inner.None && tab != Tab.Racha) {
-            Capture("¿Qué tienes en la cabeza?", draft, { draft = it }) { store.capture(it) }
+            // From Hoy it goes to today; from the Inbox, without a date. The button of the date says it, and changes it.
+            QuickAdd(store, "¿Qué tienes en la cabeza?", if (tab == Tab.Hoy) store.clockToday.toString() else null, draft, { draft = it }) { store.capture(it) }
         }
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
@@ -184,39 +180,6 @@ fun Banners(store: Store, doubtShown: Boolean, alarmProblem: PlanAlarm.Problem?)
         // An alarm that cannot ring must never be a surprise at night.
         Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
             .background(C.streakBg).clickable { runCatching { context.startActivity(p.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
-    }
-}
-
-/** The capture field: write and send. It asks nothing. */
-@Composable
-fun Capture(hint: String, onSend: (String) -> Boolean) {
-    var text by rememberSaveable { mutableStateOf("") }
-    Capture(hint, text, { text = it }, onSend)
-}
-
-@Composable
-fun Capture(hint: String, text: String, onText: (String) -> Unit, onSend: (String) -> Boolean) {
-    // The field is emptied only when the phone really saved what was written.
-    fun send() { val t = text.trim(); if (t.isNotEmpty() && onSend(t)) onText("") }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(26.dp)).background(C.card).padding(start = 2.dp, end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(48.dp).clip(CircleShape).named("Guardar").clickable { send() }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(C.ink), contentAlignment = Alignment.Center) {
-                Icon(I.plus, androidx.compose.ui.graphics.Color.White, 20.dp)
-            }
-        }
-        GapW(6.dp)
-        Box(Modifier.weight(1f)) {
-            if (text.isEmpty()) Text(hint, style = T.row, color = C.hint, fontWeight = FontWeight.Medium, maxLines = 1)
-            BasicTextField(
-                value = text, onValueChange = { onText(it.take(200)) }, singleLine = true, textStyle = T.row.copy(fontWeight = FontWeight.Medium),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { send() }), modifier = Modifier.fillMaxWidth().named(hint),
-            )
-        }
     }
 }
 

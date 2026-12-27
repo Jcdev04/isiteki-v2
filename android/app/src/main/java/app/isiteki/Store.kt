@@ -13,6 +13,12 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** A task as it was written, before the service knows it. */
+data class NewTask(
+    val title: String, val day: String? = null, val startTime: String? = null,
+    val durationMin: Int? = null, val priority: Int = 4, val areaId: String? = null,
+)
+
 /** What one day looks like, as the service returns it. */
 data class DayView(
     val day: String, val name: String, val confirmed: Boolean, val rest: Boolean,
@@ -358,9 +364,14 @@ class Store(app: Application) : AndroidViewModel(app) {
         // The service explains to Claude how to look for it. Here it went away while it was on screen.
         if (r.optString("code") == "NOT_FOUND") return "Eso ya no está: cambió en otro lado."
         if (r.optString("code") == "DATE_CHANGED") return "Ya es otro día. No se confirmó: revisa tu plan y confirma otra vez."
-        val warnings = r.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty().filter { "Abre Isiteki" !in it.substringAfterLast("\"") }   // after the title, which may say anything
-        return if (r.optBoolean("ok") && warnings.isNotEmpty()) warnings.joinToString(" ") else r.optString("message")
+        return (if (r.optBoolean("ok")) warningsOf(r) else null) ?: r.optString("message")
     }
+
+    /** What the service warns about, without what is only for Claude. Null: nothing. */
+    private fun warningsOf(r: JSONObject): String? =
+        r.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+            .filter { "Abre Isiteki" !in it.substringAfterLast("\"") }   // after the title, which may say anything
+            .takeIf { it.isNotEmpty() }?.joinToString(" ")
 
     /** Sends one write. Says the service's own message, and reloads. Returns the answer. */
     private suspend fun write(op: String, args: JSONObject, say: Boolean = true): JSONObject {
@@ -407,10 +418,15 @@ class Store(app: Application) : AndroidViewModel(app) {
     private fun changes(vararg change: JSONObject) = JSONObject().put("changes", JSONArray(change.toList()))
     private fun change(action: String, id: String) = JSONObject().put("action", action).put("id", id)
 
-    private fun captureArgs(title: String, day: String?): JSONObject {
-        val item = JSONObject().put("title", title)
-        if (day != null) item.put("day", day)
-        return JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
+    private fun captureArgs(item: JSONObject) =
+        JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
+
+    private fun NewTask.item() = JSONObject().put("title", title).apply {
+        if (day != null) put("day", day)
+        if (startTime != null) put("start_time", startTime)
+        if (durationMin != null) put("duration_min", durationMin)
+        if (priority != 4) put("priority", priority)
+        if (areaId != null) put("area_id", areaId)
     }
 
     /**
@@ -418,9 +434,18 @@ class Store(app: Application) : AndroidViewModel(app) {
      * the app is closed meanwhile. False: the phone could not save it, and
      * the text must stay in the field.
      */
-    fun capture(title: String, day: String? = null): Boolean = queued(queue.add(captureArgs(title, day)), day)
+    fun capture(tasks: List<NewTask>): Boolean {
+        val saved = queue.addAll(tasks.map { captureArgs(it.item()) })
+        return queued(saved, tasks.map { it.day }.distinct().singleOrNull(), tasks.size, tasks.all { it.day == null })
+    }
 
-    private fun queued(saved: Boolean, day: String?): Boolean {
+    /** Today by the real clock, in the person's zone: what "mañana" is measured from, even if the screen is of yesterday. */
+    val clockToday: java.time.LocalDate get() = java.time.LocalDate.parse(dayNow(timezone))
+
+    /** What the service had to say about what was just sent: two tasks that cross, an alarm that is too near. */
+    private var captureSaid: String? = null
+
+    private fun queued(saved: Boolean, day: String?, count: Int = 1, inbox: Boolean = day == null): Boolean {
         if (!saved) {
             notice = "No se pudo guardar en este teléfono. Tu texto sigue en el campo."
             return false
@@ -431,11 +456,15 @@ class Store(app: Application) : AndroidViewModel(app) {
             try {
                 load()
                 // Say where it went: from Hoy or Racha the Inbox is not on screen.
-                if (rejected.size <= refused) notice = when (day) {
-                    null -> "Anotada en tu Inbox."
-                    today -> "Anotada para hoy."
-                    tomorrow -> "Anotada para mañana."
-                    else -> "Anotada para el ${dayName(day)}."
+                val said = captureSaid
+                captureSaid = null
+                val what = if (count == 1) "Anotada" else "$count anotadas"
+                if (rejected.size <= refused) notice = said ?: when {
+                    inbox -> "$what en tu Inbox."
+                    day == null -> "$what."
+                    day == today -> "$what para hoy."
+                    day == tomorrow -> "$what para mañana."
+                    else -> "$what para el ${dayName(day)}."
                 }
             } catch (e: Offline) {
                 wentOffline()
@@ -470,13 +499,15 @@ class Store(app: Application) : AndroidViewModel(app) {
             writes++
             val saved = if (r.optBoolean("ok")) mine.sent(id) else mine.reject(id, r.optString("message"))
             showQueue()
+            if (r.optBoolean("ok")) warningsOf(r)?.let { captureSaid = it }
             if (!r.optBoolean("ok")) notice = "Una anotación no se guardó. Está en Inbox para corregirla."
             if (!saved) break   // the phone could not write: stop here, nothing was lost
         }
     }
 
     /** A rejected capture, written again. The new one enters and the old one leaves in one single write. */
-    fun fixRejected(r: Rejected, title: String): Boolean = queued(queue.fix(r.id, captureArgs(title, r.day)), r.day)
+    fun fixRejected(r: Rejected, title: String): Boolean =
+        queued(queue.fix(r.id, captureArgs(JSONObject(r.item.toString()).put("title", title))), r.day)
     fun dropRejected(r: Rejected) { queue.drop(r.id); showQueue() }
 
     fun complete(task: Task, done: Boolean = true): Unit = run {
@@ -569,6 +600,10 @@ class Store(app: Application) : AndroidViewModel(app) {
 
     fun setArea(task: Task, areaId: String?) = run {
         write("organize", changes(change("editar", task.id).put("area_id", areaId ?: JSONObject.NULL)), say = false)
+    }
+
+    fun setPriority(task: Task, priority: Int) = run {
+        write("organize", changes(change("editar", task.id).put("priority", priority)), say = false)
     }
 
     fun delete(task: Task): Unit = run {
