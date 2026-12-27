@@ -1,6 +1,6 @@
 # Spec 08 · Lista simple, al estilo de Todoist
 
-**Rama:** `spec/08-lista-simple` · **Estado:** propuesta, espera aprobación
+**Rama:** `spec/08-lista-simple` · **Estado:** aprobada el 27 de diciembre
 · **Cubre:** R3, R5, R6, R10, R13 y R2 (alarmas)
 
 ## Objetivo
@@ -27,12 +27,12 @@ Isiteki y no la alarma del teléfono.
 | Cambiar el área de una tarea con día | Hay que devolverla al Inbox | 2 toques |
 | Pegar una lista | Queda como una sola tarea | Una tarea por línea |
 | Ver un cambio en pantalla | 1 envío y al menos 7 lecturas seguidas | Al instante |
-| Ver lo del jueves | No sale en ninguna pantalla hasta la víspera | Pestaña Próximo |
+| Ver lo del jueves | No sale en ninguna pantalla hasta la víspera | Pestaña Semana |
 
 ## 1. Escribir
 
-Un botón **+** abajo a la derecha, igual en Hoy, Inbox y Próximo. Abre una
-hoja pegada al teclado:
+La barra de abajo, "¿Qué tienes en la cabeza?", igual en Hoy, Inbox y
+Semana. Al tocarla se abre el teclado y salen los botones:
 
 ```
  Comprar regalo mañana 3pm 30min p1 #personal
@@ -41,11 +41,10 @@ hoja pegada al teclado:
 ```
 
 - **Se puede escribir todo en la frase.** Lo reconocido se resalta y pasa a
-  los botones; al guardar se quita del título. Tocar algo resaltado lo
+  los botones; al guardar se quita del título. La **×** del botón lo
   devuelve a texto normal.
 - **O con los botones:** Fecha · Hora · Duración · Prioridad · Área.
-- **Enter guarda y la hoja sigue abierta** con el teclado, para la
-  siguiente. Se cierra con atrás.
+- **Enter guarda y el teclado sigue abierto,** para la siguiente. Se cierra con atrás.
 - **Pegar varias líneas** crea una tarea por línea, hasta 30. Antes de
   guardar dice "Son 8 tareas".
 - Abierta desde Hoy, la fecha viene en "Hoy"; desde Inbox, sin fecha.
@@ -62,7 +61,8 @@ hoja pegada al teclado:
 | Área | #trabajo, #personal (solo las que existen) |
 
 - Hora sin fecha: hoy, o mañana si esa hora ya pasó.
-- "a las 3" sin am ni pm no se adivina: queda como texto.
+- "a las 3" o "10:30" sin am ni pm no se adivinan: quedan como texto.
+- La duración se cuenta de 15 en 15: "10 min" queda en 15.
 - "por la mañana" y "de la mañana" no son la fecha "mañana".
 - Es una función pura en Kotlin, sin IA, con pruebas para cada fila.
 
@@ -90,13 +90,14 @@ Cada fila, igual en todas las pantallas:
 - Tocar la fila abre **una sola hoja**, la misma de escribir, con todo
   editable y "Eliminar". Un solo guardado.
 
-### Pestañas: Hoy · Inbox · Próximo · Racha
+### Pestañas: Hoy · Inbox · Semana · Racha
 
 - **Hoy:** arriba "De días anteriores", si hay, con "Pasar todo a hoy".
   Debajo, lo de hoy por prioridad.
 - **Inbox:** lo que no tiene fecha.
-- **Próximo:** desde mañana, agrupado por fecha. Es una lista, no un
-  calendario.
+- **Semana:** el diseño ya dibujado (captura del 27 dic): los siete días en
+  lista, hoy resaltado, flechas para cambiar de semana y tareas hechas por
+  área. Sin estrellas de misión ni pestaña Hábitos. Tocar un día lo abre.
 - **Racha:** como está.
 
 ## 4. Planificar mañana
@@ -116,8 +117,10 @@ eso suena igual que el despertador.
   bucle. Se proponen tres y se elige uno escuchándolo en el teléfono. Se
   crean para la app, sin copiar el de WhatsApp.
 - **Como una llamada:** teléfono en uso, una tarjeta arriba con el nombre
-  de la tarea y los botones **"Hecha"** y **"En 10 min"**. Bloqueado, la
-  pantalla completa que ya existe.
+  de la tarea y tres botones: **"Entendido"**, **"En 10 min"** y **"Hecha"**.
+  Bloqueado, la pantalla completa que ya existe, con los mismos tres.
+- **"Entendido" es el principal:** el aviso dice que es hora de empezar, no
+  que ya se terminó. Apaga el sonido, no repite, y la tarea sigue pendiente.
 - Suena y vibra hasta 45 segundos. Si no hay respuesta, vuelve a los 10
   minutos, 3 veces como máximo.
 - **Usa el volumen de llamada,** no el de alarma. En silencio o vibración
@@ -146,7 +149,7 @@ En una migración nueva, sin tocar las aplicadas:
 1. `tasks.priority`, de 1 a 4, con 4 por defecto. Lo que ya existe queda
    en P4.
 2. `capture` y `organize` aceptan `priority`; todas las lecturas la traen.
-3. Lectura nueva `upcoming`: pendientes con fecha desde mañana. Y las
+3. Lectura nueva `week`: los siete días y las hechas por área. Y las
    pendientes de días anteriores, para Hoy.
 4. **Dos tareas a la misma hora se guardan y la app avisa.** Hoy se
    rechazan. Cambia la decisión de no permitir dos cosas a la vez: aquí
@@ -154,14 +157,15 @@ En una migración nueva, sin tocar las aplicadas:
 5. La duración puede ir sola, sin hora, y en pasos de 15 minutos.
 6. "Para después" deja de ofrecerse. Lo que haya ahí se ve en el Inbox;
    no se borra nada.
-7. El conector de Claude gana prioridad y la vista de próximos.
+7. El conector de Claude gana prioridad y la vista de la semana.
 
 Antes de subirla a la nube: copia de los datos, pruebas SQL completas y
 revisión de Codex. Falta en esta PC la conexión a la Supabase de V2.
 
 ## Fuera
 
-Hábitos, misiones, semana, día por horas (specs 04, 06 y 07, congeladas),
+Hábitos, misiones y día por horas (specs 04, 06 y 07, congeladas; de la 04 solo
+entra Semana),
 tareas que se repiten, subtareas, etiquetas, filtros, comentarios y
 arrastrar para ordenar.
 
@@ -172,7 +176,7 @@ Cada entrega se prueba en el teléfono antes de la siguiente.
 | # | Entrega | Qué se prueba |
 |---|---|---|
 | A | Escribir (1), prioridades (2) y su parte del servicio | Anotar 10 tareas seguidas |
-| B | La lista, la hoja única y Próximo (3), con rapidez (6) | Corregir todo de una tarea en una hoja |
+| B | La lista, la hoja única y Semana (3), con rapidez (6) | Corregir todo de una tarea en una hoja |
 | C | Avisos propios (5) | Elegir el tono; bloqueado, en uso y en silencio |
 | D | Planificar (4) y quitar lo que sobra | Dejar mañana listo en un toque |
 

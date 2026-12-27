@@ -617,6 +617,21 @@ una tarea en la nube después de estas subidas.
 - Para repetir pruebas borré a mano la confirmación de mañana de la cuenta
   ficticia en la base local.
 
+## 27 de diciembre: lista simple, entrega A (spec 08)
+
+En el emulador, contra el servicio local en memoria y una cuenta ficticia:
+
+- Una frase con fecha, hora, duración, prioridad y área se guarda completa.
+- Los cinco botones, el reloj y la × funcionan; la × devuelve el texto al título.
+- Varias tareas seguidas con Enter, sin que se cierre el teclado.
+- Una lista pegada de tres líneas crea tres tareas.
+- Sin conexión queda en el teléfono y se envía completa al volver.
+- Dos tareas a la misma hora se guardan y se avisa del cruce.
+- Prioridad y área se cambian en una tarea que ya tiene día.
+
+Sin probar: teléfono real, base de la nube, conector desplegado
+(`smoke.mjs`) y pruebas con varias conexiones (piden Docker).
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

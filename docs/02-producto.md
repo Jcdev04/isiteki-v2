@@ -420,10 +420,10 @@ Cada una vuelve a discutirse solo después de una semana de uso diario.
 
 ## Orden de construcción
 
-**Desde el 27 de diciembre (propuesta):** sigue la
+**Desde el 27 de diciembre (aprobada):** sigue la
 [spec 08](specs/08-lista-simple.md), una lista simple al estilo de Todoist.
 Las specs 04, 06 y 07 quedan congeladas. Donde esta página y la 08 no
-coincidan, vale la 08 cuando se apruebe.
+coincidan, vale la 08.
 
 Lo nuevo ya no cabe en 7 días. Jesús aceptó adaptar el plan (2026-12-19).
 Queda en **9 días como objetivo de trabajo, no como promesa.** Codex
