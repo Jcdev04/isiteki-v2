@@ -180,6 +180,10 @@ Cada entrega se prueba en el teléfono antes de la siguiente.
 | C | Avisos propios (5) | Elegir el tono; bloqueado, en uso y en silencio |
 | D | Planificar (4) y quitar lo que sobra | Dejar mañana listo en un toque |
 
+**28 de diciembre.** B se construyó junto con D: sin "elegida" ni "anotada"
+en la lista, la pantalla vieja de planificar la contradecía. A, B y D están
+probadas solo en el emulador; siguen pendientes el teléfono y la nube. Falta C.
+
 ## Está lista cuando
 
 1. Diez tareas, tres de ellas con fecha y hora, se anotan en menos de un

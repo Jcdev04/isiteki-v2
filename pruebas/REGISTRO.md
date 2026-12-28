@@ -632,6 +632,25 @@ En el emulador, contra el servicio local en memoria y una cuenta ficticia:
 Sin probar: teléfono real, base de la nube, conector desplegado
 (`smoke.mjs`) y pruebas con varias conexiones (piden Docker).
 
+## 28 de diciembre: lista, hoja única, Semana y mañana (spec 08, B y D)
+
+En el emulador, contra el servicio local en memoria y una cuenta ficticia:
+
+- Hoy, Inbox y Semana con la misma fila; de días anteriores, "Pasar todo a hoy".
+- Completar, mover y eliminar cambian la pantalla antes de la respuesta.
+- Una sola hoja cambia día, hora y prioridad, y se guarda en un pedido.
+- "Mañana listo" confirma con un toque.
+- "Deshacer" devuelve lo completado y lo eliminado.
+- En modo avión: lo completado vuelve a su lugar y dice por qué; lo anotado
+  queda "Por enviar" y se envía solo al volver.
+- La app pide una sola lectura (`home`) en vez de al menos siete seguidas.
+
+Pruebas: 309 de SQL y las de la app, sin fallos.
+
+Sin probar: teléfono real, base de la nube, conector desplegado
+(`smoke.mjs`), varias conexiones a la vez (piden Docker),
+"Mañana descanso" y la medianoche con la app abierta.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:
