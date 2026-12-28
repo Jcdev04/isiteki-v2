@@ -1,6 +1,8 @@
 # Spec 11 · Tiempos de carga
 
-**Estado:** propuesta del 28 de diciembre. No se construye hasta el sí de Jesús.
+**Estado:** Jesús dio el sí el 28 de diciembre. Hechos en la app los pasos 2, 3
+y 5 (ver `pruebas/REGISTRO.md`). Faltan el 1 y el 4, que se miden en el teléfono
+con la versión final, y los tres arreglos de la base.
 
 **En corto:** la app ya pinta antes de preguntar a la red. Lo que se siente son dos cosas: **el arranque en frío** y **la primera apertura del día**. El servidor no es el problema hoy.
 

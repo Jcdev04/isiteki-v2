@@ -701,6 +701,25 @@ En el emulador, con YouTube y un video real:
 Sin probar: el Honor (sus ajustes pueden tener otros nombres), y los botones
 con el teléfono bloqueado.
 
+## 28 de diciembre: tiempos de carga (spec 11, pasos 2, 3 y 5)
+
+En el emulador, con el servicio local y una cuenta ficticia:
+
+- **Primera apertura del día.** Con la copia de ayer y sin red dice "Última
+  copia"; si el teléfono despertó antes, dice "Hoy" y sale "Lo primero". Se
+  imitó el cambio de día editando la fecha de la copia guardada.
+- Con la app viva en segundo plano, lo que cambió Claude ya está al volver.
+- Al abrir en frío se piden los datos una vez, no dos.
+- Lo anotado o completado sin red, o justo mientras el teléfono despierta, llega
+  una sola vez.
+- **Alarmas otra vez:** puesta, movida y hecha desde fuera; sin red no se toca
+  ninguna; sonó a su hora con la app muerta.
+- Al cerrar sesión no queda copia guardada.
+- En frío, con el código compilado (versión de pruebas): 1,0 s el campo para
+  anotar y 1,3 a 1,5 s la app.
+
+Sin probar: una medianoche real, y el teléfono con ahorro de batería.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

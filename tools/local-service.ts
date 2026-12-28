@@ -32,7 +32,8 @@ Deno.serve({ hostname: "127.0.0.1", port: 55399 }, async (req) => {
       await tx.exec("set local role authenticated");
       return (await tx.query<{ r: unknown }>("select public.isiteki($1, $2) as r", [body.op, body.args ?? {}])).rows[0].r;
     });
-    if (["capture", "organize", "complete", "plan_day"].includes(body.op)) console.log(body.op, JSON.stringify(body.args), "->", JSON.stringify(answer).slice(0, 400));
+    if (["capture", "organize", "complete", "plan_day", "focus"].includes(body.op)) console.log(body.op, JSON.stringify(body.args), "->", JSON.stringify(answer).slice(0, 400));
+    else console.log("read", body.op);
     return json(answer);
   } catch (e) { console.log(body.op, (e as Error).message); return json({ message: (e as Error).message }, 400); }
 });
