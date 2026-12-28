@@ -16,7 +16,7 @@ class ComposeTaskTest {
         assertEquals("2026-12-27", c("Pan", standing = "2026-12-27").day)
         assertEquals("2026-12-28", c("Pan mañana", standing = "2026-12-27").day)
         assertEquals("2026-12-31", c("Pan mañana", Picked(day = "2026-12-31"), "2026-12-27").day)
-        assertNull(c("Pan", Picked(noDay = true), "2026-12-27").day)
+        assertNull(c("Pan", Picked(gone = setOf(Mark.Day)), "2026-12-27").day)
     }
 
     @Test fun `an hour alone is for the next time it comes`() {
@@ -24,7 +24,7 @@ class ComposeTaskTest {
         assertEquals("2026-12-28", c("Cita 9am").day)
         assertEquals("2026-12-28", c("Cita 9am", standing = "2026-12-27").day)
         assertEquals("2026-12-31", c("Cita 9am", standing = "2026-12-31").day)
-        assertEquals("2026-12-27", c("Cita 3pm", Picked(noDay = true), "2026-12-27").day)   // an hour needs a day
+        assertEquals("2026-12-27", c("Cita 3pm", Picked(gone = setOf(Mark.Day)), "2026-12-27").day)   // an hour needs a day
         assertEquals("2026-12-27", c("Cita hoy 9am").day)   // said so: today, even if it passed
     }
 
@@ -35,6 +35,24 @@ class ComposeTaskTest {
         assertNull(c("Leer 3pm").durationMin)   // the service puts the usual hour
         assertEquals(45, c("Leer 45min").durationMin)
         assertNull(c("Leer 45min").day)
+    }
+
+    @Test fun `editing keeps what nobody touched`() {
+        val was = Task("a", "Pan", null, "w", "day", "2026-12-20", "15:00", 45, null, false, priority = 2)
+        fun e(text: String, picked: Picked = Picked()) = compose(parseQuick(text, today), picked, null, today, noon, was)
+        assertEquals(NewTask("Pan", "2026-12-20", "15:00", 45, 2, "w"), e("Pan"))
+        assertEquals(NewTask("Leche", "2026-12-28", "15:00", 45, 1, "w"), e("Leche mañana p1"))
+        assertEquals(NewTask("Pan", "2026-12-20", null, 45, 2, "w"), e("Pan", Picked(gone = setOf(Mark.Time))))
+        assertEquals(NewTask("Pan", null, null, 45, 4, null), e("Pan", Picked(gone = setOf(Mark.Time, Mark.Day, Mark.Priority, Mark.Area))))
+        assertEquals("16:00", e("Pan", Picked(time = 16 * 60, gone = setOf(Mark.Time))).startTime)   // taken away, then put again
+    }
+
+    @Test fun `the title of a task that exists is only its title`() {
+        val title = "Preparar mañana la reunión del viernes p1"
+        val off = allOff(title, today, emptyList())
+        assertEquals(title, parseQuick(title, today, emptyList(), off).title)
+        assertEquals(15 * 60, parseQuick("$title 3pm", today, emptyList(), off).time)
+        assertEquals(emptySet<String>(), allOff("Pan", today, emptyList()))
     }
 
     @Test fun `the rest`() {

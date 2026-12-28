@@ -1,0 +1,73 @@
+package app.isiteki
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** One list of tasks: what each screen takes from it, and what an edit sends. */
+class ListsTest {
+    private val today = "2026-12-28"
+    private fun task(id: String, day: String? = today, start: String? = null, p: Int = 4, done: Boolean = false, min: Int? = null, rings: Boolean = false, area: String? = null) =
+        Task(id, id, null, area, if (day == null) "inbox" else "day", day, start, min, null, done, rings = rings, priority = p)
+    private fun Task.new() = NewTask(title, day, startTime, durationMin, priority, areaId)
+    private fun List<Task>.ids() = joinToString(" ") { it.id }
+
+    @Test fun `a day goes by priority, then hour, then the oldest`() {
+        val all = listOf(task("old"), task("late", start = "16:00"), task("early", start = "09:00"), task("top", p = 1), task("new"), task("done", done = true), task("other", "2026-12-29"))
+        assertEquals("top early late old new", all.ofDay(today).ids())
+        assertEquals("done", all.doneOf(today).ids())
+    }
+
+    @Test fun `every pending task is in one screen`() {
+        val all = listOf(task("a", null), task("b", null), task("c", null, p = 2), task("past", "2026-12-20"), task("now"), task("far", "2027-03-01"))
+        assertEquals("c b a", all.inbox().ids())
+        assertEquals("past", all.overdue(today).ids())
+        assertEquals(all.size, all.inbox().size + all.overdue(today).size + all.ofDay(today).size + all.ofDay("2027-03-01").size)
+    }
+
+    @Test fun `the answer of the service replaces the guess, in its place`() {
+        val all = listOf(task("a"), task("b"), task("c"))
+        assertEquals("a b c d", all.with(listOf(task("b", p = 1), task("d")), today).ids())
+        assertEquals("a c", all.with(listOf(task("b").copy(deleted = true)), today).ids())
+        assertEquals("a b c", all.with(listOf(task("b", done = true)), today).ids())
+        assertEquals("a c", all.with(listOf(task("b", "2026-12-20", done = true)), today).ids())   // done of another day: not kept
+        assertEquals("a b c", all.put(task("b", p = 1)).ids())
+        assertEquals("a b c d", all.put(task("d")).ids())
+    }
+
+    @Test fun `an edit that changes nothing sends nothing`() {
+        assertTrue(task("a").run { editChanges(new(), false) }.isEmpty())
+        assertTrue(task("a", start = "15:00", min = 60, rings = true).run { editChanges(new(), true) }.isEmpty())
+        assertTrue(task("a", null, min = 30).run { editChanges(new(), false) }.isEmpty())
+    }
+
+    @Test fun `only what changed is sent`() {
+        val a = task("a", area = "w")
+        assertEquals("""[{"action":"editar","id":"a","title":"b"}]""", sent(a, a.new().copy(title = "b")))
+        assertEquals("""[{"action":"editar","area_id":null,"id":"a","priority":1}]""", sent(a, a.new().copy(areaId = null, priority = 1)))
+        assertEquals("""[{"action":"mover","day":"2026-12-31","id":"a","place":"day","start_time":null}]""", sent(a, a.new().copy(day = "2026-12-31")))
+    }
+
+    @Test fun `an hour takes its duration and its alarm`() {
+        val a = task("a", null, min = 30)
+        val at = a.new().copy(day = today, startTime = "15:00")
+        val move = """{"action":"mover","day":"$today","duration_min":30,"id":"a","place":"day","start_time":"15:00"}"""
+        assertEquals("[$move]", sent(a, at, true))   // the service rings by itself
+        assertEquals("""[$move,{"action":"editar","id":"a","rings":false}]""", sent(a, at, false))
+        assertEquals(60, a.edited(at.copy(durationMin = null), true).durationMin)
+    }
+
+    @Test fun `without its hour it keeps the duration only if asked`() {
+        val a = task("a", start = "15:00", min = 45, rings = true)
+        val move = """{"action":"mover","day":"$today","id":"a","place":"day","start_time":null}"""
+        assertEquals("[$move]", sent(a, a.new().copy(startTime = null, durationMin = null), true))
+        assertEquals("""[$move,{"action":"editar","duration_min":45,"id":"a"}]""", sent(a, a.new().copy(startTime = null), true))
+        assertEquals("""[{"action":"mover","id":"a","place":"inbox","start_time":null}]""", sent(a, a.new().copy(day = null, startTime = null, durationMin = null)))
+        assertEquals("""[{"action":"editar","duration_min":90,"id":"a"}]""", sent(a, a.new().copy(durationMin = 90), true))
+    }
+
+    /** The changes with their fields in order, so the text can be compared. */
+    private fun sent(t: Task, n: NewTask, rings: Boolean = false) = t.editChanges(n, rings).joinToString(",", "[", "]") { c ->
+        c.keys().asSequence().toList().sorted().joinToString(",", "{", "}") { k -> "\"$k\":" + c.get(k).let { if (it is String) "\"$it\"" else "$it" } }
+    }
+}

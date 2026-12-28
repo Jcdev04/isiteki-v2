@@ -53,27 +53,59 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
-/** What the person chose with the buttons. It wins over what the text says. Null: not touched. */
-data class Picked(val day: String? = null, val noDay: Boolean = false, val time: Int? = null, val duration: Int? = null, val priority: Int? = null, val areaId: String? = null)
+/** What the person chose with the buttons. It wins over what the text says. `gone`: taken away with its ×. */
+data class Picked(val day: String? = null, val time: Int? = null, val duration: Int? = null, val priority: Int? = null, val areaId: String? = null, val gone: Set<Mark> = emptySet())
 
 /**
  * One written line and the buttons, together. `standing` is the date the
  * screen gives by itself (today in Hoy). An hour without a date is for today,
- * or for tomorrow if it already passed.
+ * or for tomorrow if it already passed. `from` is the task being edited: what
+ * nobody touches stays as it was.
  */
-fun compose(q: Quick, picked: Picked, standing: String?, today: LocalDate, nowMinutes: Int): NewTask {
-    val time = picked.time ?: q.time
-    val said = if (picked.noDay) null else picked.day ?: q.day?.toString()
+fun compose(q: Quick, picked: Picked, standing: String?, today: LocalDate, nowMinutes: Int, from: Task? = null): NewTask {
+    fun <V> now(kind: Mark, chosen: V?, said: V?, was: V?): V? = chosen ?: said ?: was.takeIf { kind !in picked.gone }
+    val time = now(Mark.Time, picked.time, q.time, from?.startTime?.let { minutes(it) })
     val coming = time?.let { (if (it > nowMinutes) today else today.plusDays(1)).toString() }
-    val day = said ?: when {
-        coming != null && (picked.noDay || standing == null || standing == today.toString()) -> coming
-        picked.noDay -> null
+    val bare = from != null || Mark.Day in picked.gone   // the screen gives no date
+    val day = now(Mark.Day, picked.day, q.day?.toString(), from?.day) ?: when {
+        coming != null && (bare || standing == null || standing == today.toString()) -> coming
+        bare -> null
         else -> standing
     }
     // A stretch never goes past midnight: then only the hour is kept.
-    val duration = (picked.duration ?: q.duration)?.takeIf { time == null || time + it <= 24 * 60 }
+    val duration = now(Mark.Duration, picked.duration, q.duration, from?.durationMin)?.takeIf { time == null || time + it <= 24 * 60 }
         ?: time?.let { minOf(60, (24 * 60 - it) / 15 * 15) }?.takeIf { it in 15..59 }
-    return NewTask(q.title, day, time?.let { "%02d:%02d".format(it / 60, it % 60) }, duration, picked.priority ?: q.priority ?: 4, picked.areaId ?: q.areaId)
+    return NewTask(q.title, day, time?.let { "%02d:%02d".format(it / 60, it % 60) }, duration,
+        now(Mark.Priority, picked.priority, q.priority, from?.priority) ?: 4, now(Mark.Area, picked.areaId, q.areaId, from?.areaId))
+}
+
+/** What is being written, besides the text: the buttons, and what was turned back into text. */
+class Writing(off: Set<String> = emptySet(), choosing: Mark? = null) {
+    var picked by mutableStateOf(Picked())
+    var off by mutableStateOf(off)
+    var choosing by mutableStateOf(choosing)
+    fun clear() { picked = Picked(); off = emptySet(); choosing = null }
+
+    /** Takes away what a button shows: back to text if it came from there. */
+    fun remove(kind: Mark, read: List<Quick>) {
+        val said = read.flatMap { it.found }.filter { it.kind == kind }.map { it.key }
+        off = off + said
+        val gone = if (said.isEmpty()) picked.gone + kind else picked.gone
+        picked = when (kind) {
+            Mark.Day -> picked.copy(day = null, gone = gone)
+            Mark.Time -> picked.copy(time = null, gone = gone)
+            Mark.Duration -> picked.copy(duration = null, gone = gone)
+            Mark.Priority -> picked.copy(priority = null, gone = gone)
+            Mark.Area -> picked.copy(areaId = null, gone = gone)
+        }
+        choosing = null
+    }
+}
+
+/** Everything a text says, turned off: the title of a task that exists is only its title. */
+fun allOff(text: String, today: LocalDate, areas: List<Pair<String, String>>): Set<String> {
+    var off = emptySet<String>()
+    while (true) off = parseQuick(text, today, areas, off).found.map { it.key }.toSet().ifEmpty { return off } + off
 }
 
 /**
@@ -83,9 +115,7 @@ fun compose(q: Quick, picked: Picked, standing: String?, today: LocalDate, nowMi
  */
 @Composable
 fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText: (String) -> Unit, onSend: (List<NewTask>) -> Boolean) {
-    var picked by remember(standing) { mutableStateOf(Picked()) }
-    var off by remember { mutableStateOf(setOf<String>()) }
-    var choosing by remember { mutableStateOf<Mark?>(null) }
+    val w = remember(standing) { Writing() }
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val writing = focused || text.isNotEmpty()
@@ -94,19 +124,19 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     var wasOpen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardControl = LocalSoftwareKeyboardController.current
-    LaunchedEffect(keyboard) { if (wasOpen && !keyboard && choosing == null) focusManager.clearFocus(); wasOpen = keyboard }
-    val context = LocalContext.current
+    LaunchedEffect(keyboard) { if (wasOpen && !keyboard && w.choosing == null) focusManager.clearFocus(); wasOpen = keyboard }
+    androidx.activity.compose.BackHandler(focused && !keyboard) { focusManager.clearFocus() }   // a floating keyboard takes no room: back closes the writing too
 
     val today = store.clockToday
     val areas = store.areas.map { it.id to it.name }
     val lines = quickLines(text)
-    val read = remember(text, off, today, areas) { lines.map { parseQuick(it, today, areas, off) } }
-    val tasks = read.map { compose(it, picked, standing, today, store.minutesNow()) }
+    val read = remember(text, w.off, today, areas) { lines.map { parseQuick(it, today, areas, w.off) } }
+    val tasks = read.map { compose(it, w.picked, standing, today, store.minutesNow()) }
     val one = tasks.singleOrNull()
     // Before anything is written the buttons already show what would be saved.
-    val shown = one ?: compose(Quick(""), picked, standing, today, store.minutesNow())
+    val shown = one ?: compose(Quick(""), w.picked, standing, today, store.minutesNow())
 
-    fun clear() { onText(""); picked = Picked(); off = emptySet(); choosing = null }
+    fun clear() { onText(""); w.clear() }
     fun send() {
         when {
             tasks.isEmpty() -> return
@@ -115,20 +145,6 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
             onSend(tasks) -> clear()   // the field is emptied only when the phone really saved it
         }
     }
-    /** Takes away what a button shows: back to text if it came from there. */
-    fun remove(kind: Mark) {
-        val said = read.flatMap { it.found }.filter { it.kind == kind }.map { it.key }
-        off = off + said
-        picked = when (kind) {
-            Mark.Day -> picked.copy(day = null, noDay = said.isEmpty())
-            Mark.Time -> picked.copy(time = null)
-            Mark.Duration -> picked.copy(duration = null)
-            Mark.Priority -> picked.copy(priority = null)
-            Mark.Area -> picked.copy(areaId = null)
-        }
-        choosing = null
-    }
-
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp)).background(C.card)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 18.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
@@ -156,64 +172,67 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
         }
         if (writing) {
             if (tasks.size > 1) Text("Son ${tasks.size} tareas, una por línea.", Modifier.padding(start = 18.dp, bottom = 4.dp), style = T.second)
-            val all = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp)   // all in sight: nothing hidden to a side
-            when (choosing) {
-                null -> FlowRow(all, horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {
-                    fun name(day: String) = when (day) { today.toString() -> "Hoy"; today.plusDays(1).toString() -> "Mañana"; else -> headerDate(day) }
-                    Mark.entries.forEach { kind ->
-                        val value = when (kind) {
-                            Mark.Day -> shown.day?.let { name(it) }
-                            Mark.Time -> shown.startTime?.let { clock(it) }
-                            Mark.Duration -> shown.durationMin?.let { durationText(it) }
-                            Mark.Priority -> shown.priority.takeIf { it < 4 }?.let { "P$it" }
-                            Mark.Area -> store.areas.firstOrNull { it.id == shown.areaId }?.name
-                        }
-                        val (icon, label) = when (kind) {
-                            Mark.Day -> I.calendar to "Fecha"
-                            Mark.Time -> I.clock to "Hora"
-                            Mark.Duration -> I.hourglass to "Duración"
-                            Mark.Priority -> I.flag to "Prioridad"
-                            Mark.Area -> I.tag to "Área"
-                        }
-                        val ink = when {
-                            kind == Mark.Priority && value != null -> priorityColor(shown.priority)
-                            kind == Mark.Area && value != null -> tone(store.areas.firstOrNull { it.id == shown.areaId }?.color).text
-                            else -> C.ink
-                        }
-                        // The date of an hour is not taken away by itself: first the hour.
-                        val removable = value != null && !(kind == Mark.Day && shown.startTime != null && picked.day == null && read.none { q -> q.day != null })
-                        QuickButton(icon, value ?: label, value != null, ink, if (removable) ({ remove(kind) }) else null) { choosing = kind }
-                    }
+            TaskButtons(store, w, read, shown, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { focus.requestFocus(); keyboardControl?.show() }
+        }
+    }
+}
+
+/** Fecha · Hora · Duración · Prioridad · Área: the same five where a task is written and where it is edited. */
+@Composable
+fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, modifier: Modifier = Modifier, onPicked: () -> Unit = {}) {
+    val context = LocalContext.current
+    val today = store.clockToday
+    fun pick(p: Picked) { w.picked = p; w.choosing = null; onPicked() }
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {   // all in sight: nothing hidden to a side
+        if (w.choosing != null) QuickButton(I.back, "", false, C.ink, null, "Volver") { w.choosing = null }
+        when (w.choosing) {
+            null -> Mark.entries.forEach { kind ->
+                val value = when (kind) {
+                    Mark.Day -> shown.day?.let { dayLabel(it, today) }
+                    Mark.Time -> shown.startTime?.let { clock(it) }
+                    Mark.Duration -> shown.durationMin?.let { durationText(it) }
+                    Mark.Priority -> shown.priority.takeIf { it < 4 }?.let { "P$it" }
+                    Mark.Area -> store.areas.firstOrNull { it.id == shown.areaId }?.name
                 }
-                else -> FlowRow(all, horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {
-                    fun pick(p: Picked) { picked = p; choosing = null; focus.requestFocus(); keyboardControl?.show() }
-                    QuickButton(I.back, "", false, C.ink, null, "Volver") { choosing = null }
-                    when (choosing) {
-                        Mark.Day -> {
-                            (0L..6L).forEach { n ->
-                                val d = today.plusDays(n).toString()
-                                Option(when (n) { 0L -> "Hoy"; 1L -> "Mañana"; else -> shortDay(d) }, shown.day == d) { pick(picked.copy(day = d, noDay = false)) }
-                            }
-                            Option("Otra fecha", false) {
-                                val base = shown.day?.let { LocalDate.parse(it) } ?: today
-                                DatePickerDialog(context, { _, y, m, d -> pick(picked.copy(day = LocalDate.of(y, m + 1, d).toString(), noDay = false)) }, base.year, base.monthValue - 1, base.dayOfMonth)
-                                    .apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
-                            }
-                        }
-                        Mark.Time -> {
-                            Option("Elegir hora", false) {
-                                val at = shown.startTime?.let { minutes(it) } ?: ((store.minutesNow() / 60 + 1) % 24 * 60)
-                                TimePickerDialog(context, { _, h, m -> pick(picked.copy(time = h * 60 + m)) }, at / 60, at % 60, false).show()
-                            }
-                            listOf(8, 9, 10, 12, 15, 18, 20).forEach { h -> Option(clockAt(h * 60), shown.startTime == "%02d:00".format(h)) { pick(picked.copy(time = h * 60)) } }
-                        }
-                        Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(picked.copy(duration = m)) } }
-                        Mark.Priority -> (1..4).forEach { p -> Option(if (p == 4) "P4 · Normal" else "P$p", shown.priority == p, priorityColor(p)) { pick(picked.copy(priority = p)) } }
-                        Mark.Area -> store.areas.forEach { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text) { pick(picked.copy(areaId = a.id)) } }
-                        null -> {}
-                    }
+                val (icon, label) = when (kind) {
+                    Mark.Day -> I.calendar to "Fecha"
+                    Mark.Time -> I.clock to "Hora"
+                    Mark.Duration -> I.hourglass to "Duración"
+                    Mark.Priority -> I.flag to "Prioridad"
+                    Mark.Area -> I.tag to "Área"
                 }
+                val ink = when {
+                    kind == Mark.Priority && value != null -> priorityColor(shown.priority)
+                    kind == Mark.Area && value != null -> tone(store.areas.firstOrNull { it.id == shown.areaId }?.color).text
+                    else -> C.ink
+                }
+                // The date of an hour is not taken away by itself: first the hour.
+                val removable = value != null && !(kind == Mark.Day && shown.startTime != null && w.picked.day == null && read.none { q -> q.day != null })
+                QuickButton(icon, value ?: label, value != null, ink, if (removable) ({ w.remove(kind, read) }) else null) { w.choosing = kind }
             }
+            Mark.Day -> {
+                (0L..6L).forEach { n ->
+                    val d = today.plusDays(n).toString()
+                    Option(when (n) { 0L -> "Hoy"; 1L -> "Mañana"; else -> shortDay(d) }, shown.day == d) { pick(w.picked.copy(day = d)) }
+                }
+                Option("Otra fecha", false) {
+                    val base = shown.day?.let { LocalDate.parse(it) } ?: today
+                    DatePickerDialog(context, { _, y, m, d -> pick(w.picked.copy(day = LocalDate.of(y, m + 1, d).toString())) }, base.year, base.monthValue - 1, base.dayOfMonth)
+                        .apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
+                }
+                // An hour needs its day: both go.
+                if (shown.day != null) Option("Sin fecha", false) { w.remove(Mark.Time, read); w.remove(Mark.Day, read); w.picked = w.picked.copy(gone = w.picked.gone + Mark.Time + Mark.Day); onPicked() }
+            }
+            Mark.Time -> {
+                Option("Elegir hora", false) {
+                    val at = shown.startTime?.let { minutes(it) } ?: ((store.minutesNow() / 60 + 1) % 24 * 60)
+                    TimePickerDialog(context, { _, h, m -> pick(w.picked.copy(time = h * 60 + m)) }, at / 60, at % 60, false).show()
+                }
+                listOf(8, 9, 10, 12, 15, 18, 20).forEach { h -> Option(clockAt(h * 60), shown.startTime == "%02d:00".format(h)) { pick(w.picked.copy(time = h * 60)) } }
+            }
+            Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(w.picked.copy(duration = m)) } }
+            Mark.Priority -> (1..4).forEach { n -> Option(if (n == 4) "P4 · Normal" else "P$n", shown.priority == n, priorityColor(n)) { pick(w.picked.copy(priority = n)) } }
+            Mark.Area -> store.areas.forEach { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text) { pick(w.picked.copy(areaId = a.id)) } }
         }
     }
 }
@@ -241,7 +260,7 @@ private fun Option(text: String, selected: Boolean, ink: Color = C.ink, onClick:
 }
 
 /** Marks what was recognized. The letters do not change, so every position is the same. */
-private class Highlight(private val spots: List<Pair<Int, Int>>, private val shift: Int) : VisualTransformation {
+class Highlight(private val spots: List<Pair<Int, Int>>, private val shift: Int) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText {
         val out = AnnotatedString.Builder(text)
         spots.forEach { (s, e) ->

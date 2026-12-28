@@ -1,7 +1,5 @@
 package app.isiteki
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -26,11 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +43,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 // Colors, type and pieces from docs/04-diseno.md and diseno/capturas. Nothing here decides anything.
@@ -249,14 +242,6 @@ fun Quiet(text: String, color: Color = C.ink, modifier: Modifier = Modifier, ico
 fun Unfold(text: String, open: Boolean, onClick: () -> Unit) =
     Quiet(text, C.soft, Modifier.fillMaxWidth(), if (open) I.up else I.down, onClick)
 
-@Composable
-fun AreaBadge(area: Area?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
-    val t = tone(area?.color)
-    Box(modifier.size(size).clip(RoundedCornerShape(13.dp)).background(t.soft), contentAlignment = Alignment.Center) {
-        Icon(I.area(area?.icon), t.text, 22.dp)
-    }
-}
-
 /** A person, as a dark circle with their initial. */
 @Composable
 fun Avatar(name: String, size: Dp = 44.dp, letters: Int = 1, modifier: Modifier = Modifier) {
@@ -274,22 +259,13 @@ fun StateMark(done: Boolean) {
     }
 }
 
-/**
- * The box of a task. Touched, it fills with the color of its area and shows
- * the check (200 ms); the task leaves when the service answers. Without
- * connection it looks faded and the touch only says why.
- */
+/** The circle of a task: its edge says the priority. Touched, the list itself changes at once. */
 @Composable
-fun Checkbox(color: Color, enabled: Boolean, name: String, onClick: () -> Unit) {
-    var ticked by remember { mutableStateOf(false) }
-    val fill by animateColorAsState(if (ticked) color else C.card, tween(200), label = "tick")
-    // If the task is still here after a while, the service did not take it: empty again.
-    LaunchedEffect(ticked) { if (ticked) { delay(2500); ticked = false } }
-    val edge = if (enabled) color else color.copy(alpha = 0.35f)
-    val shape = RoundedCornerShape(10.dp)
-    Box(Modifier.size(48.dp).named(name).clickable { if (enabled) ticked = true; onClick() }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(28.dp).clip(shape).border(2.5.dp, edge, shape).background(fill), contentAlignment = Alignment.Center) {
-            if (ticked) Icon(I.check, Color.White, 18.dp)
+fun Checkbox(priority: Int, done: Boolean, name: String, onClick: () -> Unit) {
+    val color = if (done) C.done else priorityColor(priority)
+    Box(Modifier.size(48.dp).named(name).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(26.dp).clip(CircleShape).background(if (done) C.done else color.copy(alpha = if (priority < 4) 0.12f else 0f)).border(2.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+            if (done) Icon(I.check, Color.White, 18.dp)
         }
     }
 }
@@ -363,27 +339,8 @@ fun clock(hhmm: String): String {
 /** The color of a priority. 4 is the usual one: it says nothing. */
 fun priorityColor(p: Int): Color = when (p) { 1 -> C.danger; 2 -> Color(0xFFC2410C); 3 -> Color(0xFF1D4ED8); else -> C.soft }
 
-/** "P1" with its flag. The usual priority is not drawn. */
-@Composable
-fun PriorityMark(p: Int) {
-    if (p > 3) return
-    Row(Modifier.named("Prioridad $p"), verticalAlignment = Alignment.CenterVertically) {
-        Icon(I.flag, priorityColor(p), 16.dp); GapW(2.dp)
-        Text("P$p", style = T.small, color = priorityColor(p), fontWeight = FontWeight.Bold)
-    }
-}
-
 /** Minutes of the day → "9:00 am". */
 fun clockAt(minutes: Int) = clock("%02d:%02d".format(minutes / 60 % 24, minutes % 60))
-
-fun Task.whenText(): String {
-    val start = startTime ?: return durationMin?.let { durationText(it) } ?: "Sin hora"
-    val d = durationMin ?: return clock(start)
-    val end = clockAt(minutes(start) + d)
-    val begin = clock(start)
-    // "9:00 – 10:30 am": the half of the day is said once when both share it.
-    return if (begin.takeLast(2) == end.takeLast(2)) "${begin.dropLast(3)} – $end" else "$begin – $end"
-}
 
 private val weekdays = listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
 private val months = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
@@ -391,7 +348,21 @@ private val months = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ag
 /** "Mié 23". */
 fun shortDay(day: String): String = LocalDate.parse(day).let { "${weekdays[it.dayOfWeek.value - 1]} ${it.dayOfMonth}" }
 
+private val longMonths = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+
+/** "domingo 27 de diciembre". */
+fun longDate(day: String): String = "${dayName(day)} de ${longMonths[LocalDate.parse(day).monthValue - 1]}"
+
+/** "21 – 27 de diciembre", "28 de diciembre – 3 de enero". */
+fun weekRange(monday: LocalDate): String = monday.plusDays(6).let { end ->
+    val last = "${end.dayOfMonth} de ${longMonths[end.monthValue - 1]}"
+    if (end.month == monday.month) "${monday.dayOfMonth} – $last" else "${monday.dayOfMonth} de ${longMonths[monday.monthValue - 1]} – $last"
+}
+
 /** "Mié 23 dic". */
 fun headerDate(day: String): String = LocalDate.parse(day).let { "${shortDay(day)} ${months[it.monthValue - 1]}" }
+
+/** "Hoy", "Mañana", "Jue 31 dic". */
+fun dayLabel(day: String, today: LocalDate): String = when (day) { today.toString() -> "Hoy"; today.plusDays(1).toString() -> "Mañana"; else -> headerDate(day) }
 
 val rowArrangement = Arrangement.spacedBy(8.dp)

@@ -78,10 +78,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("Inbox", I.inbox), Racha("Racha", I.flame) }
+enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("Inbox", I.inbox), Semana("Semana", I.calendar), Racha("Racha", I.flame) }
 
 /** An inner screen on top of the tabs. */
-enum class Inner { None, Day, Later, Profile, Connect }
+enum class Inner { None, Day, Profile, Connect }
 
 @Composable
 fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}) {
@@ -91,8 +91,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     }
     var tab by rememberSaveable { mutableStateOf(Tab.Hoy) }
     var inner by rememberSaveable { mutableStateOf(Inner.None) }
-    // The phone closed the app in the background: it remembers "a day was open" but not which. Back to the tabs, not to a blank page.
-    LaunchedEffect(Unit) { if (inner == Inner.Day && !store.dayAsked && dayFromAlarm == null) inner = Inner.None }
+    var day by rememberSaveable { mutableStateOf("") }   // the one open in Inner.Day
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -107,29 +106,25 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
     var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
     BackHandler(inner != Inner.None) {
-        if (inner == Inner.Day) store.closeDay()
         inner = if (inner == Inner.Connect) Inner.Profile else Inner.None
     }
-    fun openDay(day: String) { store.open(day); inner = Inner.Day }
+    fun openDay(which: String) { day = which; inner = Inner.Day }
     LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
     LaunchedEffect(dayFromAlarm) { if (dayFromAlarm != null) { openDay(dayFromAlarm); onAlarmDayOpened() } }
 
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
-        // A confirmation in doubt already says it next to its button: one notice only there.
-        val doubtShown = inner == Inner.Day && store.pendingPlan != null
-        val banner: @Composable () -> Unit = { Banners(store, doubtShown, alarmProblem) }
+        val banner: @Composable () -> Unit = { Banners(store, alarmProblem) }
         Box(Modifier.weight(1f)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalBanner provides banner) {
             when (inner) {
-                Inner.Day -> DayScreen(store, onBack = { store.closeDay(); inner = Inner.None },
-                    onConfirmedTomorrow = { store.closeDay(); inner = Inner.None; tab = Tab.Racha })
-                Inner.Later -> LaterScreen(store, onBack = { inner = Inner.None })
+                Inner.Day -> DayScreen(store, day, onBack = { inner = Inner.None })
                 Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect })
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
                     Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onDay = ::openDay)
-                    Tab.Inbox -> InboxScreen(store, onLater = { inner = Inner.Later })
+                    Tab.Inbox -> InboxScreen(store)
+                    Tab.Semana -> WeekScreen(store, onDay = ::openDay)
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })
                 }
             }
@@ -144,7 +139,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
                 Tab.entries.forEach { t ->
-                    Column(Modifier.weight(1f).heightIn(min = 68.dp).clickable { if (tab != t) { tab = t; store.refresh() /* Claude may have changed things meanwhile */ } },
+                    Column(Modifier.weight(1f).heightIn(min = 68.dp).clickable { if (tab != t) { tab = t; if (System.currentTimeMillis() - store.savedAt > 60_000) store.refresh() /* Claude may have changed things meanwhile */ } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                         Icon(t.icon, if (tab == t) C.ink else C.hint)
                         Text(t.label, style = T.small, color = if (tab == t) C.ink else C.hint,
@@ -159,10 +154,10 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
 
 /** No connection, an old copy, an alarm that cannot ring: said under the title of the screen. */
 @Composable
-fun Banners(store: Store, doubtShown: Boolean, alarmProblem: PlanAlarm.Problem?) {
+fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val old = store.oldCopyDay
-    if ((store.offline || old != null) && !doubtShown) {
+    if (store.offline || old != null) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.ink)
             .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(I.wifiOff, androidx.compose.ui.graphics.Color.White, 20.dp)

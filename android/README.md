@@ -44,11 +44,13 @@ se compila en la versión real, donde solo se entra con Google.
 | Archivo | Qué tiene |
 |---|---|
 | `Api.kt` | Sesión y llamadas al servicio |
-| `Store.kt` | Lo que muestran las pantallas, la cola de capturas y la confirmación pendiente |
+| `Lists.kt` | Lo que cada pantalla toma de la única lista de tareas, y lo que envía una edición |
+| `Store.kt` | La lista de tareas, los cambios al instante, la cola de capturas y la confirmación pendiente |
 | `Kit.kt` | Colores, letra, íconos y piezas del diseño (`docs/04-diseno.md`) |
 | `MainActivity.kt` | Pestañas, campo de captura, avisos y la pantalla de entrar |
-| `Screens.kt` | Hoy, Inbox, Para después, Un día, Racha y Perfil |
-| `Sheets.kt` | ¿Cuándo?, acciones de una tarea, reemplazar y confirmaciones |
+| `QuickAdd.kt`, `QuickParse.kt` | Escribir una tarea en una línea, y sus cinco botones |
+| `Screens.kt` | Hoy, Inbox, Semana, Un día, Racha y Perfil |
+| `Sheets.kt` | La hoja de una tarea, eliminadas, códigos y confirmaciones |
 | `Google.kt` | "Continuar con Google" (sin probar: falta el proyecto de Google) |
 
 La letra es Plus Jakarta Sans, con licencia SIL Open Font
