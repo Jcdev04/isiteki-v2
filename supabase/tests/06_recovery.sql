@@ -22,8 +22,8 @@ select pg_temp.org(jsonb_build_array(jsonb_build_object('action','eliminar','id'
 select is((app.run(tests.ana(), 'deleted', '{}')) -> 'items' -> 0 ->> 'title', 'A', 'the deleted view finds it');
 select is((app.run(tests.ana(), 'find', '{"text":"A"}')) ->> 'total', '0', 'and the normal search does not');
 select pg_temp.org(jsonb_build_array(jsonb_build_object('action','recuperar','id',(select a from t))));
-select is((app.run(tests.ana(), 'day', '{"day":"2026-12-22"}')) -> 'tasks' -> 0 ->> 'title', 'A',
-  'recovered while done, it still shows first in its day');
+select is((app.run(tests.ana(), 'day', '{"day":"2026-12-22"}')) -> 'tasks' -> -1 ->> 'title', 'A',
+  'recovered while done, it still shows in its day, after what is pending');
 select tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select a from t), 'done', false));
 select is(pg_temp.positions('2026-12-22'), 'A1,B2', 'undo after delete and recover returns to the plan');
 

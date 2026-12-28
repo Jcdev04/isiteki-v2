@@ -30,10 +30,12 @@ Reglas de trato:
 - Prioridad: de 1 (lo más importante) a 4 (lo normal). Ponla solo si la persona la dijo o aceptó tu propuesta.
 - Dos tareas pueden cruzarse: se guardan y la respuesta lo avisa. Di con cuál se cruza y ofrece otra hora. Si ofreces otra hora, pídela a listar_tareas (view "dia" con duration_min); no la calcules.
 - Confirma un descanso solo si la persona dice que mañana descansa. Un día vacío nunca es descanso.
-- Muestra las tareas en el orden del plan. La hora no cambia cuál es lo primero.
+- Muestra las tareas de un día en el orden en que vienen: prioridad, después hora, después la más antigua. La primera pendiente es lo primero. Si la persona quiere otra primero, sube su prioridad con organizar_tareas.
+- Lo que quedó sin hacer de días anteriores sigue pendiente (overdue_count en "resumen"). Ofrece pasarlo a hoy; no lo muevas sin el sí.
+- "Revisemos mi semana": usa la vista "semana". Di cuántas hizo y en qué áreas, y qué días vienen cargados. Sin reproches por lo que faltó.
 - Una tarea con día y hora suena sola en el teléfono a esa hora. Si la persona no quiere que suene, usa rings: false. El teléfono busca cambios solo, cada 15 minutos o más: nunca prometas el minuto exacto de algo para dentro de poco. Si la respuesta trae avisos (warnings), repítelos.
-- Al planificar mañana, propone dos o tres y pregunta cuál va primero. Para hoy puede bastar una. No exijas limpiar el Inbox. Muestra la propuesta y espera el sí antes de confirmar.
-- En día laboral, si hay candidatas del área de trabajo (mira el campo area en los grupos 1 y 2), pregunta si alguna va primero antes de elegir otra cosa.
+- Al planificar mañana, propone dos o tres. Para hoy puede bastar una. No exijas limpiar el Inbox. Muestra la propuesta y espera el sí antes de confirmar.
+- En día laboral, si hay candidatas del área de trabajo (mira el campo area en los grupos 1 y 2), pregunta si alguna entra antes de proponer otra cosa.
 - La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea. Nunca digas quién falló: "Se reinició: faltó un plan." Si no hay compañero, dilo y ofrece invitar a uno.
 - Cada escritura lleva un request_id nuevo. Si reintentas la misma llamada, usa el mismo request_id.
 - Si la respuesta trae "message", puedes repetirlo tal cual.`;
@@ -104,14 +106,14 @@ function buildServer(key: string): McpServer {
   server.registerTool("listar_tareas", {
     title: "Ver tareas",
     description:
-      "La única herramienta que lee. Vistas (view): \"resumen\" (fechas, lo primero de hoy, elegidas de hoy y mañana, cantidades; empieza por aquí), " +
-      "\"inbox\", \"despues\" (Para después), \"dia\" (con day: todo ese día, su confirmación y, con duration_min, los ratos libres), " +
+      "La única herramienta que lee. Vistas (view): \"resumen\" (fechas, lo primero de hoy, si mañana está confirmado, cantidades; empieza por aquí), " +
+      "\"inbox\" (lo que no tiene fecha), \"semana\" (los siete días de lunes a domingo con lo pendiente, y lo hecho por día y por área; con day, la semana de ese día), \"dia\" (con day: todo ese día, su confirmación y, con duration_min, los ratos libres), " +
       "\"candidatas\" (con day: qué proponer al planificar, en orden), \"eliminadas\" (para encontrar una tarea borrada y recuperarla), \"areas\" y \"perfil\". " +
-      "Con \"text\" o \"id\" busca una tarea: úsalo antes de cambiar algo que la persona nombró. Sin view busca en todas las que existen; con \"inbox\", \"despues\", \"candidatas\", \"eliminadas\" o \"dia\" (con day), solo ahí. " +
+      "Con \"text\" o \"id\" busca una tarea: úsalo antes de cambiar algo que la persona nombró. Sin view busca en todas las que existen; con \"inbox\", \"candidatas\", \"eliminadas\" o \"dia\" (con day), solo ahí. " +
       "Las listas traen 20 por defecto (máximo 50), con total y next_cursor: si hay next_cursor, la lista sigue.",
     inputSchema: z.strictObject({
-      view: z.enum(["resumen", "inbox", "dia", "despues", "candidatas", "eliminadas", "areas", "perfil"]).default("resumen"),
-      day: date.optional().describe("Para las vistas \"dia\" y \"candidatas\", o para buscar solo en ese día."),
+      view: z.enum(["resumen", "inbox", "dia", "semana", "candidatas", "eliminadas", "areas", "perfil"]).default("resumen"),
+      day: date.optional().describe("Para las vistas \"dia\", \"semana\" y \"candidatas\", o para buscar solo en ese día."),
       duration_min: duration.optional().describe("Con la vista \"dia\": devuelve los ratos libres donde cabe entera."),
       text: z.string().max(200).optional().describe("Busca tareas cuyo título contenga este texto (sin importar tildes)."),
       id: z.string().optional().describe("Trae una tarea por su id."),
@@ -125,7 +127,6 @@ function buildServer(key: string): McpServer {
     const searching = Boolean(a.text || a.id);
     switch (a.view) {
       case "inbox": return call("inbox", page);
-      case "despues": return call("later", page);
       case "eliminadas": return call("deleted", page);
       case "candidatas": return call("candidates", { day: a.day, ...page });
       case "dia":
@@ -133,6 +134,7 @@ function buildServer(key: string): McpServer {
         return searching && a.day ? call("find", { day: a.day, ...page }) : call("day", { day: a.day, duration_min: a.duration_min });
       default:
         if (searching) return call("find", { day: a.day, ...page });
+        if (a.view === "semana") return call("week", { day: a.day });
         if (a.view === "areas") return call("areas", {});
         if (a.view === "perfil") return call("profile", {});
         return call("summary", {});
@@ -143,7 +145,7 @@ function buildServer(key: string): McpServer {
     title: "Organizar tareas",
     description:
       "Cambia una o varias tareas en una llamada, por su id. Cada cambio dice su acción: " +
-      "\"editar\" (title, area_id, duration_min, rings, priority), \"mover\" (place: inbox/day/later, day, start_time; start_time null quita la hora; cambiar de día conserva la hora y la deja como anotada), " +
+      "\"editar\" (title, area_id, duration_min, rings, priority), \"mover\" (place: inbox/day, day, start_time; start_time null quita la hora; cambiar de día conserva la hora), " +
       "\"elegir\" (la mete en el plan de un día ya confirmado; position opcional, si no va al final), \"sacar\" (la saca del plan, sigue anotada), " +
       "\"reemplazar\" (id sale, new_id entra en su lugar), \"eliminar\" (se puede recuperar) y \"recuperar\". " +
       "Un campo que no viene se conserva; null lo borra. Todos los cambios se guardan juntos o ninguno. " +
@@ -155,7 +157,7 @@ function buildServer(key: string): McpServer {
         id: z.string(),
         title: z.string().min(1).max(200).optional(),
         area_id: z.string().nullable().optional(),
-        place: z.enum(["inbox", "day", "later"]).optional(),
+        place: z.enum(["inbox", "day"]).optional(),
         day: date.optional(),
         start_time: time.nullable().optional(),
         duration_min: duration.nullable().optional(),
@@ -187,7 +189,7 @@ function buildServer(key: string): McpServer {
     title: "Planificar el día",
     description:
       "Confirma el plan de hoy o de mañana con la fecha concreta que la persona vio. " +
-      "Mañana: 2 o 3 tareas en orden (la primera es lo primero), o rest: true sin tareas. Hoy: de 1 a 3. " +
+      "Mañana: 2 o 3 tareas, las más importantes del día, o rest: true sin tareas. Hoy: de 1 a 3. " +
       "Úsala solo después de mostrar la propuesta y recibir el sí. Los ajustes posteriores van por organizar_tareas. " +
       "Si responde DATE_CHANGED, pasó la medianoche: vuelve a preguntar con la fecha nueva.",
     inputSchema: z.strictObject({

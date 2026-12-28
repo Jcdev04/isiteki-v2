@@ -66,8 +66,8 @@ select tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-21','t
   jsonb_build_array((select id from public.tasks where title = 'Anotada hoy'))));
 select tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select id from public.tasks where title = 'Anotada hoy')));
 select is((app.run(tests.ana(), 'day', '{"day":"2026-12-21"}')) ->> 'status', 'listo', '"Listo por hoy"');
-select is((app.run(tests.ana(), 'day', '{"day":"2026-12-21"}')) -> 'tasks' -> 0 ->> 'title', 'Anotada hoy',
-  'the day still shows the done task first');
+select is((app.run(tests.ana(), 'day', '{"day":"2026-12-21"}')) -> 'tasks' -> -1 ->> 'title', 'Anotada hoy',
+  'the day still shows the done task, after what is pending');
 
 -- Starting areas: Trabajo and Personal by default; a hand-made account can
 -- bring its own list.

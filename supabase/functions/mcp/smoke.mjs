@@ -59,6 +59,10 @@ const clash = await tool(key1, "agregar_tareas", { request_id: randomUUID(), ite
 check(clash.isError === false && clash.structuredContent.changed.length === 1, "a taken hour is kept");
 check(clash.structuredContent.warnings.some((w) => w.includes("se cruza con \"Llamar al banco\"")), "and the warning names the other one");
 
+// The week
+const week = await tool(key1, "listar_tareas", { view: "semana", day: tomorrow });
+check(week.isError === false && week.structuredContent.days.length === 7 && week.structuredContent.days.some((d) => d.tasks.some((t) => t.title === "Llamar al banco")), "semana brings the seven days with their tasks");
+
 // Search, plan, complete
 const found = await tool(key1, "listar_tareas", { text: "victor" });
 check(found.structuredContent.total === 1 && found.structuredContent.items[0].id === pr.id, "search finds by text without accents");
