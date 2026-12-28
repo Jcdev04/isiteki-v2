@@ -78,7 +78,7 @@ decía qué hacer. Una tarea que ya tenía hora conserva lo que él eligió.
   comprueba que la tarea siga pendiente y a esa hora; si no, no suena.
   Eso evita que suene una alarma vieja. Si el teléfono se entera tarde,
   suena igual cuando la hora pasó hace menos de 30 minutos.
-- Sin respuesta suena 6 veces, cada 10 minutos, y para.
+- Sin respuesta suena 3 veces, cada 10 minutos, 45 segundos cada una (spec 08).
 - **La app vuelve a programar todas sus alarmas cada vez que se abre.**
   Lee las tareas con alarma y deja en el teléfono solo las que siguen
   pendientes, con su hora de ahora.

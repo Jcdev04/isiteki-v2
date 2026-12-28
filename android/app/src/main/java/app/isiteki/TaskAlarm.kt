@@ -31,9 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -51,6 +49,19 @@ object TaskAlarmRules {
     const val LEASE = 60_000L
     /** Without an answer it comes back every 10 minutes, three times in all. Then it stops: the task is still in Hoy. */
     const val MAX_UNANSWERED = 3
+    /** The id of a task written here and not sent yet begins like this. */
+    const val WAITING = "waiting:"
+    fun waiting(id: String) = id.startsWith(WAITING)
+
+    /** What should ring: what the service says, without what was already done here, and with what it does not know yet. */
+    fun expected(service: List<Task>, waiting: List<Task>, doneHere: Set<String>) = service.filter { it.id !in doneHere } + waiting.filter { it.rings }
+
+    /** It was sent and has its real id now. It goes on where it was: one that already rang does not ring again. */
+    fun renamed(kept: List<TaskRing>, from: String, to: String) =
+        if (kept.none { it.id == from }) kept else kept.filter { it.id != to }.map { if (it.id == from) it.copy(id = to) else it }
+
+    /** How late something noted from outside may still ring. At night the phone looks every hour, so more than that. */
+    fun late(now: LocalTime) = if (now.hour in 7..22) LATE else 65 * 60_000L
 
     fun millis(day: String, start: String, zone: ZoneId): Long =
         LocalDate.parse(day).atTime(LocalTime.parse(start)).atZone(zone).toInstant().toEpochMilli()
@@ -121,6 +132,7 @@ object TaskAlarm {
     const val RETRY = 2 * 60_000L
     const val NOTIFICATION = 11
     private const val OFFER = 13
+    private const val MISSED = 14
     const val EXTRA_ID = "task"
     const val EXTRA_RETRY = "retry"
     const val EXTRA_START = "start"
@@ -128,9 +140,6 @@ object TaskAlarm {
     const val OK = "app.isiteki.OK"
     const val LATER = "app.isiteki.LATER"
     const val DONE = "app.isiteki.DONE"
-
-    /** Grows when a task was done from a notice: the open screens ask again. */
-    var doneOutside by mutableStateOf(0); private set
 
     private val lock = Any()
     private fun prefs(c: Context) = c.getSharedPreferences("task_alarms", Context.MODE_PRIVATE)
@@ -196,8 +205,27 @@ object TaskAlarm {
         lastAsked = asked
         prefs(c).edit().putString("zone", timezone).commit()
         lookAgain(c)
-        leave(c, TaskAlarmRules.merge(all(c), tasks, zone(c), System.currentTimeMillis(), TaskAlarmRules.LATE))
+        val here = Pending(c)
+        leave(c, TaskAlarmRules.merge(all(c), TaskAlarmRules.expected(tasks, here.tasks, here.done), zone(c), System.currentTimeMillis(), TaskAlarmRules.late(LocalTime.now(zone(c)))))
     }
+
+    /** What waits to be sent changed: its alarms are set now, with or without connection. */
+    fun queued(c: Context) = synchronized(lock) {
+        val waiting = Pending(c).tasks.filter { it.rings }
+        val kept = all(c)
+        if (waiting.isEmpty() && kept.none { TaskAlarmRules.waiting(it.id) }) return@synchronized
+        leave(c, kept.filter { !TaskAlarmRules.waiting(it.id) } + TaskAlarmRules.merge(kept, waiting, zone(c), System.currentTimeMillis()))
+    }
+
+    /** One that waited was saved: its alarm goes on under its real id. */
+    fun sent(c: Context, waiting: String, answer: JSONObject, timezone: String, session: Int) = synchronized(lock) {
+        if (Api.get(c).session != session) return@synchronized
+        answer.optJSONArray("changed").objects().firstOrNull()?.let { leave(c, TaskAlarmRules.renamed(all(c), waiting, it.getString("id"))) }
+        changed(c, answer, timezone, session)
+    }
+
+    /** Does anything still ring today? */
+    fun ringsToday(c: Context): Boolean = LocalDate.now(zone(c)).toString().let { today -> all(c).any { it.day == today && it.at > System.currentTimeMillis() } }
 
     /** A change made here was saved: its alarm is set from that very answer, without waiting for the next reading. */
     fun changed(c: Context, answer: JSONObject, timezone: String, session: Int) = synchronized(lock) {
@@ -235,7 +263,18 @@ object TaskAlarm {
         val r = find(c, taken.id)
         if (Api.get(c).session != session || r == null || r.day != taken.day || r.start != taken.start || r.at != taken.at) return@synchronized
         ring(c, r)
-        update(c, TaskAlarmRules.rang(r, System.currentTimeMillis(), zone(c)))
+        val next = TaskAlarmRules.rang(r, System.currentTimeMillis(), zone(c))
+        update(c, next)
+        if (next.at == 0L) missed(c, r)
+    }
+
+    /** The last ring: if nobody answers it, this stays, without sound. Any answer takes it away. */
+    private fun missed(c: Context, r: TaskRing) {
+        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(c, Tones.quietChannel(c, "info", "Mensajes")).setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
+            .setContentTitle("Sigue pendiente: ${r.title}").setContentText("Era a las ${clock(r.start)}. Ya no volverá a sonar.")
+            .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_SECRET).build()
+        runCatching { c.getSystemService(NotificationManager::class.java).notify(r.id, MISSED, n) }
     }
 
     /** "En 10 minutos", for the hour that was on screen. If it moved meanwhile, its new hour is already set. */
@@ -244,7 +283,7 @@ object TaskAlarm {
 
     /** After "Entendido", silent: the first step, one touch away. It goes by itself. */
     private fun offer(c: Context, r: TaskRing) {
-        if (Focusing.load(c) != null) return
+        if (Focusing.load(c) != null || TaskAlarmRules.waiting(r.id)) return
         val go = PendingIntent.getBroadcast(c, RING, Intent(c, FocusReceiver::class.java).setAction(Focusing.START).setData(Uri.parse("isiteki:task/${r.id}"))
             .putExtra(EXTRA_ID, r.id).putExtra("title", r.title), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, Tones.quietChannel(c, "info", "Mensajes")).setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
@@ -261,14 +300,17 @@ object TaskAlarm {
         silence(c, seen.id)   // last: once it is quiet, the next one is already kept
     }
 
-    /** Marks it done from outside the app. False: it could not be saved, or it is not known. Not for the main thread. */
-    fun done(c: Context, id: String): Boolean {
-        val api = Api.get(c)
-        val session = api.session
-        val ok = try { api.askQuickly { api.call("complete", JSONObject().put("id", id).put("done", true), write = true) }?.optBoolean("ok") == true }
-                 catch (e: SignedOut) { PlanAlarm.sessionEnded(c); false } catch (e: java.util.concurrent.CancellationException) { return true }   // someone else is here now: nothing to say
-        if (ok) { forget(c, id, session); android.os.Handler(android.os.Looper.getMainLooper()).post { doneOutside++ } }
-        return ok
+    /**
+     * Marks it done from a notice, the same way as inside the app: kept in
+     * the phone first, so without connection it is not lost. Waits a moment
+     * for it to be sent. False: the phone could not keep it. Not for the main thread.
+     */
+    fun done(c: Context, id: String, title: String): Boolean {
+        val main = kotlinx.coroutines.Dispatchers.Main
+        if (!kotlinx.coroutines.runBlocking(main) { Store.get(c).complete(id, title) }) return false
+        try { Api.get(c).askQuickly { kotlinx.coroutines.withContext(main) { Store.get(c).catchUp() }; JSONObject() } }
+        catch (e: SignedOut) { PlanAlarm.sessionEnded(c) } catch (e: java.util.concurrent.CancellationException) { }   // someone else is here now
+        return true
     }
 
     private fun remove(c: Context, id: String) {
@@ -294,7 +336,7 @@ object TaskAlarm {
         remove(c, id); keep(c, all(c).filter { it.id != id })
     }
 
-    fun silence(c: Context, id: String) = c.getSystemService(NotificationManager::class.java).cancel(id, NOTIFICATION)
+    fun silence(c: Context, id: String) = c.getSystemService(NotificationManager::class.java).run { cancel(id, NOTIFICATION); cancel(id, MISSED) }
 
     /** After a restart: every alarm again. One that was due today while the phone was off rings now. */
     fun restore(c: Context) = synchronized(lock) {
@@ -325,7 +367,7 @@ object TaskAlarm {
             .setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open)
             .addAction(button(c, r, OK, "Entendido")).addAction(button(c, r, LATER, "En 10 min"))
-            .apply { if (!secret) addAction(button(c, r, DONE, "Hecha")) }
+            .apply { if (!secret && !TaskAlarmRules.waiting(r.id)) addAction(button(c, r, DONE, "Hecha")) }
         val n = notice(locked(c))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(notice(true).build())
             .setFullScreenIntent(open, true)
@@ -360,7 +402,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
         val session = api.session
         if (!api.signedIn) { PlanAlarm.sessionEnded(c); return }
         val taken = TaskAlarm.take(c, id) ?: return
-        if (Focusing.load(c)?.taskId == id) { TaskAlarm.understood(c, taken); return }   // already working on it
+        if (Focusing.load(c)?.let { FocusRules.workingOn(it, id, System.currentTimeMillis()) } == true) { TaskAlarm.understood(c, taken); return }   // already working on it
         val result = goAsync()
         thread {
             try {
@@ -370,8 +412,10 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                 } catch (e: java.util.concurrent.CancellationException) { return@thread }
                 // Not reached: ring by what is known. An alarm that stays silent is worse than one too many.
                 // And ask again soon: if it was done or moved, it stops.
-                if (a?.optBoolean("ok") == true) TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, session)
-                else if (a == null && api.session == session) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
+                try {
+                    if (a?.optBoolean("ok") == true) TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, session)
+                    else if (a == null && api.session == session) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
+                } catch (e: Exception) { android.util.Log.w("isiteki", "strange answer: ${e.javaClass.simpleName}") }   // it rings all the same
                 TaskAlarm.ringTaken(c, taken, session)
             } finally {
                 result.finish()
@@ -394,7 +438,7 @@ class TaskAnswerReceiver : BroadcastReceiver() {
                 TaskAlarm.silence(c, id)
                 val result = goAsync()
                 thread {
-                    try { if (!TaskAlarm.done(c, id)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Revisa la conexión y márcala en Isiteki.") }
+                    try { if (!TaskAlarm.done(c, id, seen.title)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Ábrela en Isiteki y márcala ahí.") }
                     finally { result.finish() }
                 }
             }
@@ -416,9 +460,11 @@ class TaskRefreshReceiver : BroadcastReceiver() {
         val result = goAsync()
         thread {
             try {
-                val a = api.askQuickly { api.call("home") }   // the alarms, and with them the copy the app opens with
-                if (a?.optBoolean("ok") == true)
-                    kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.Main) { Store.arrived(c, a, asked) }
+                val main = kotlinx.coroutines.Dispatchers.Main
+                // Something still waits to be sent: it goes first, the way the app does it.
+                val a = if (Pending(c).any) api.askQuickly { kotlinx.coroutines.withContext(main) { Store.get(c).catchUp() }; JSONObject() }
+                        else api.askQuickly { api.call("home") }   // the alarms, and with them the copy the app opens with
+                if (a?.optBoolean("ok") == true) kotlinx.coroutines.runBlocking(main) { Store.arrived(c, a, asked) }
                 else if (a == null && api.session == session && !intent.getBooleanExtra(TaskAlarm.EXTRA_RETRY, false)) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
             } catch (e: SignedOut) {
                 PlanAlarm.sessionEnded(c)
@@ -466,11 +512,7 @@ abstract class OverLockActivity : ComponentActivity() {
  * does not say which task, nor lets anyone mark it: that asks to unlock.
  */
 class TaskAlarmActivity : OverLockActivity() {
-    private companion object { val answers = MainScope() }
-
     private var shown by mutableStateOf<TaskRing?>(null)
-    /** The task being saved: another one may ring over it meanwhile. */
-    private var savingId by mutableStateOf<String?>(null)
     private var problem by mutableStateOf<String?>(null)
 
     /** What to show now. Nothing left (done elsewhere, moved to another hour, or that person signed out): it closes. */
@@ -501,16 +543,8 @@ class TaskAlarmActivity : OverLockActivity() {
     private fun done(r: TaskRing) {
         if (TaskAlarm.locked(this)) { locked = true; return }   // locked since it was last looked at
         TaskAlarm.silence(this, r.id)
-        savingId = r.id; problem = null
-        val c = applicationContext
-        // Not tied to this screen: closed halfway, the task is saved and its alarm still goes.
-        answers.launch {
-            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { TaskAlarm.done(c, r.id) }
-            if (savingId == r.id) savingId = null
-            if (shown?.id != r.id) return@launch   // another task is on screen now
-            if (ok) finish()
-            else problem = "No se pudo guardar. Revisa la conexión y prueba otra vez."
-        }
+        if (Store.get(this).complete(r.id, r.title)) finish()
+        else problem = "No se pudo guardar en este teléfono. Prueba otra vez."
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -522,7 +556,6 @@ class TaskAlarmActivity : OverLockActivity() {
             androidx.compose.runtime.LaunchedEffect(TaskAlarm.changes) { look() }
             WatchLock()
             val r = shown ?: return@setContent
-            val saving = savingId == r.id
             Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(I.alarm, C.streakInk, 44.dp)
@@ -535,12 +568,12 @@ class TaskAlarmActivity : OverLockActivity() {
                     problem?.let { Gap(16.dp); Text(it, style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.dangerInk, textAlign = TextAlign.Center) }
                 }
                 val again = TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0
-                MainButton(if (saving) "Guardando…" else "Entendido", enabled = !saving, icon = I.check) { TaskAlarm.understood(this@TaskAlarmActivity, r); finish() }
+                MainButton("Entendido", icon = I.check) { TaskAlarm.understood(this@TaskAlarmActivity, r); finish() }
                 Gap(8.dp)
-                if (!saving) Row(horizontalArrangement = rowArrangement) {
+                Row(horizontalArrangement = rowArrangement) {
                     if (again) EdgeButton("En 10 min", modifier = Modifier.weight(1f), edge = false) { TaskAlarm.snooze(this@TaskAlarmActivity, r); finish() }
                     if (locked) EdgeButton("Ver cuál es", modifier = Modifier.weight(1f), edge = false) { unlock(r) }
-                    else EdgeButton("Hecha", modifier = Modifier.weight(1f), edge = false) { done(r) }
+                    else if (!TaskAlarmRules.waiting(r.id)) EdgeButton("Hecha", modifier = Modifier.weight(1f), edge = false) { done(r) }
                 }
             }
         }

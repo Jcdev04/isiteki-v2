@@ -205,3 +205,12 @@ conexión; editar todavía no.
 
 - [Todoist: agregar tareas rápido](https://www.todoist.com/help/todoist/features/use-task-quick-add-in-todoist-va4Lhpzz)
 - [Android: avisos con estilo de llamada](https://developer.android.com/develop/ui/compose/notifications/call-style)
+
+## Alarmas confiables (28 dic)
+
+- Lo anotado con hora suena aunque no haya red: la alarma se pone al anotar.
+- Lo marcado hecho en el teléfono no vuelve a sonar, aunque falte enviarlo.
+- Cada mirada del teléfono envía primero lo que espera, con la app cerrada.
+- Un enfoque calla la alarma de su tarea solo si se está trabajando en ella.
+- Tras la tercera vez sin respuesta queda un aviso sin sonido.
+- Hoy avisa si el teléfono está en silencio o en No molestar y hay alarmas.

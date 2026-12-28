@@ -25,19 +25,20 @@ object Tones {
     fun taskChannel(c: Context): String {
         val nm = c.getSystemService(NotificationManager::class.java)
         val tone = chosen(c)
-        nm.deleteNotificationChannel("task")   // the one that sounded like the phone's alarm clock
-        Ringtone.entries.filter { it != tone }.forEach { nm.deleteNotificationChannel("task_" + it.name) }
-        return channel(c, "task_" + tone.name, "Avisos de tareas", tone.res)
+        if (!prefs(c).getBoolean("old_gone", false)) {   // the ones of older versions
+            (listOf("task", "plan", "plan_noche", "focus_back", "focus_rest") + Ringtone.entries.map { "task_" + it.name }).forEach(nm::deleteNotificationChannel)
+            prefs(c).edit().putBoolean("old_gone", true).apply()
+        }
+        Ringtone.entries.filter { it != tone }.forEach { nm.deleteNotificationChannel("tarea_" + it.name) }
+        return channel(c, "tarea_" + tone.name, "Avisos de tareas", tone.res)
     }
 
-    fun planChannel(c: Context): String {
-        c.getSystemService(NotificationManager::class.java).deleteNotificationChannel("plan")
-        return channel(c, "plan_noche", "Aviso para planificar", R.raw.tono_noche)
-    }
+    fun planChannel(c: Context): String = channel(c, "planificar", "Aviso para planificar", R.raw.tono_noche)
 
     fun channel(c: Context, id: String, name: String, sound: Int): String {
         c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
-            setSound(Uri.parse("android.resource://${c.packageName}/$sound"), asCall)
+            // By its name. The number changes from one version to the next, and the channel keeps the first one for ever.
+            setSound(Uri.parse("android.resource://${c.packageName}/raw/${c.resources.getResourceEntryName(sound)}"), asCall)
             enableVibration(true); vibrationPattern = buzz
         })
         return id

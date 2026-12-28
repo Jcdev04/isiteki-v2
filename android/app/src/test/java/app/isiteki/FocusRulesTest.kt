@@ -64,6 +64,12 @@ class FocusRulesTest {
     }
     @Test fun `a phone whose clock went back never shows more than the part`() =
         assertEquals(25 * min, FocusRules.left(f, -60 * min))
+    @Test fun `only really working on a task its alarm is not needed`() {
+        assertTrue(FocusRules.workingOn(f, "t", 10 * min))
+        assertEquals(false, FocusRules.workingOn(f, "other", 10 * min))
+        assertEquals(false, FocusRules.workingOn(FocusRules.pause(f, 10 * min), "t", 11 * min))
+        assertEquals(false, FocusRules.workingOn(f, "t", 31 * min))
+    }
 }
 
 /** Hard on the act, never on the person. */

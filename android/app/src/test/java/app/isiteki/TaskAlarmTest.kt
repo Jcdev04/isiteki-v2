@@ -84,4 +84,29 @@ class TaskAlarmTest {
         fun wait(h: Int, m: Int) = TaskAlarmRules.wait(java.time.LocalTime.of(h, m)) / 60_000
         assertEquals(listOf(15L, 15L, 60L, 60L, 60L, 30L, 15L), listOf(wait(6, 0), wait(22, 59), wait(23, 0), wait(0, 0), wait(5, 0), wait(5, 30), wait(5, 55)))
     }
+
+    @Test fun `done here and not sent yet, the service naming it does not bring it back`() {
+        val named = TaskAlarmRules.expected(listOf(task("a", "15:00"), task("b", "16:00")), emptyList(), setOf("a"))
+        assertEquals(listOf("b"), TaskAlarmRules.merge(emptyList(), named, lima, at(14, 45), TaskAlarmRules.LATE).map { it.id })
+    }
+    @Test fun `written without connection it rings, and a reading that does not know it leaves it`() {
+        val w = TaskAlarmRules.WAITING + "r1"
+        val kept = TaskAlarmRules.merge(emptyList(), listOf(task(w, "15:00")), lima, at(14, 0))
+        assertEquals(at(15, 0), kept.single().at)
+        val named = TaskAlarmRules.expected(listOf(task("b", "16:00")), listOf(task(w, "15:00")), emptySet())
+        assertEquals(setOf("b", w), TaskAlarmRules.merge(kept, named, lima, at(14, 15), TaskAlarmRules.LATE).map { it.id }.toSet())
+    }
+    @Test fun `once sent it goes on where it was, one single time`() {
+        val w = TaskAlarmRules.WAITING + "r1"
+        val answered = ring(w, "15:00", 0)
+        val renamed = TaskAlarmRules.renamed(listOf(answered), w, "a")
+        assertEquals(listOf("a" to 0L), renamed.map { it.id to it.at })
+        assertEquals(0L, TaskAlarmRules.merge(renamed, listOf(task("a", "15:00", title = w)), lima, at(15, 5), TaskAlarmRules.LATE).single().at)
+        assertEquals(1, TaskAlarmRules.renamed(listOf(answered, ring("a", "15:00", 5)), w, "a").size)
+    }
+    @Test fun `at night the phone looks every hour, and what passed meanwhile still rings`() {
+        val now = at(23, 58)
+        assertEquals(now, TaskAlarmRules.merge(emptyList(), listOf(task("a", "23:10")), lima, now, TaskAlarmRules.late(java.time.LocalTime.of(23, 58))).single().at)
+        assertEquals(TaskAlarmRules.LATE, TaskAlarmRules.late(java.time.LocalTime.of(15, 0)))
+    }
 }

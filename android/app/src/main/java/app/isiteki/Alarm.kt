@@ -174,7 +174,10 @@ object PlanAlarm {
     /** The session ran out with the app closed: the same closing as signing out by hand. Nothing of that person rings, nor stays to be shown. */
     fun sessionEnded(c: Context) = Api.get(c).ifSignedOut {   // someone signed in meanwhile: what is kept now is theirs
         cancelAll(c)
-        c.getSharedPreferences("last_copy", Context.MODE_PRIVATE).edit().clear().apply()
+        val copy = c.getSharedPreferences("last_copy", Context.MODE_PRIVATE)
+        // Once, and only if nobody chose it: signing out by hand already took the copy away.
+        if (copy.all.isNotEmpty()) TaskAlarm.tell(c, "Isiteki cerró tu sesión", "Tus alarmas no van a sonar hasta que entres otra vez.")
+        copy.edit().clear().apply()
     }
 
     /** Something the phone needs so the alarm can ring, said in one line, and where to fix it. */
@@ -195,6 +198,14 @@ object PlanAlarm {
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
             return Problem("Las alarmas no pueden abrir la pantalla: falta ese permiso.",
                 Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg))
+        // Forgotten in silence after a meeting: the likeliest way for the rest of the day to go by without a sound. Vibrating is a choice, and it is felt.
+        if (TaskAlarm.ringsToday(c)) {
+            val audio = c.getSystemService(android.media.AudioManager::class.java)
+            if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL)
+                return Problem("No molestar está activado: puede que tus alarmas de hoy no se oigan.", Intent(Settings.ACTION_SOUND_SETTINGS))
+            if (audio.ringerMode == android.media.AudioManager.RINGER_MODE_SILENT || (audio.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(android.media.AudioManager.STREAM_RING) == 0))
+                return Problem("El teléfono está en silencio: tus alarmas de hoy no se van a oír.", Intent(Settings.ACTION_SOUND_SETTINGS))
+        }
         return null
     }
 

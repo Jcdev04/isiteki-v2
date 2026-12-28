@@ -557,6 +557,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
     var tones by remember { mutableStateOf(false) }
     var anti by remember { mutableStateOf(false) }
     var focusSet by remember { mutableStateOf(false) }
+    var leaving by remember { mutableStateOf(false) }
     var buttons by remember { mutableStateOf(false) }
     var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
     Column(Modifier.fillMaxSize()) {
@@ -604,11 +605,12 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
                 if (android.os.Build.VERSION.SDK_INT >= 30) { Divider(); SettingRow(I.plus, "Anotar con los botones") { buttons = true } }
             }
             Gap()
-            Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { store.signOut() } }
+            Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { leaving = true } }
         }
     }
     if (tones) TonesSheet { tones = false }
     if (focusSet) FocusSheet { focusSet = false }
+    if (leaving) Confirm("¿Cerrar sesión?", "Tus alarmas dejan de sonar en este teléfono hasta que entres otra vez.", "Cerrar sesión", danger = true, onClose = { leaving = false }) { store.signOut() }
     if (buttons) ButtonsSheet { buttons = false }
     if (anti) AntivisionSheet(store) { anti = false }
     if (rename) RenameSheet(store.name, "Tu nombre", { rename = false }) { store.saveName(it); rename = false }

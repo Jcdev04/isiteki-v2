@@ -720,6 +720,38 @@ En el emulador, con el servicio local y una cuenta ficticia:
 
 Sin probar: una medianoche real, y el teléfono con ahorro de batería.
 
+## 28 dic: auditoría de las alarmas y arreglos
+
+Una revisión aparte recorrió todos los casos en que una alarma suena o no.
+Los dos fallos del código que más pesaban se reprodujeron en el emulador antes
+de arreglarlos. Pruebas de la app: 100 de 100. En el emulador, cuenta ficticia:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Anotada sin red, con hora, y la app muerta | No sonaba | Suena a su minuto, y al enviarse no vuelve |
+| Hecha sin red | Volvía a sonar | No vuelve, y se envía sola en la siguiente mirada |
+| "Hecha" desde el aviso, sin red | Se perdía | Queda guardada y se envía sola |
+| Enfoque en pausa sobre esa tarea | No sonaba | Suena |
+| Tercera vez sin respuesta | Sin rastro | Queda "Sigue pendiente", sin sonido |
+| Teléfono en silencio o No molestar, con alarmas hoy | Nada lo decía | Lo dice Hoy; en vibración, no |
+| La sesión se cierra sola | Alarmas apagadas sin decirlo | Aviso |
+| "Cerrar sesión" | Un toque | Pregunta antes |
+| Tonos | Guardados por número: podían cambiar al actualizar | Por nombre, en canales nuevos |
+
+Sin probar: nada de esto en el Honor. Tampoco una actualización con sonidos
+nuevos, ni que de noche suene lo que Claude anotó hasta 65 minutos antes (solo
+la regla, con prueba).
+
+Queda pendiente, a propósito:
+
+- Reinicio sin desbloquear: no suena hasta el primer desbloqueo.
+- Ahorro de batería e inicio automático del Honor: primero se prueba allí.
+- Con los avisos en "mostrar todo", el del enfoque deja ver el título con el
+  teléfono bloqueado.
+- Dos aparatos con el mismo enfoque: uno puede pisar la pausa del otro.
+- Orden al publicar: migraciones, conector y al final la app. Sin la lectura
+  `home` en la nube, la app nueva no recibe alarmas nuevas.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

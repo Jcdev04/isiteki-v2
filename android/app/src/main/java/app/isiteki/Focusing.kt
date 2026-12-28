@@ -127,7 +127,7 @@ object Focusing {
     @Synchronized private fun keep(c: Context, f: Focus) { prefs(c).edit().putString("owner", Api.get(c).userId).putString("unsent", unsent(c).put(f.id, f.toJson()).toString()).commit() }
     @Synchronized private fun sent(c: Context, f: JSONObject) {
         val all = unsent(c)
-        if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit() }
+        if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { changedAt = SystemClock.elapsedRealtime(); all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit() }
     }
 
     /** Behind, and in order. Without connection it stays, and goes with the next load. */
@@ -160,6 +160,9 @@ object Focusing {
             .onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(c, TICK)) }
     }
 
+    /** Locked, it asks to unlock first: anyone may be holding the phone. */
+    private fun done(c: Context) = NotificationCompat.Action.Builder(0, "Hecha", broadcast(c, DONE)).setAuthenticationRequired(true).build()
+
     private fun builder(c: Context, channel: String, title: String, text: String) = NotificationCompat.Builder(c, channel)
         .setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt()).setContentTitle(title).setContentText(text)
         .setContentIntent(screen(c, false)).setCategory(NotificationCompat.CATEGORY_STOPWATCH).setOngoing(true)
@@ -183,7 +186,7 @@ object Focusing {
         if (rest) b.addAction(0, "Volver ya", broadcast(c, NEXT))
         else {
             b.addAction(0, if (f.paused) "Seguir" else "Pausar", broadcast(c, if (f.paused) RESUME else PAUSE))
-            if (f.taskId != null) b.addAction(0, "Hecha", broadcast(c, DONE))
+            if (f.taskId != null) b.addAction(done(c))
         }
         b.addAction(0, "Terminar", screen(c, true))
         if (Build.VERSION.SDK_INT >= 36) {
@@ -199,11 +202,11 @@ object Focusing {
     private fun alert(c: Context, f: Focus, sound: Boolean) {
         val back = f.phase == Phase.Ready
         val small = f.justBegun
-        val channel = if (back) Tones.channel(c, "focus_back", "Fin del descanso", R.raw.enfoque_vuelve) else Tones.channel(c, "focus_rest", "Hora de descansar", R.raw.enfoque_descansa)
+        val channel = if (back) Tones.channel(c, "enfoque_vuelve", "Fin del descanso", R.raw.enfoque_vuelve) else Tones.channel(c, "enfoque_descansa", "Hora de descansar", R.raw.enfoque_descansa)
         val b = if (back) builder(c, channel, if (small) "Ya empezaste. ¿Sigues?" else "Vuelve: ${f.title}", Phrases.of(c, Moment.Back, f.startedAt / 1000 + f.round) ?: if (small) "Un bloque de ${f.workMin} y lo dejas avanzado." else "Terminó el descanso.")
                 .setPublicVersion(builder(c, channel, "Terminó el descanso", "Vuelve cuando quieras seguir.").build())
                 .addAction(0, if (small) "Seguir ${f.workMin} min" else "Otro bloque", broadcast(c, NEXT))
-                .apply { if (f.taskId != null) addAction(0, "Hecha", broadcast(c, DONE)) }.addAction(0, "Terminar", screen(c, true))
+                .apply { if (f.taskId != null) addAction(done(c)) }.addAction(0, "Terminar", screen(c, true))
             else builder(c, channel, "Bloque ${f.round} hecho. Descansa ${f.phaseMin} min.", "Levántate y suelta el teléfono.").setOngoing(false).setTimeoutAfter(30_000L)
         manager(c).cancel(ALERT)   // so that it sounds again
         if (back) b.setStyle(NotificationCompat.BigTextStyle())   // the whole phrase, not cut
@@ -218,7 +221,7 @@ class FocusReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val c = context.applicationContext
         if (!Api.get(c).signedIn) { PlanAlarm.sessionEnded(c); return }
-        val task = Focusing.load(c)?.taskId
+        val task = Focusing.load(c)
         when (intent.action) {
             Focusing.TICK -> Focusing.tick(c)
             Focusing.PAUSE -> Focusing.pause(c)
@@ -230,10 +233,11 @@ class FocusReceiver : BroadcastReceiver() {
         }
         val result = goAsync()
         kotlin.concurrent.thread {
-            if (intent.action == Focusing.DONE && task != null && !TaskAlarm.done(c, task)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Revisa la conexión y márcala en Isiteki.")
+            val until = SystemClock.elapsedRealtime() + 7_000
             val sent = java.util.concurrent.CountDownLatch(1)
             Focusing.send(c) { sent.countDown() }
-            sent.await(7, java.util.concurrent.TimeUnit.SECONDS)
+            if (intent.action == Focusing.DONE && task?.taskId != null && !TaskAlarm.done(c, task.taskId, task.title)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Ábrela en Isiteki y márcala ahí.")
+            sent.await(until - SystemClock.elapsedRealtime(), java.util.concurrent.TimeUnit.MILLISECONDS)
             result.finish()
         }
     }

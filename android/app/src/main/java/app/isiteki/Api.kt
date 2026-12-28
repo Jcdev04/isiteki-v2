@@ -111,6 +111,7 @@ class Api private constructor(context: Context) {
             // Only a clear "no" from the service ends the session. A passing
             // failure (the service is down, a bad gateway) arrives as Offline.
             synchronized(lock) { if (g != generation) throw Stale() }
+            if (e.status !in setOf(400, 401, 403)) throw Offline(e)
             signOut()
             throw SignedOut()
         }

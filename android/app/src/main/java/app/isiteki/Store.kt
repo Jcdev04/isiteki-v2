@@ -20,6 +20,27 @@ data class NewTask(
     val durationMin: Int? = null, val priority: Int = 4, val areaId: String? = null,
 )
 
+/** What waits to be sent, as a task: seen, and ringing, before the service knows it. */
+private fun waitingTask(args: JSONObject): Task {
+    val item = args.getJSONArray("items").getJSONObject(0)
+    val day = item.str("day")
+    return Task(TaskAlarmRules.WAITING + args.getString("request_id"), item.getString("title"), null, item.str("area_id"), if (day == null) "inbox" else "day", day, item.str("start_time"),
+        if (item.has("duration_min")) item.getInt("duration_min") else null, null, false, rings = item.has("start_time"), priority = item.optInt("priority", 4), waiting = true)
+}
+
+/** What only this phone knows yet, read without opening the app: the alarms count on it. */
+class Pending(c: android.content.Context) {
+    private val prefs = c.getSharedPreferences("capture_queue", android.content.Context.MODE_PRIVATE)
+    private val owner = Api.get(c).userId
+    val tasks: List<Task> = runCatching {
+        CaptureQueue(object : Slot { override fun read(key: String) = prefs.getString(key, null); override fun write(key: String, value: String) = false }, owner).waiting().map(::waitingTask)
+    }.getOrDefault(emptyList())
+    private val ticks = runCatching { JSONArray(prefs.getString("done_$owner", "[]")).objects() }.getOrDefault(emptyList())
+    /** Marked done here: the service may still name them. The last word about each one counts. */
+    val done: Set<String> = ticks.associate { it.getString("id") to it.getBoolean("done") }.filterValues { it }.keys
+    val any = tasks.isNotEmpty() || ticks.isNotEmpty()
+}
+
 /** Everything the screens show. Loaded from the service; the app decides nothing. One for the whole app: writing from outside and the app itself see the same. */
 class Store private constructor(app: Application) : AndroidViewModel(app) {
     companion object {
@@ -90,13 +111,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     val waiting: Int get() = queued.size
     /** Captures the service did not accept. They stay until the person corrects or discards them. */
     var rejected by mutableStateOf(queue.rejected()); private set
-    private fun showQueue() { queued = waitingTasks(); rejected = queue.rejected() }
-    private fun waitingTasks() = queue.waiting().map { args ->
-        val item = args.getJSONArray("items").getJSONObject(0)
-        val day = item.str("day")
-        Task("waiting:" + args.getString("request_id"), item.getString("title"), null, item.str("area_id"), if (day == null) "inbox" else "day", day, item.str("start_time"),
-            if (item.has("duration_min")) item.getInt("duration_min") else null, null, false, rings = item.has("start_time"), priority = item.optInt("priority", 4), waiting = true)
-    }
+    private fun showQueue() { queued = waitingTasks(); rejected = queue.rejected(); TaskAlarm.queued(getApplication()) }
+    private fun waitingTasks() = queue.waiting().map(::waitingTask)
     private fun openQueue() { queue = CaptureQueue(slot, api.userId); showQueue(); completing = keptDone() }
 
     // What was marked done (or not) also waits here until the service knows it: a tick never bounces back for lack of signal.
@@ -284,6 +300,9 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** With the app closed: sends what waits, and then asks. Throws if it could not. On the main thread. */
+    suspend fun catchUp() = load()
 
     private suspend fun load() = loadTurn.withLock {
         val owner = queue.owner
@@ -570,6 +589,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             if (!mine.usable || mine.owner != api.userId) break   // never send one person's captures as another
             val args = mine.waiting().firstOrNull() ?: break
             val id = args.getString("request_id")
+            val session = api.session
             val r = try {
                 api.call("capture", JSONObject(args.toString()), write = true)
             } catch (e: Api.HttpError) {
@@ -579,7 +599,10 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             }
             writes++
             // First its place in the list, then out of the line: it is never missing from the screen.
-            if (r.optBoolean("ok")) saved = saved.with(r.optJSONArray("changed").tasks(), today)
+            if (r.optBoolean("ok")) {
+                saved = saved.with(r.optJSONArray("changed").tasks(), today)
+                TaskAlarm.sent(getApplication(), TaskAlarmRules.WAITING + id, r, timezone, session)
+            }
             val kept = if (r.optBoolean("ok")) mine.sent(id) else mine.reject(id, r.optString("message"))
             showQueue()
             if (r.optBoolean("ok")) warningsOf(r)?.let { captureSaid = it }
@@ -598,11 +621,11 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     fun complete(task: Task, done: Boolean = true) = complete(task.id, task.title, done)
 
-    /** Kept in the phone first and sent behind, like what is written. */
-    fun complete(id: String, title: String, done: Boolean = true) {
+    /** Kept in the phone first and sent behind, like what is written. False: the phone could not keep it. */
+    fun complete(id: String, title: String, done: Boolean = true): Boolean {
         if (!keepDone(completing + JSONObject().put("id", id).put("done", done).put("request_id", java.util.UUID.randomUUID().toString()))) {
             notice = "No se pudo guardar en este teléfono. Prueba otra vez."
-            return
+            return false
         }
         if (done) {
             TaskAlarm.forget(getApplication(), id, api.session)
@@ -612,6 +635,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             undo = { complete(id, title, false) }
         } else leaving = leaving - id
         refresh()
+        return true
     }
 
     /** Everything the sheet changed, in one request: all of it or nothing. */

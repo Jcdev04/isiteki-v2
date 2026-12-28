@@ -105,15 +105,16 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     val context = androidx.compose.ui.platform.LocalContext.current
-    // Checked each time the app comes back: the person may have just changed it in the phone's settings.
     var alarmProblem by remember { mutableStateOf<PlanAlarm.Problem?>(null) }
     LifecycleResumeEffect(Unit) {
         store.refresh()
         Focusing.load(context); Focusing.tick(context)
-        alarmProblem = PlanAlarm.problem(context)
         PlanAlarm.scheduleDaily(context)   // a permission may have just been given: set it again, exact this time
         onPauseOrDispose { }
     }
+    // Each time the app is in front again (from the settings, or from the bar where the phone is silenced), and when today's alarms change.
+    val inFront = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(inFront, TaskAlarm.changes) { alarmProblem = PlanAlarm.problem(context) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
     var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
     BackHandler(inner != Inner.None) {
@@ -130,7 +131,6 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
             openDay(dayFromAlarm); onAlarmDayOpened()
         }
     }
-    LaunchedEffect(TaskAlarm.doneOutside) { if (TaskAlarm.doneOutside > 0) store.refresh() }   // "Hecha" on a notice, with the app open
 
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
