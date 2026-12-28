@@ -41,14 +41,15 @@ import kotlinx.coroutines.delay
 
 private val dim = Color(0xFFB6BDCB)
 
-/** What is left, looked at four times a second. When the part ends, whoever sees it first moves it on. */
+/** What is left, in whole seconds: looked at four times a second, drawn once. When the part ends, whoever sees it first moves it on. */
 @Composable
 private fun leftOf(f: Focus): Long {
     val context = LocalContext.current
-    val left by produceState(FocusRules.left(f, System.currentTimeMillis()), f) {
+    fun whole(now: Long) = (FocusRules.left(f, now) + 999) / 1000 * 1000   // as FocusRules.face rounds it
+    val left by produceState(whole(System.currentTimeMillis()), f) {
         while (true) {
             val now = System.currentTimeMillis()
-            value = FocusRules.left(f, now)
+            value = whole(now)
             if (FocusRules.at(f, now) != f) Focusing.tick(context)
             delay(250)
         }
