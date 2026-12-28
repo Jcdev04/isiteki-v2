@@ -42,10 +42,15 @@ class TaskAlarmTest {
     @Test fun `not answered, it comes back every 10 minutes and then stops`() {
         var r = ring("a", "15:00", at(15, 0)); val rings = mutableListOf<Long>()
         while (r.at > 0) { rings += r.at; r = TaskAlarmRules.rang(r, r.at, lima) }
-        assertEquals((0..5).map { at(15, 0) + it * 600_000L }, rings)
+        assertEquals((0..2).map { at(15, 0) + it * 600_000L }, rings)
     }
     @Test fun `ten minutes more starts the count again`() =
         assertEquals(ring("a", "15:00", at(15, 40), 0), TaskAlarmRules.snoozed(ring("a", "15:00", at(15, 30), 4), at(15, 30), lima))
+    @Test fun `understood, it is quiet for good, and reading the service again does not wake it`() {
+        val r = TaskAlarmRules.answered(ring("a", "15:00", at(15, 10), 1))
+        assertEquals(ring("a", "15:00", 0), r)
+        assertEquals(listOf(r), TaskAlarmRules.merge(listOf(r), listOf(task("a", "15:00")), lima, at(15, 1), TaskAlarmRules.LATE))
+    }
     @Test fun `it never comes back on the next day`() {
         assertEquals(0L, TaskAlarmRules.rang(ring("a", "23:50", at(23, 50)), at(23, 55), lima).at)
         assertEquals(0L, TaskAlarmRules.snoozed(ring("a", "23:50", 0), at(23, 50), lima).at)

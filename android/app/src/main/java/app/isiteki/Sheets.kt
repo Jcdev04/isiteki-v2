@@ -159,6 +159,25 @@ fun durationText(min: Int): String = when {
     else -> "${min / 60} h ${min % 60}"
 }
 
+/** Each touch sounds and stays chosen. */
+@Composable
+fun TonesSheet(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var chosen by remember { mutableStateOf(Tones.chosen(context)) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { Tones.stop() } }
+    Sheet("Sonido de los avisos", "Toca uno para oírlo. Usa el volumen de llamada.", onClose = onClose) {
+        Ringtone.entries.forEach { t ->
+            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).clickable { chosen = t; Tones.choose(context, t); Tones.play(context, t) }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(I.bell, if (t == chosen) C.ink else C.soft); GapW(14.dp)
+                Text(t.label, Modifier.weight(1f), style = T.row)
+                if (t == chosen) Icon(I.check, C.done, modifier = Modifier.named("Elegido"))
+            }
+        }
+        Gap()
+        MainButton("Listo", icon = I.check, onClick = onClose)
+    }
+}
+
 /** What was deleted, after its "Deshacer" is gone: each one can come back to where it was. */
 @Composable
 fun DeletedSheet(store: Store, onClose: () -> Unit) {

@@ -651,6 +651,15 @@ Sin probar: teléfono real, base de la nube, conector desplegado
 (`smoke.mjs`), varias conexiones a la vez (piden Docker),
 "Mañana descanso" y la medianoche con la app abierta.
 
+## 28 de diciembre: avisos propios (spec 08, C)
+
+En el emulador, con el teléfono en uso: el aviso sonó a su hora con el tono
+propio, por el volumen de llamada (`USAGE_NOTIFICATION_RINGTONE`), con el
+nombre de la tarea y "Entendido", "En 10 min" y "Hecha".
+
+Sin probar: cómo se oyen los tonos en el teléfono real, No molestar, y el
+aviso de planificar con su tono nuevo.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

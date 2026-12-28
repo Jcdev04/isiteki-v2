@@ -2,14 +2,11 @@ package app.isiteki
 
 import android.app.AlarmManager
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -18,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,8 +49,8 @@ object TaskAlarmRules {
     const val AGAIN = 10 * 60_000L
     const val LATE = 30 * 60_000L
     const val LEASE = 60_000L
-    /** Without an answer it comes back every 10 minutes, for about an hour. Then it stops: the task is still in Hoy. */
-    const val MAX_UNANSWERED = 6
+    /** Without an answer it comes back every 10 minutes, three times in all. Then it stops: the task is still in Hoy. */
+    const val MAX_UNANSWERED = 3
 
     fun millis(day: String, start: String, zone: ZoneId): Long =
         LocalDate.parse(day).atTime(LocalTime.parse(start)).atZone(zone).toInstant().toEpochMilli()
@@ -105,6 +103,9 @@ object TaskAlarmRules {
     /** "En 10 minutos": the person answered, so the count starts again. */
     fun snoozed(r: TaskRing, now: Long, zone: ZoneId): TaskRing = r.copy(at = again(r, now, zone), unanswered = 0)
 
+    /** "Entendido": it was time to start, and the person knows. It does not come back; the task is still pending. */
+    fun answered(r: TaskRing): TaskRing = r.copy(at = 0, unanswered = 0)
+
     private fun again(r: TaskRing, now: Long, zone: ZoneId): Long {
         val next = now + AGAIN
         return if (java.time.Instant.ofEpochMilli(next).atZone(zone).toLocalDate().toString() == r.day) next else 0
@@ -113,7 +114,6 @@ object TaskAlarmRules {
 
 /** Keeps in the phone the alarms of the tasks, the same ones the service has. */
 object TaskAlarm {
-    private const val CHANNEL = "task"
     private const val RING = 3
     private const val OPEN = 4
     private const val REFRESH = 5
@@ -122,6 +122,14 @@ object TaskAlarm {
     const val NOTIFICATION = 11
     const val EXTRA_ID = "task"
     const val EXTRA_RETRY = "retry"
+    const val EXTRA_START = "start"
+    const val EXTRA_DAY = "day"
+    const val OK = "app.isiteki.OK"
+    const val LATER = "app.isiteki.LATER"
+    const val DONE = "app.isiteki.DONE"
+
+    /** Grows when a task was done from a notice: the open screens ask again. */
+    var doneOutside by mutableStateOf(0); private set
 
     private val lock = Any()
     private fun prefs(c: Context) = c.getSharedPreferences("task_alarms", Context.MODE_PRIVATE)
@@ -230,10 +238,23 @@ object TaskAlarm {
     }
 
     /** "En 10 minutos", for the hour that was on screen. If it moved meanwhile, its new hour is already set. */
-    fun snooze(c: Context, seen: TaskRing) = synchronized(lock) {
+    fun snooze(c: Context, seen: TaskRing) = answer(c, seen) { TaskAlarmRules.snoozed(it, System.currentTimeMillis(), zone(c)) }
+    fun understood(c: Context, seen: TaskRing) = answer(c, seen, TaskAlarmRules::answered)
+
+    private fun answer(c: Context, seen: TaskRing, how: (TaskRing) -> TaskRing) = synchronized(lock) {
         val r = find(c, seen.id)
-        if (r != null && r.day == seen.day && r.start == seen.start) update(c, TaskAlarmRules.snoozed(r, System.currentTimeMillis(), zone(c)))
+        if (r != null && r.day == seen.day && r.start == seen.start) update(c, how(r))
         silence(c, seen.id)   // last: once it is quiet, the next one is already kept
+    }
+
+    /** Marks it done from outside the app. False: it could not be saved, or it is not known. Not for the main thread. */
+    fun done(c: Context, id: String): Boolean {
+        val api = Api.get(c)
+        val session = api.session
+        val ok = try { api.askQuickly { api.call("complete", JSONObject().put("id", id).put("done", true), write = true) }?.optBoolean("ok") == true }
+                 catch (e: SignedOut) { PlanAlarm.sessionEnded(c); false } catch (e: java.util.concurrent.CancellationException) { return true }   // someone else is here now: nothing to say
+        if (ok) { forget(c, id, session); android.os.Handler(android.os.Looper.getMainLooper()).post { doneOutside++ } }
+        return ok
     }
 
     private fun remove(c: Context, id: String) {
@@ -275,15 +296,6 @@ object TaskAlarm {
     /** Signing out: nothing of that person rings or stays. */
     fun cancelAll(c: Context) = synchronized(lock) { c.getSystemService(AlarmManager::class.java).cancel(refresh(c)); kept(c).forEach { remove(c, it.id) }; prefs(c).edit().clear().commit(); changes++ }
 
-    fun channel(c: Context): NotificationManager {
-        val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Alarmas de tareas", NotificationManager.IMPORTANCE_HIGH).apply {
-            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-            enableVibration(true)
-        })
-        return nm
-    }
-
     /** Locked with a PIN, a pattern or a fingerprint: anyone may be holding the phone. */
     fun locked(c: Context) = c.getSystemService(android.app.KeyguardManager::class.java).run { isDeviceLocked || (isDeviceSecure && isKeyguardLocked) }
 
@@ -291,17 +303,37 @@ object TaskAlarm {
         val open = PendingIntent.getActivity(c, OPEN,
             Intent(c, TaskAlarmActivity::class.java).setData(Uri.parse("isiteki:task/${r.id}")).putExtra(EXTRA_ID, r.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Tienes una tarea")   // never which one: the phone may be locked while it sounds
+        // Locked, anyone may be holding the phone: never which task, nor marking it.
+        fun notice(secret: Boolean) = Notification.Builder(c, Tones.taskChannel(c))
+            .setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
+            .setContentTitle(if (secret) "Tienes una tarea" else r.title)
             .setContentText("Es la hora: ${clock(r.start)}")
             .setCategory(Notification.CATEGORY_ALARM)
-            .setFullScreenIntent(open, true)
             .setContentIntent(open)
-            .setTimeoutAfter(3 * 60 * 1000L)            // rings up to 3 minutes
+            .addAction(button(c, r, OK, "Entendido")).addAction(button(c, r, LATER, "En 10 min"))
+            .apply { if (!secret) addAction(button(c, r, DONE, "Hecha")) }
+        val n = notice(locked(c))
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(notice(true).build())
+            .setFullScreenIntent(open, true)
+            .setTimeoutAfter(45_000L)                   // like a call: it rings 45 seconds
             .build()
         n.flags = n.flags or Notification.FLAG_INSISTENT   // keeps sounding until answered
-        runCatching { channel(c).notify(r.id, NOTIFICATION, n) }
+        runCatching { c.getSystemService(NotificationManager::class.java).notify(r.id, NOTIFICATION, n) }
+    }
+
+    private fun button(c: Context, r: TaskRing, what: String, text: String): Notification.Action {
+        val go = PendingIntent.getBroadcast(c, RING, Intent(c, TaskAnswerReceiver::class.java).setAction(what).setData(Uri.parse("isiteki:task/${r.id}"))
+            .putExtra(EXTRA_ID, r.id).putExtra(EXTRA_DAY, r.day).putExtra(EXTRA_START, r.start), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Action.Builder(null as android.graphics.drawable.Icon?, text, go)
+            .apply { if (what == DONE && android.os.Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(true) }.build()
+    }
+
+    /** Something went wrong with the app closed: said without sound. */
+    fun tell(c: Context, title: String, text: String) {
+        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(c, Tones.quietChannel(c, "info", "Mensajes")).setSmallIcon(R.drawable.ic_notice).setContentTitle(title).setContentText(text)
+            .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_SECRET).build()
+        runCatching { c.getSystemService(NotificationManager::class.java).notify(12, n) }
     }
 }
 
@@ -328,6 +360,28 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                 TaskAlarm.ringTaken(c, taken, session)
             } finally {
                 result.finish()
+            }
+        }
+    }
+}
+
+/** "Entendido", "En 10 min" and "Hecha", touched on the notice itself. */
+class TaskAnswerReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val c = context.applicationContext
+        val id = intent.getStringExtra(TaskAlarm.EXTRA_ID) ?: return
+        val seen = TaskAlarm.find(c, id)?.copy(day = intent.getStringExtra(TaskAlarm.EXTRA_DAY) ?: return, start = intent.getStringExtra(TaskAlarm.EXTRA_START) ?: return)
+        if (seen == null) { TaskAlarm.silence(c, id); return }
+        when (intent.action) {
+            TaskAlarm.OK -> TaskAlarm.understood(c, seen)
+            TaskAlarm.LATER -> TaskAlarm.snooze(c, seen)
+            TaskAlarm.DONE -> {
+                TaskAlarm.silence(c, id)
+                val result = goAsync()
+                thread {
+                    try { if (!TaskAlarm.done(c, id)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Revisa la conexión y márcala en Isiteki.") }
+                    finally { result.finish() }
+                }
             }
         }
     }
@@ -390,7 +444,7 @@ abstract class OverLockActivity : ComponentActivity() {
 }
 
 /**
- * Full screen: the hour, the task, and two answers. With the phone locked it
+ * Full screen: the hour, the task, and three answers. With the phone locked it
  * does not say which task, nor lets anyone mark it: that asks to unlock.
  */
 class TaskAlarmActivity : OverLockActivity() {
@@ -431,14 +485,10 @@ class TaskAlarmActivity : OverLockActivity() {
         TaskAlarm.silence(this, r.id)
         savingId = r.id; problem = null
         val c = applicationContext
-        val api = Api.get(c)
-        val session = api.session
         // Not tied to this screen: closed halfway, the task is saved and its alarm still goes.
         answers.launch {
-            val ok = try { api.call("complete", JSONObject().put("id", r.id).put("done", true), write = true).optBoolean("ok") }
-                     catch (e: java.util.concurrent.CancellationException) { finish(); return@launch } catch (e: Exception) { false }
+            val ok = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { TaskAlarm.done(c, r.id) }
             if (savingId == r.id) savingId = null
-            if (ok) TaskAlarm.forget(c, r.id, session)
             if (shown?.id != r.id) return@launch   // another task is on screen now
             if (ok) finish()
             else problem = "No se pudo guardar. Revisa la conexión y prueba otra vez."
@@ -465,14 +515,13 @@ class TaskAlarmActivity : OverLockActivity() {
                         maxLines = 5, overflow = TextOverflow.Ellipsis)
                     problem?.let { Gap(16.dp); Text(it, style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.dangerInk, textAlign = TextAlign.Center) }
                 }
-                if (locked) MainButton("Desbloquear para verla") { unlock(r) }
-                else MainButton(if (saving) "Guardando…" else "Hecha", enabled = !saving, icon = I.check) { done(r) }
-                if (!saving && TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0) {
-                    Gap(8.dp)
-                    Quiet("En 10 minutos", C.streakInk, Modifier.fillMaxWidth()) {
-                        TaskAlarm.snooze(this@TaskAlarmActivity, r)
-                        finish()
-                    }
+                val again = TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0
+                MainButton(if (saving) "Guardando…" else "Entendido", enabled = !saving, icon = I.check) { TaskAlarm.understood(this@TaskAlarmActivity, r); finish() }
+                Gap(8.dp)
+                if (!saving) Row(horizontalArrangement = rowArrangement) {
+                    if (again) EdgeButton("En 10 min", modifier = Modifier.weight(1f), edge = false) { TaskAlarm.snooze(this@TaskAlarmActivity, r); finish() }
+                    if (locked) EdgeButton("Ver cuál es", modifier = Modifier.weight(1f), edge = false) { unlock(r) }
+                    else EdgeButton("Hecha", modifier = Modifier.weight(1f), edge = false) { done(r) }
                 }
             }
         }

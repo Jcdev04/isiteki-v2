@@ -557,6 +557,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
     var askLeave by remember { mutableStateOf(false) }
     var inviting by remember { mutableStateOf(false) }
     var withCode by remember { mutableStateOf(false) }
+    var tones by remember { mutableStateOf(false) }
     var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
     Column(Modifier.fillMaxSize()) {
         Header("Perfil", onBack = onBack)
@@ -581,6 +582,8 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
             }
             Gap()
             Card {
+                SettingRow(I.bell, "Sonido de los avisos", Tones.chosen(context).label) { tones = true }
+                Divider()
                 SettingRow(I.alarm, "Alarma para planificar", clockAt(alarmAt.first * 60 + alarmAt.second)) {
                     android.app.TimePickerDialog(context, { _, h, m -> PlanAlarm.setTime(context, h, m); alarmAt = h to m },
                         alarmAt.first, alarmAt.second, false).show()
@@ -597,6 +600,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
             Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { store.signOut() } }
         }
     }
+    if (tones) TonesSheet { tones = false }
     if (rename) RenameSheet(store.name, "Tu nombre", { rename = false }) { store.saveName(it); rename = false }
     if (partnerSheet) {
         if (has) PartnerSheet(store, onClose = { partnerSheet = false }) { partnerSheet = false; askLeave = true }

@@ -182,7 +182,10 @@ Cada entrega se prueba en el teléfono antes de la siguiente.
 
 **28 de diciembre.** B se construyó junto con D: sin "elegida" ni "anotada"
 en la lista, la pantalla vieja de planificar la contradecía. A, B y D están
-probadas solo en el emulador; siguen pendientes el teléfono y la nube. Falta C.
+probadas solo en el emulador; siguen pendientes el teléfono y la nube.
+
+C quedó hecha ese mismo día. El tono se elige en Perfil, tocando cada uno
+para oírlo: Impulso, Faro o Firme. Los genera `tools/make-tones.py`.
 
 ## Está lista cuando
 

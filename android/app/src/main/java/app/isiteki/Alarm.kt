@@ -2,14 +2,11 @@ package app.isiteki
 
 import android.app.AlarmManager
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -81,7 +78,6 @@ object AlarmTimes {
 }
 
 object PlanAlarm {
-    private const val CHANNEL = "plan"
     private const val DAILY = 1
     private const val REPEAT = 2
     const val NOTIFICATION = 10
@@ -181,26 +177,16 @@ object PlanAlarm {
         c.getSharedPreferences("last_copy", Context.MODE_PRIVATE).edit().clear().apply()
     }
 
-    private fun channel(c: Context): NotificationManager {
-        val nm = c.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Alarma de planificar", NotificationManager.IMPORTANCE_HIGH).apply {
-            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-            enableVibration(true)
-        })
-        return nm
-    }
-
     /** Something the phone needs so the alarm can ring, said in one line, and where to fix it. */
     class Problem(val text: String, val fix: Intent)
 
     fun problem(c: Context): Problem? {
-        val nm = channel(c)
-        TaskAlarm.channel(c)
+        val nm = c.getSystemService(NotificationManager::class.java)
+        val channels = listOf(Tones.planChannel(c), Tones.taskChannel(c))
         val pkg = Uri.parse("package:" + c.packageName)
         // Below "default" a channel makes no sound: it was silenced in the phone's settings.
         fun silent(id: String) = nm.getNotificationChannel(id).let { it != null && (it.importance < NotificationManager.IMPORTANCE_DEFAULT || it.sound == null) }
-        if (!nm.areNotificationsEnabled() || silent(CHANNEL) || silent("task"))
+        if (!nm.areNotificationsEnabled() || channels.any(::silent))
             return Problem("Las alarmas no pueden sonar: los avisos están apagados o en silencio.",
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
         if (Build.VERSION.SDK_INT >= 31 && !c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
@@ -215,25 +201,34 @@ object PlanAlarm {
     /** Rings, and leaves the next one set: again in 30 minutes, for this same date. Not if that person left meanwhile. */
     fun ring(c: Context, session: Int, day: String, partnerLine: String?, streakLine: String?) = synchronized(this) {
         if (Api.get(c).session != session) return@synchronized
-        val nm = channel(c)
         val open = PendingIntent.getActivity(c, 1,
             Intent(c, AlarmActivity::class.java).putExtra(EXTRA_DAY, day).putExtra(EXTRA_PARTNER, partnerLine).putExtra(EXTRA_STREAK, streakLine)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = Notification.Builder(c, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        val n = Notification.Builder(c, Tones.planChannel(c))
+            .setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
             .setContentTitle("Hora de planificar mañana")
             .setContentText("Tienes hasta las 11:59 pm")   // the partner's name only on the screen, unlocked
             .setCategory(Notification.CATEGORY_ALARM)
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .setTimeoutAfter(3 * 60 * 1000L)            // rings up to 3 minutes
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Planificar ahora", PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java)
+                .putExtra(EXTRA_DAY, day).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "En 30 min", PendingIntent.getBroadcast(c, 3, Intent(c, PlanLaterReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE)).build())
+            .setTimeoutAfter(45_000L)                   // like a call: it rings 45 seconds
             .build()
         n.flags = n.flags or Notification.FLAG_INSISTENT   // keeps sounding until answered
-        runCatching { nm.notify(NOTIFICATION, n) }
+        runCatching { c.getSystemService(NotificationManager::class.java).notify(NOTIFICATION, n) }
         scheduleRepeat(c, day)
     }
+}
+
+/** "En 30 min" on the notice: only quiet, the next ring is already set. */
+class PlanLaterReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = context.getSystemService(NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
 }
 
 /** The alarm fires: ask the service first; ring only if tomorrow is still not confirmed. */

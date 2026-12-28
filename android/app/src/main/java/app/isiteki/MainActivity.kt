@@ -110,7 +110,14 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     }
     fun openDay(which: String) { day = which; inner = Inner.Day }
     LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
-    LaunchedEffect(dayFromAlarm) { if (dayFromAlarm != null) { openDay(dayFromAlarm); onAlarmDayOpened() } }
+    LaunchedEffect(dayFromAlarm) {
+        if (dayFromAlarm != null) {
+            context.getSystemService(android.app.NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
+            PlanAlarm.cancelRepeat(context)
+            openDay(dayFromAlarm); onAlarmDayOpened()
+        }
+    }
+    LaunchedEffect(TaskAlarm.doneOutside) { if (TaskAlarm.doneOutside > 0) store.refresh() }   // "Hecha" on a notice, with the app open
 
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
