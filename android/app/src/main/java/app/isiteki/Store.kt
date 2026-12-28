@@ -25,6 +25,47 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     companion object {
         private var one: Store? = null
         fun get(c: android.content.Context): Store = one ?: Store(c.applicationContext as Application).also { one = it }
+
+        private fun copies(c: android.content.Context) = c.getSharedPreferences("last_copy", android.content.Context.MODE_PRIVATE)
+
+        /** Noted before asking for `home`: whose it is, and of which moment. On the main thread, like `arrived`. */
+        class Asked(c: android.content.Context) {
+            val session = Api.get(c).session
+            val owner = Api.get(c).userId
+            // The moment is taken before asking. If the load crosses midnight, the
+            // data comes out marked as of the day before and is loaded again: the safe side.
+            val moment: java.time.Instant = java.time.Instant.now()
+            val elapsed = android.os.SystemClock.elapsedRealtime()
+            internal val writes = one?.writes ?: 0
+        }
+
+        /**
+         * The phone woke up by itself and asked. The alarms are set, and the
+         * copy is left ready: the first opening of the day is already of today.
+         */
+        fun arrived(c: android.content.Context, home: JSONObject, asked: Asked) {
+            if (Api.get(c).session != asked.session) return
+            TaskAlarm.sync(c, home.optJSONArray("alarms").tasks(), home.optString("timezone"), asked.elapsed, asked.session)
+            val open = one
+            // Something is being written or loaded: that is newer than this answer.
+            if (open != null && (open.reloading || open.changing.isNotEmpty() || open.writes != asked.writes || open.queue.owner != asked.owner)) return
+            keep(c, home, asked)
+            open?.show(home, live = true)
+        }
+
+        /** Kept under the person it was loaded for, and never without one. */
+        private fun keep(c: android.content.Context, home: JSONObject, asked: Asked) {
+            val zone = home.optString("timezone")
+            home.put("saved_at", System.currentTimeMillis()).put("loaded_on", dayAt(asked.moment, zone))
+            if (asked.owner.isNotEmpty()) copies(c).edit().putString("home_" + asked.owner, home.toString()).apply()
+            // The alarm keeps the last thing the service said, for when it cannot ask.
+            PlanAlarm.remember(c, home.getString("tomorrow"), zone, home.getJSONObject("summary").getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed"))
+        }
+
+        private fun dayAt(moment: java.time.Instant, zoneName: String): String {
+            val zone = runCatching { java.time.ZoneId.of(zoneName) }.getOrDefault(java.time.ZoneId.systemDefault())
+            return moment.atZone(zone).toLocalDate().toString()
+        }
     }
     val api = Api.get(app)
 
@@ -135,7 +176,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         if (copyPrefs.all.keys.any { it.startsWith("copy_") }) copyPrefs.edit().clear().apply()   // the copy of an older version: it had another shape
         if (signedIn) {
             runCatching { copyPrefs.getString("home_" + queue.owner, null)?.let { show(JSONObject(it), live = false) } }
-            refresh()
+            // With a copy the screens ask when they are seen, and what waits leaves as soon as there is network: once, not twice.
+            if (today.isEmpty()) refresh()
         }
         // When the connection comes back, send what was waiting and reload.
         val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
@@ -248,24 +290,15 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         while (true) {
             send()
             val before = writes
-            // The moment is taken before asking. If the load crosses midnight, the
-            // data comes out marked as of the day before and is loaded again: the safe side.
-            val startedAt = java.time.Instant.now()
-            val session = api.session
-            val asked = android.os.SystemClock.elapsedRealtime()
+            val asked = Asked(getApplication())
             val home = api.call("home")   // everything the app shows, in one trip
             if (!home.optBoolean("ok")) throw java.io.IOException("the service does not know this reading yet")
             if (before != writes) continue   // something was written meanwhile: this is already old
-            if (owner != queue.owner || session != api.session) return@withLock   // nobody else's data on this screen
-            val zone = home.optString("timezone")
-            TaskAlarm.sync(getApplication(), home.optJSONArray("alarms").tasks(), zone, asked, session)
-            Focusing.adopt(getApplication(), home.optJSONObject("focus")?.optJSONObject("current"), asked)
-            home.put("saved_at", System.currentTimeMillis()).put("loaded_on", dayAt(startedAt, zone))
+            if (owner != queue.owner || asked.session != api.session) return@withLock   // nobody else's data on this screen
+            TaskAlarm.sync(getApplication(), home.optJSONArray("alarms").tasks(), home.optString("timezone"), asked.elapsed, asked.session)
+            Focusing.adopt(getApplication(), home.optJSONObject("focus")?.optJSONObject("current"), asked.elapsed)
+            keep(getApplication(), home, asked)
             show(home, live = true)
-            // Kept under the person it was loaded for, and never without one.
-            if (owner.isNotEmpty()) copyPrefs.edit().putString("home_$owner", home.toString()).apply()
-            // The alarm keeps the last thing the service said, for when it cannot ask.
-            PlanAlarm.remember(getApplication(), tomorrow, timezone, tomorrowConfirmed)
             if (streak?.optBoolean("has_partner") == true) inviteCode = null   // that code is used
             break
         }
@@ -322,11 +355,6 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     fun minutesNow(): Int {
         val zone = runCatching { java.time.ZoneId.of(timezone) }.getOrDefault(java.time.ZoneId.systemDefault())
         return java.time.ZonedDateTime.now(zone).let { it.hour * 60 + it.minute }
-    }
-
-    private fun dayAt(moment: java.time.Instant, zoneName: String): String {
-        val zone = runCatching { java.time.ZoneId.of(zoneName) }.getOrDefault(java.time.ZoneId.systemDefault())
-        return moment.atZone(zone).toLocalDate().toString()
     }
 
     private var doneThere by mutableStateOf<Pair<String, List<Task>>?>(null)

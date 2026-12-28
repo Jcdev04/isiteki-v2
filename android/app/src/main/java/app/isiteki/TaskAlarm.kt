@@ -412,18 +412,20 @@ class TaskRefreshReceiver : BroadcastReceiver() {
         TaskAlarm.lookAgain(c)
         TaskAlarm.setAgain(c)
         Focusing.send(c)
-        val asked = SystemClock.elapsedRealtime()
+        val asked = Store.Companion.Asked(c)
         val result = goAsync()
         thread {
             try {
-                val a = api.askQuickly { api.call("alarms") }
+                val a = api.askQuickly { api.call("home") }   // the alarms, and with them the copy the app opens with
                 if (a?.optBoolean("ok") == true)
-                    TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, session)
+                    kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.Main) { Store.arrived(c, a, asked) }
                 else if (a == null && api.session == session && !intent.getBooleanExtra(TaskAlarm.EXTRA_RETRY, false)) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
             } catch (e: SignedOut) {
                 PlanAlarm.sessionEnded(c)
             } catch (e: java.util.concurrent.CancellationException) {
                 // someone else signed in meanwhile: this answer is nobody's
+            } catch (e: Exception) {
+                android.util.Log.w("isiteki", "the look failed: ${e.javaClass.simpleName}")   // the alarms already set stay set
             } finally {
                 result.finish()
             }
