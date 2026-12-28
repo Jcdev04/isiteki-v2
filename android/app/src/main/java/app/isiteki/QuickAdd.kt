@@ -118,6 +118,8 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     val w = remember(standing) { Writing() }
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    fun atEnd(s: String) = androidx.compose.ui.text.input.TextFieldValue(s, androidx.compose.ui.text.TextRange(s.length))
+    var field by remember { mutableStateOf(atEnd(text)) }
     val writing = focused || text.isNotEmpty()
     // Closing the keyboard ends the writing: the buttons go, unless something is written. Choosing a date or an hour closes it too, and is not that.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -126,7 +128,7 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     val keyboardControl = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { if (atOnce) { focus.requestFocus(); keyboardControl?.show() } }
     LaunchedEffect(keyboard) { if (wasOpen && !keyboard && w.choosing == null) focusManager.clearFocus(); wasOpen = keyboard }
-    androidx.activity.compose.BackHandler(focused && !keyboard) { focusManager.clearFocus() }   // a floating keyboard takes no room: back closes the writing too
+    androidx.activity.compose.BackHandler(focused && !keyboard && !atOnce) { focusManager.clearFocus() }   // a floating keyboard takes no room: back closes the writing too
 
     val today = store.clockToday
     val areas = store.areas.map { it.id to it.name }
@@ -151,11 +153,12 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
             Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
                 if (text.isEmpty()) Text(hint, style = T.row, color = C.hint, fontWeight = FontWeight.Medium, maxLines = 1)
                 BasicTextField(
-                    value = text,
-                    onValueChange = { new ->
+                    value = if (field.text == text) field else atEnd(text),   // text that came from elsewhere: go on writing after it
+                    onValueChange = { value ->
+                        val new = value.text
                         // Enter on a keyboard that writes it instead of sending: it sends too. A pasted list keeps its lines.
                         val enter = new.length == text.length + 1 && new.count { it == '\n' } == text.count { it == '\n' } + 1
-                        if (enter) send() else onText(new.take(6500))
+                        if (enter) send() else { field = value; onText(new.take(6500)) }
                     },
                     textStyle = T.row.copy(fontWeight = FontWeight.Medium), maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),

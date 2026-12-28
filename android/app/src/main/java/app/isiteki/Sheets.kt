@@ -207,6 +207,23 @@ fun FocusSheet(onClose: () -> Unit) {
     }
 }
 
+/** The system's own shortcut: only the person can turn it on, in the settings of the phone. */
+@Composable
+fun ButtonsSheet(onClose: () -> Unit) {
+    val context = LocalContext.current
+    Sheet("Anotar con los botones", "Mantén presionados los dos botones de volumen y anota encima de cualquier app.", onClose = onClose) {
+        listOf("En Accesibilidad, entra a \"Anotar en Isiteki\".", "Activa su atajo y elige las teclas de volumen.", "Vuelve y pruébalo: los dos botones a la vez.").forEachIndexed { i, step ->
+            Text("${i + 1}. $step", Modifier.padding(vertical = 6.dp), style = T.row)
+        }
+        Gap(8.dp)
+        Text("Isiteki no lee tus teclas ni tu pantalla.", style = T.second)
+        Gap(20.dp)
+        MainButton("Abrir Accesibilidad", icon = I.next) { runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; onClose() }
+        // YouTube and others shrink into a small window when something opens on top. Without that permission the video goes on in its place.
+        Quiet("¿El video se encoge? Quítale la ventana flotante", C.soft, Modifier.fillMaxWidth()) { runCatching { context.startActivity(android.content.Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; onClose() }
+    }
+}
+
 /** Each touch sounds and stays chosen. */
 @Composable
 fun TonesSheet(onClose: () -> Unit) {

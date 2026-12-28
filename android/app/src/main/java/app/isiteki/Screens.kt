@@ -557,6 +557,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
     var tones by remember { mutableStateOf(false) }
     var anti by remember { mutableStateOf(false) }
     var focusSet by remember { mutableStateOf(false) }
+    var buttons by remember { mutableStateOf(false) }
     var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
     Column(Modifier.fillMaxSize()) {
         Header("Perfil", onBack = onBack)
@@ -600,6 +601,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
                 SettingRow(I.target, "Enfoque", Focusing.lengths(context).let { "${it.first} / ${it.second}" } + " · " + Phrases.voice(context).label) { focusSet = true }
                 Divider()
                 SettingRow(I.flame, "Tu antivisión", if (store.antivision.isBlank()) "Sin escribir" else null) { anti = true }
+                if (android.os.Build.VERSION.SDK_INT >= 30) { Divider(); SettingRow(I.plus, "Anotar con los botones") { buttons = true } }
             }
             Gap()
             Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { store.signOut() } }
@@ -607,6 +609,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
     }
     if (tones) TonesSheet { tones = false }
     if (focusSet) FocusSheet { focusSet = false }
+    if (buttons) ButtonsSheet { buttons = false }
     if (anti) AntivisionSheet(store) { anti = false }
     if (rename) RenameSheet(store.name, "Tu nombre", { rename = false }) { store.saveName(it); rename = false }
     if (partnerSheet) {

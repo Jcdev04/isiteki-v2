@@ -683,7 +683,23 @@ en vez de "Vuelve".
 
 Sin probar: teléfono real (Honor puede cerrar la app o no mostrar el
 temporizador en la barra), un bloque completo de 25 minutos, reiniciar a
-mitad de un bloque, el botón de ajustes rápidos y la nube.
+mitad de un bloque y la nube.
+
+### Anotar con los botones de volumen, encima de un video
+
+En el emulador, con YouTube y un video real:
+
+- Activado desde los ajustes del sistema, como lo haría Jesús.
+- Los dos botones abren el campo. YouTube encoge el video a su ventana
+  flotante; sin ese permiso, sigue en su sitio, corriendo y con sonido.
+- El botón de ajustes rápidos abre el campo sin encoger el video.
+- "Atrás" vuelve al video y lo escrito a medias se conserva.
+- Corregido: al abrirlo dos veces se apilaban dos campos.
+- Tiempo hasta ver el campo, en el emulador: 0,4 s con la app en memoria;
+  en frío, 1,2 s con el código compilado y 3 s recién instalada.
+
+Sin probar: el Honor (sus ajustes pueden tener otros nombres), y los botones
+con el teléfono bloqueado.
 
 ## Cómo repetir todo
 

@@ -69,6 +69,14 @@ días. Por eso **solo aparecen al dudar**, y siempre con algo que tocar:
 
 - **Atajo del ícono, botón de ajustes rápidos y "Compartir"** abren solo el
   campo, con el teclado arriba, también con el teléfono bloqueado.
+- **Los dos botones de volumen, presionados juntos**, abren el mismo campo
+  encima de cualquier app (Android 11 o más). Es el atajo de Accesibilidad del
+  sistema: se activa una vez, desde Perfil → "Anotar con los botones", e
+  Isiteki no lee teclas ni pantalla. Si un video se encoge al anotar, se le
+  quita a esa app la ventana flotante y sigue en su sitio.
+- Lo que queda a medias al cerrar el campo sigue ahí la próxima vez.
+- Lo escrito en Hoy es de hoy; lo escrito en Inbox, del Inbox (decisión de
+  Jesús).
 - **Completar funciona sin conexión** y se envía solo, como anotar.
 - Las recargas automáticas no molestan con avisos.
 - El primer toque de la mañana ya no se pierde.
