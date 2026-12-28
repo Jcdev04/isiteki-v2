@@ -883,6 +883,46 @@ del teléfono (título y "Hecha" con la pantalla bloqueada; alarmas sin
 dueño). Preocupa la batería: unas 96 búsquedas exactas al día, aunque no
 haya tareas. Se pidió espaciarlas de noche y medir en un teléfono real.
 
+## Decimoctava ronda: los arreglos del 23 de diciembre
+
+El 28 de diciembre, Codex revisó `86b9375..3a2f437`: los arreglos de las
+rondas 15 a 17, dos migraciones nuevas y la app 0.2.1 que Jesús ya usa.
+Es lo que lleva el PR `develop` → `main`. Informe:
+`diseno/auditorias/auditoria-codex-16.md`.
+
+**Resuelto:** con el teléfono bloqueado ya no se ve el título ni se puede
+marcar "Hecha"; las alarmas tienen dueño; una alarma no suena dos veces;
+toda alarma movida desde Claude avisa; se quitaron del repositorio el
+identificador del proyecto y la tarea real. Las migraciones no cambian
+filas y recuperar una tarea eliminada no trae las de otra persona.
+
+**Queda, grave pero raro:** si hay dos pantallas de la app abiertas y
+cambia la cuenta en una, la otra puede guardar tareas de la persona nueva
+en la copia de la anterior. Solo con un teléfono compartido. Codex no
+uniría el PR a `main` hasta arreglarlo.
+
+**Pronto:** "Planificar ahora" con el teléfono bloqueado cancela la
+repetición; dos huecos al cerrar sesión; una tarea de las 11:20 pm
+anotada tarde puede no sonar; `tools/new-key.mjs` todavía imprime la
+clave.
+
+## Decimonovena ronda: escribir una tarea en una línea (spec 08)
+
+El 28 de diciembre, Codex revisó `3a2f437..2bd46c0`: la entrega A de la
+spec 08 (fecha, hora, duración, prioridad y área en una línea),
+prioridades, pasos de 15 minutos y cruces que avisan en vez de bloquear.
+Informe: `diseno/auditorias/auditoria-codex-17.md`.
+
+**Grave pero raro:** el aviso de un cruce queda en memoria al cerrar
+sesión; la siguiente persona que entre en el mismo teléfono puede verlo,
+con los dos títulos. Se arregla borrándolo al salir.
+
+**Pronto:** "tornillos 3/8" se vuelve 3 de agosto; quitar una hora puede
+cambiarla; una duración que no cabe se pierde sin aviso; una captura
+puede quedarse sin alarma si se corta internet; algunos cruces no se
+muestran; P1 puede quedar detrás de P4; el README del servicio sugiere
+probar contra la base real (regla 6).
+
 ## Respuesta completa de Codex · primera ronda
 
 
