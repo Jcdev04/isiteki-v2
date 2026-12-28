@@ -7,4 +7,11 @@
         <!-- The clock and calendar pickers in the app's ink, not the system teal. -->
         <item name="android:colorAccent">#111827</item>
     </style>
+    <!-- Only the field, over whatever was open. -->
+    <style name="Theme.Isiteki.Capture" parent="Theme.Isiteki">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Toast</item>
+    </style>
 </resources>

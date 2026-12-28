@@ -48,6 +48,10 @@ se compila en la versión real, donde solo se entra con Google.
 | `Store.kt` | La lista de tareas, los cambios al instante, la cola de capturas y la confirmación pendiente |
 | `Kit.kt` | Colores, letra, íconos y piezas del diseño (`docs/04-diseno.md`) |
 | `MainActivity.kt` | Pestañas, campo de captura, avisos y la pantalla de entrar |
+| `FocusRules.kt`, `Focusing.kt`, `FocusScreen.kt` | El enfoque: sus reglas, su aviso fijo y envío, y su pantalla |
+| `Phrases.kt` | Las frases y cuándo salen |
+| `Capture.kt` | Anotar desde fuera: atajo, ajustes rápidos y "Compartir" |
+| `Tones.kt` | Los sonidos y sus canales |
 | `QuickAdd.kt`, `QuickParse.kt` | Escribir una tarea en una línea, y sus cinco botones |
 | `Screens.kt` | Hoy, Inbox, Semana, Un día, Racha y Perfil |
 | `Sheets.kt` | La hoja de una tarea, eliminadas, códigos y confirmaciones |

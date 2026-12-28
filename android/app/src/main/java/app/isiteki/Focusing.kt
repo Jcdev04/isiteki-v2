@@ -1,0 +1,240 @@
+package app.isiteki
+
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneId
+import java.util.UUID
+
+/**
+ * The session of this phone: kept here first, shown on the fixed notice, and
+ * sent to the service behind. The countdown is drawn by Android itself, so
+ * nothing of the app has to stay running.
+ */
+object Focusing {
+    private const val FIXED = 20
+    private const val ALERT = 21
+    const val EXTRA_OPEN = "focus"
+    const val EXTRA_STOP = "focus_stop"
+    const val TICK = "app.isiteki.focus.TICK"
+    const val PAUSE = "app.isiteki.focus.PAUSE"
+    const val RESUME = "app.isiteki.focus.RESUME"
+    const val NEXT = "app.isiteki.focus.NEXT"
+    const val DONE = "app.isiteki.focus.DONE"
+    const val SHOW = "app.isiteki.focus.SHOW"
+    const val START = "app.isiteki.focus.START"
+
+    private fun prefs(c: Context) = c.getSharedPreferences("focus", Context.MODE_PRIVATE)
+    private fun settings(c: Context) = c.getSharedPreferences("focus_settings", Context.MODE_PRIVATE)
+    private val sender = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var read = false
+    private var changedAt = 0L
+
+    /** The one that is open, or null. Every screen looks at it. */
+    var now by mutableStateOf<Focus?>(null); private set
+    /** Grows when the focus screen has to open. `stopping`: and ask whether to leave it. */
+    var asked by mutableStateOf(0); private set
+    var stopping by mutableStateOf(false)
+    fun open(stop: Boolean = false) { stopping = stop; asked++ }
+
+    fun lengths(c: Context) = settings(c).getInt("work", 25) to settings(c).getInt("rest", 5)
+    fun setLengths(c: Context, work: Int, rest: Int) = settings(c).edit().putInt("work", work).putInt("rest", rest).apply()
+
+    /** What the phone kept. Of another person, or nobody's: nothing. */
+    @Synchronized fun load(c: Context): Focus? {
+        if (!read) {
+            read = true
+            if (prefs(c).getString("owner", null) == Api.get(c).userId) now = runCatching { prefs(c).getString("now", null)?.let { JSONObject(it).toFocus() } }.getOrNull()
+        }
+        return now
+    }
+
+    @Synchronized fun start(c: Context, taskId: String?, title: String, small: Boolean = false) {
+        load(c)
+        val t = System.currentTimeMillis()
+        now?.let { keep(c, FocusRules.finish(FocusRules.at(it, t), t)) }   // one at a time: its time is kept
+        val (work, rest) = lengths(c)
+        set(c, FocusRules.start(UUID.randomUUID().toString(), taskId, title, t, work, rest, if (small) FocusRules.SMALL else work))
+        manager(c).cancel(ALERT); taskId?.let { TaskAlarm.offerGone(c, it) }
+    }
+
+    fun pause(c: Context) = change(c, FocusRules::pause)
+    fun resume(c: Context) = change(c, FocusRules::resume)
+    fun next(c: Context) = change(c, FocusRules::next)
+    fun finish(c: Context) = change(c, FocusRules::finish)
+
+    @Synchronized private fun change(c: Context, how: (Focus, Long) -> Focus) {
+        val t = System.currentTimeMillis()
+        val f = load(c) ?: return
+        manager(c).cancel(ALERT)
+        set(c, how(FocusRules.at(f, t), t))
+    }
+
+    /** A part may have ended: the alarm says so, and so does the open screen. Whoever comes first moves it, and it sounds once. */
+    @Synchronized fun tick(c: Context) {
+        val t = System.currentTimeMillis()
+        val f = load(c) ?: return
+        val new = FocusRules.at(f, t)
+        val nudge = new == f && f.phase == Phase.Ready && t >= f.endsAt!! + FocusRules.NUDGE && t < f.endsAt + FocusRules.NUDGE + FocusRules.MIN && prefs(c).getInt("nudged", -1) != f.revision
+        if (new == f && !nudge) { wake(c, f); return }
+        if (nudge) prefs(c).edit().putInt("nudged", f.revision).commit()
+        if (new != f) set(c, new) else wake(c, f)
+        // Found out long after: it is shown, and does not sound for something that passed.
+        if (!new.ended && new.phase != Phase.Work) alert(c, new, sound = nudge || t - (if (new.phase == Phase.Rest) new.endsAt!! - new.phaseMin * FocusRules.MIN else new.endsAt!!) < FocusRules.MIN)
+    }
+
+    /** What the service has, at each load. This phone's own changes go first; `askedAt`: an answer from before the last one is not used. */
+    @Synchronized fun adopt(c: Context, current: JSONObject?, askedAt: Long) {
+        load(c)
+        if (unsent(c).length() > 0) { send(c); return }
+        if (askedAt < changedAt) return
+        val theirs = current?.toFocus()
+        val mine = now
+        if (theirs == null) { if (mine != null) leave(c, null) }
+        else if (mine == null || mine.id != theirs.id || theirs.revision > mine.revision) leave(c, theirs).also { tick(c) }
+    }
+
+    @Synchronized fun restore(c: Context) { load(c)?.let { show(c, it); tick(c) } }
+    @Synchronized fun clear(c: Context) { leave(c, null); prefs(c).edit().clear().commit() }
+
+    private fun set(c: Context, f: Focus) {
+        changedAt = SystemClock.elapsedRealtime()
+        if (f == now) { show(c, f); return }
+        keep(c, f); leave(c, f.takeIf { !it.ended }); send(c)
+    }
+
+    private fun leave(c: Context, f: Focus?) {
+        now = f
+        prefs(c).edit().putString("owner", Api.get(c).userId).apply { if (f == null) remove("now") else putString("now", f.toJson().toString()) }.commit()
+        if (f == null) { manager(c).cancel(FIXED); manager(c).cancel(ALERT); c.getSystemService(AlarmManager::class.java).cancel(broadcast(c, TICK)) } else show(c, f)
+    }
+
+    // ------------------------------------------------------------- service
+
+    /** The last state of each session the service still does not have. */
+    private fun unsent(c: Context) = runCatching { JSONObject(prefs(c).getString("unsent", "{}")!!) }.getOrDefault(JSONObject())
+    @Synchronized private fun keep(c: Context, f: Focus) { prefs(c).edit().putString("owner", Api.get(c).userId).putString("unsent", unsent(c).put(f.id, f.toJson()).toString()).commit() }
+    @Synchronized private fun sent(c: Context, f: JSONObject) {
+        val all = unsent(c)
+        if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit() }
+    }
+
+    /** Behind, and in order. Without connection it stays, and goes with the next load. */
+    fun send(c: Context, then: () -> Unit = {}) = sender.execute {
+        try {
+            val api = Api.get(c); val session = api.session
+            val all = unsent(c)
+            all.keys().asSequence().map { all.getJSONObject(it) }.sortedBy { it.getLong("started_at") }.toList().forEach { f ->
+                if (api.session != session || !api.signedIn) return@forEach
+                val r = kotlinx.coroutines.runBlocking { api.call("focus", JSONObject(f.toString()), write = true) }
+                if (r.has("ok")) sent(c, f)   // refused too: asking again would be refused again
+            }
+        } catch (e: Exception) { android.util.Log.w("isiteki", "focus not sent: ${e.javaClass.simpleName}") } finally { then() }
+    }
+
+    // -------------------------------------------------------------- notices
+
+    private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
+    private fun broadcast(c: Context, what: String) = PendingIntent.getBroadcast(c, 6, Intent(c, FocusReceiver::class.java).setAction(what), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun screen(c: Context, stop: Boolean) = PendingIntent.getActivity(c, if (stop) 8 else 7,
+        Intent(c, MainActivity::class.java).putExtra(EXTRA_OPEN, true).putExtra(EXTRA_STOP, stop).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+    private fun wake(c: Context, f: Focus) {
+        val am = c.getSystemService(AlarmManager::class.java)
+        val at = FocusRules.wake(f, System.currentTimeMillis())
+        if (at == null) { am.cancel(broadcast(c, TICK)); return }
+        // As an alarm clock: a rest of 5 minutes ends on time also with the phone asleep.
+        runCatching { am.setAlarmClock(AlarmManager.AlarmClockInfo(at, screen(c, false)), broadcast(c, TICK)) }
+            .onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, broadcast(c, TICK)) }
+    }
+
+    private fun builder(c: Context, channel: String, title: String, text: String) = NotificationCompat.Builder(c, channel)
+        .setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt()).setContentTitle(title).setContentText(text)
+        .setContentIntent(screen(c, false)).setCategory(NotificationCompat.CATEGORY_STOPWATCH).setOngoing(true)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+
+    /** The fixed one. Android counts down; the bar says how many parts of the four are done. */
+    fun show(c: Context, f: Focus) {
+        wake(c, f)
+        if (f.phase == Phase.Ready) { manager(c).cancel(FIXED); return }   // the alert takes its place
+        val rest = f.phase == Phase.Rest
+        val left = (f.leftSec ?: 0) / 60 + 1
+        val end = f.endsAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()) }
+        val text = if (f.paused) "En pausa · quedan $left min" else (if (rest) "Descanso" else "Bloque ${f.round}") + " · hasta las ${clockAt(end!!.hour * 60 + end.minute)}"
+        fun dress(b: NotificationCompat.Builder) = b.setOnlyAlertOnce(true).setSilent(true).apply {
+            if (f.endsAt != null) setWhen(f.endsAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) else setShowWhen(false)
+        }
+        val channel = Tones.quietChannel(c, "focus", "Enfoque en curso")
+        val b = dress(builder(c, channel, if (rest) "Descansa" else f.title, text))
+            .setPublicVersion(dress(builder(c, channel, if (rest) "Descansa" else "Enfoque", text)).build())
+            .setDeleteIntent(broadcast(c, SHOW))   // swept away, it comes back while the session is open
+        if (rest) b.addAction(0, "Volver ya", broadcast(c, NEXT))
+        else {
+            b.addAction(0, if (f.paused) "Seguir" else "Pausar", broadcast(c, if (f.paused) RESUME else PAUSE))
+            if (f.taskId != null) b.addAction(0, "Hecha", broadcast(c, DONE))
+        }
+        b.addAction(0, "Terminar", screen(c, true))
+        if (Build.VERSION.SDK_INT >= 36) {
+            val done = if (rest) (f.round - 1) % 4 + 1 else (f.round - 1) % 4
+            b.setStyle(NotificationCompat.ProgressStyle().setProgressSegments(List(4) { NotificationCompat.ProgressStyle.Segment(1).setColor(if (rest) 0xFF15803D.toInt() else 0xFF111827.toInt()) }).setProgress(done))
+                .setRequestPromotedOngoing(true)
+            if (f.paused) b.setShortCriticalText("$left min")
+        }
+        post(c, FIXED, b)
+    }
+
+    /** A part ended: rest, or come back. */
+    private fun alert(c: Context, f: Focus, sound: Boolean) {
+        val back = f.phase == Phase.Ready
+        val small = f.justBegun
+        val channel = if (back) Tones.channel(c, "focus_back", "Fin del descanso", R.raw.enfoque_vuelve) else Tones.channel(c, "focus_rest", "Hora de descansar", R.raw.enfoque_descansa)
+        val b = if (back) builder(c, channel, if (small) "Ya empezaste. ¿Sigues?" else "Vuelve: ${f.title}", Phrases.of(c, Moment.Back, f.startedAt / 1000 + f.round) ?: if (small) "Un bloque de ${f.workMin} y lo dejas avanzado." else "Terminó el descanso.")
+                .setPublicVersion(builder(c, channel, "Terminó el descanso", "Vuelve cuando quieras seguir.").build())
+                .addAction(0, if (small) "Seguir ${f.workMin} min" else "Otro bloque", broadcast(c, NEXT))
+                .apply { if (f.taskId != null) addAction(0, "Hecha", broadcast(c, DONE)) }.addAction(0, "Terminar", screen(c, true))
+            else builder(c, channel, "Bloque ${f.round} hecho. Descansa ${f.phaseMin} min.", "Levántate y suelta el teléfono.").setOngoing(false).setTimeoutAfter(30_000L)
+        manager(c).cancel(ALERT)   // so that it sounds again
+        if (back) b.setStyle(NotificationCompat.BigTextStyle())   // the whole phrase, not cut
+        post(c, ALERT, b.setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).setSilent(!sound))
+    }
+
+    private fun post(c: Context, id: Int, b: NotificationCompat.Builder) { runCatching { manager(c).notify(id, b.build()) } }
+}
+
+/** The buttons of the notices and the end of each part, with the app closed. */
+class FocusReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val c = context.applicationContext
+        if (!Api.get(c).signedIn) { PlanAlarm.sessionEnded(c); return }
+        val task = Focusing.load(c)?.taskId
+        when (intent.action) {
+            Focusing.TICK -> Focusing.tick(c)
+            Focusing.PAUSE -> Focusing.pause(c)
+            Focusing.RESUME -> Focusing.resume(c)
+            Focusing.NEXT -> Focusing.next(c)
+            Focusing.SHOW -> Focusing.now?.let { Focusing.show(c, it) }
+            Focusing.START -> Focusing.start(c, intent.getStringExtra(TaskAlarm.EXTRA_ID), intent.getStringExtra("title") ?: "Enfoque")
+            Focusing.DONE -> Focusing.finish(c)
+        }
+        val result = goAsync()
+        kotlin.concurrent.thread {
+            if (intent.action == Focusing.DONE && task != null && !TaskAlarm.done(c, task)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Revisa la conexión y márcala en Isiteki.")
+            val sent = java.util.concurrent.CountDownLatch(1)
+            Focusing.send(c) { sent.countDown() }
+            sent.await(7, java.util.concurrent.TimeUnit.SECONDS)
+            result.finish()
+        }
+    }
+}

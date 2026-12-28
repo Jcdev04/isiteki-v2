@@ -114,7 +114,7 @@ fun allOff(text: String, today: LocalDate, areas: List<Pair<String, String>>): S
  * next one. Several lines are several tasks.
  */
 @Composable
-fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText: (String) -> Unit, onSend: (List<NewTask>) -> Boolean) {
+fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText: (String) -> Unit, atOnce: Boolean = false, onSend: (List<NewTask>) -> Boolean) {
     val w = remember(standing) { Writing() }
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -124,6 +124,7 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     var wasOpen by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val keyboardControl = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) { if (atOnce) { focus.requestFocus(); keyboardControl?.show() } }
     LaunchedEffect(keyboard) { if (wasOpen && !keyboard && w.choosing == null) focusManager.clearFocus(); wasOpen = keyboard }
     androidx.activity.compose.BackHandler(focused && !keyboard) { focusManager.clearFocus() }   // a floating keyboard takes no room: back closes the writing too
 
@@ -241,19 +242,19 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
 @Composable
 private fun QuickButton(icon: String, text: String, on: Boolean, ink: Color, onRemove: (() -> Unit)?, name: String = text, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
-    Row(Modifier.defaultMinSize(minHeight = 44.dp).clip(shape).background(if (on) C.bg else C.card).border(1.5.dp, if (on) C.bg else C.line, shape),
+    Row(Modifier.defaultMinSize(minHeight = 48.dp).clip(shape).background(if (on) C.bg else C.card).border(1.5.dp, if (on) C.bg else C.line, shape),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.named(name).clickable(onClick = onClick).defaultMinSize(minHeight = 44.dp).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.named(name).clickable(onClick = onClick).defaultMinSize(minHeight = 48.dp).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, if (on) ink else C.soft, 20.dp)
             if (text.isNotEmpty()) { GapW(6.dp); Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (on) ink else C.soft, maxLines = 1) }
         }
-        if (onRemove != null) Box(Modifier.size(width = 36.dp, height = 44.dp).named("Quitar $text").clickable(onClick = onRemove), contentAlignment = Alignment.Center) { Icon(I.close, C.soft, 16.dp) }
+        if (onRemove != null) Box(Modifier.size(width = 44.dp, height = 48.dp).named("Quitar $text").clickable(onClick = onRemove), contentAlignment = Alignment.Center) { Icon(I.close, C.soft, 16.dp) }
     }
 }
 
 @Composable
 private fun Option(text: String, selected: Boolean, ink: Color = C.ink, onClick: () -> Unit) {
-    Box(Modifier.defaultMinSize(minHeight = 44.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) C.ink else C.bg).clickable(onClick = onClick).padding(horizontal = 14.dp),
+    Box(Modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) C.ink else C.bg).clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center) {
         Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (selected) Color.White else ink, maxLines = 1)
     }

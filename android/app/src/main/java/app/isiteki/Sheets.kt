@@ -128,7 +128,11 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
         Gap(20.dp)
         MainButton("Guardar", enabled = new.title.isNotBlank() && new.title.length <= 200, icon = I.check,
             whyOff = { store.notice = if (new.title.isBlank()) "La tarea necesita un texto." else "Una tarea lleva hasta 200 letras." }) { store.edit(task, new, rings); onClose() }
-        Quiet("Eliminar", C.danger, Modifier.fillMaxWidth()) { store.delete(task); onClose() }
+        Row {
+            val context = LocalContext.current
+            if (Focusing.now?.taskId != task.id) Quiet("Enfocarme", C.ink, Modifier.weight(1f)) { Focusing.start(context, task.id, task.title); onClose(); Focusing.open() }
+            Quiet("Eliminar", C.danger, Modifier.weight(1f)) { store.delete(task); onClose() }
+        }
     }
 }
 
@@ -157,6 +161,50 @@ fun durationText(min: Int): String = when {
     min == 60 -> "1 hora"
     min % 60 == 0 -> "${min / 60} horas"
     else -> "${min / 60} h ${min % 60}"
+}
+
+/** A task held down: the usual, in one more touch. */
+@Composable
+fun HoldSheet(store: Store, task: Task, onClose: () -> Unit) {
+    val context = LocalContext.current
+    Sheet(task.title, onClose = onClose) {
+        val today = store.clockToday
+        SettingRow(I.play, "Enfocarme") { onClose(); Focusing.start(context, task.id, task.title); Focusing.open() }
+        listOf(I.sun to today.toString(), I.sunrise to today.plusDays(1).toString()).filter { it.second != task.day }.forEach { (icon, day) ->
+            SettingRow(icon, "Pasar a ${dayLabel(day, today).lowercase()}") { store.toDay(listOf(task), day); onClose() }
+        }
+        if (task.day != null) SettingRow(I.inbox, "Dejar sin fecha") { store.toDay(listOf(task), null); onClose() }
+    }
+}
+
+/** The person's own words. They come out only when about to give in. */
+@Composable
+fun AntivisionSheet(store: Store, onClose: () -> Unit) {
+    var text by remember { mutableStateOf(store.antivision) }
+    Sheet("Tu antivisión", "¿Cómo será tu vida en 5 años si todo sigue igual? Escríbelo tú. Solo lo verás cuando estés por rendirte.", onClose = onClose) {
+        BasicTextField(text, { text = it.take(240) }, textStyle = T.row.copy(fontSize = 18.sp, lineHeight = 26.sp), minLines = 3,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg).padding(16.dp).named("Tu antivisión"))
+        Gap(16.dp)
+        MainButton("Guardar", icon = I.check) { if (text.trim() != store.antivision) store.saveAntivision(text.trim()); onClose() }
+    }
+}
+
+/** How long, and how it talks. */
+@Composable
+fun FocusSheet(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var lengths by remember { mutableStateOf(Focusing.lengths(context)) }
+    var voice by remember { mutableStateOf(Phrases.voice(context)) }
+    Sheet("Enfoque", "Trabajo y descanso, en minutos.", onClose = onClose) {
+        Row(horizontalArrangement = rowArrangement) { listOf(25 to 5, 50 to 10, 15 to 3).forEach { l -> Chip("${l.first} / ${l.second}", selected = l == lengths) { Focusing.setLengths(context, l.first, l.second); lengths = l } } }
+        Gap(20.dp)
+        Text("Cómo te habla cuando dudas", style = T.second); Gap(8.dp)
+        Row(horizontalArrangement = rowArrangement) { Voice.entries.forEach { v -> Chip(v.label, selected = v == voice) { Phrases.choose(context, v); voice = v } } }
+        Phrases.pick(Moment.Stop, voice, 1)?.let { Gap(); Text(it, style = T.row, color = C.streakInk) }
+        Gap(20.dp)
+        MainButton("Listo", icon = I.check, onClick = onClose)
+    }
 }
 
 /** Each touch sounds and stays chosen. */

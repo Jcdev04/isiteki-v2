@@ -7,6 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
@@ -61,7 +63,9 @@ class MainActivity : ComponentActivity() {
             val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
             if (savedInstanceState == null) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        setContent { App(dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }) }
+        if (savedInstanceState == null) openFocus(intent)
+        val store = Store.get(this)
+        setContent { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }) }
     }
 
     /** A day still not opened (nobody signed in yet) is kept; one already opened is not. */
@@ -75,16 +79,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { dayFromAlarm = it }
+        openFocus(intent)
+    }
+
+    /** Touched on the fixed notice. Not when coming back from the recent apps. */
+    private fun openFocus(intent: android.content.Intent) {
+        if (intent.getBooleanExtra(Focusing.EXTRA_OPEN, false) && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && Focusing.load(this) != null)
+            Focusing.open(intent.getBooleanExtra(Focusing.EXTRA_STOP, false))
     }
 }
 
 enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("Inbox", I.inbox), Semana("Semana", I.calendar), Racha("Racha", I.flame) }
 
 /** An inner screen on top of the tabs. */
-enum class Inner { None, Day, Profile, Connect }
+enum class Inner { None, Focus, Day, Profile, Connect }
 
 @Composable
-fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}) {
+fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}) {
     if (!store.signedIn) {
         SignIn(store)
         return
@@ -99,6 +110,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     var alarmProblem by remember { mutableStateOf<PlanAlarm.Problem?>(null) }
     LifecycleResumeEffect(Unit) {
         store.refresh()
+        Focusing.load(context); Focusing.tick(context)
         alarmProblem = PlanAlarm.problem(context)
         PlanAlarm.scheduleDaily(context)   // a permission may have just been given: set it again, exact this time
         onPauseOrDispose { }
@@ -108,6 +120,8 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     BackHandler(inner != Inner.None) {
         inner = if (inner == Inner.Connect) Inner.Profile else Inner.None
     }
+    var askedSeen by rememberSaveable { mutableStateOf(0) }
+    LaunchedEffect(Focusing.asked) { if (Focusing.asked != askedSeen) { askedSeen = Focusing.asked; if (Focusing.now != null) inner = Inner.Focus } }
     fun openDay(which: String) { day = which; inner = Inner.Day }
     LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
     LaunchedEffect(dayFromAlarm) {
@@ -119,17 +133,19 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
     }
     LaunchedEffect(TaskAlarm.doneOutside) { if (TaskAlarm.doneOutside > 0) store.refresh() }   // "Hecha" on a notice, with the app open
 
+    if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
         val banner: @Composable () -> Unit = { Banners(store, alarmProblem) }
         Box(Modifier.weight(1f)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalBanner provides banner) {
             when (inner) {
+                Inner.Focus -> {}
                 Inner.Day -> DayScreen(store, day, onBack = { inner = Inner.None })
                 Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect })
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
-                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onDay = ::openDay)
+                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile })
                     Tab.Inbox -> InboxScreen(store)
                     Tab.Semana -> WeekScreen(store, onDay = ::openDay)
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })
@@ -146,7 +162,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
                 Tab.entries.forEach { t ->
-                    Column(Modifier.weight(1f).heightIn(min = 68.dp).clickable { if (tab != t) { tab = t; if (System.currentTimeMillis() - store.savedAt > 60_000) store.refresh() /* Claude may have changed things meanwhile */ } },
+                    Column(Modifier.weight(1f).heightIn(min = 68.dp).selectable(tab == t, role = androidx.compose.ui.semantics.Role.Tab) { if (tab != t) { tab = t; if (System.currentTimeMillis() - store.savedAt > 60_000) store.refresh() /* Claude may have changed things meanwhile */ } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                         Icon(t.icon, if (tab == t) C.ink else C.hint)
                         Text(t.label, style = T.small, color = if (tab == t) C.ink else C.hint,
@@ -164,6 +180,7 @@ fun App(store: Store = viewModel(), dayFromAlarm: String? = null, onAlarmDayOpen
 fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val old = store.oldCopyDay
+    FocusStrip()
     if (store.offline || old != null) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp)).background(C.ink)
             .padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -172,9 +189,9 @@ fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
             Text(when {
                 old != null && !store.offline -> "Actualizando. Esto es del ${dayName(old)}."
                 old != null -> "Sin conexión. Última copia del ${dayName(old)}."
-                store.waiting == 1 -> "Sin conexión. 1 anotación por enviar."
-                store.waiting > 1 -> "Sin conexión. ${store.waiting} anotaciones por enviar."
-                else -> "Sin conexión. Puedes seguir anotando."
+                store.unsent == 1 -> "Sin conexión. 1 cambio por enviar."
+                store.unsent > 1 -> "Sin conexión. ${store.unsent} cambios por enviar."
+                else -> "Sin conexión. Puedes seguir anotando y completando."
             }, style = T.second, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
         }
     }
@@ -198,7 +215,7 @@ fun Notice(store: Store, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)).background(C.ink).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, Modifier.weight(1f).padding(vertical = 14.dp), style = T.second, color = androidx.compose.ui.graphics.Color.White)
+        Text(text, Modifier.weight(1f).padding(vertical = 14.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = T.second, color = androidx.compose.ui.graphics.Color.White)
         val undo = store.undo
         if (undo != null) {
             Quiet("Deshacer", androidx.compose.ui.graphics.Color.White) { store.notice = null; store.undo = null; undo() }

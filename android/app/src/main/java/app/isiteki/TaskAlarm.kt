@@ -120,6 +120,7 @@ object TaskAlarm {
     /** No answer: once more soon. Coming out of a long rest, the phone's network may need a moment. */
     const val RETRY = 2 * 60_000L
     const val NOTIFICATION = 11
+    private const val OFFER = 13
     const val EXTRA_ID = "task"
     const val EXTRA_RETRY = "retry"
     const val EXTRA_START = "start"
@@ -239,7 +240,20 @@ object TaskAlarm {
 
     /** "En 10 minutos", for the hour that was on screen. If it moved meanwhile, its new hour is already set. */
     fun snooze(c: Context, seen: TaskRing) = answer(c, seen) { TaskAlarmRules.snoozed(it, System.currentTimeMillis(), zone(c)) }
-    fun understood(c: Context, seen: TaskRing) = answer(c, seen, TaskAlarmRules::answered)
+    fun understood(c: Context, seen: TaskRing) { answer(c, seen, TaskAlarmRules::answered); offer(c, seen) }
+
+    /** After "Entendido", silent: the first step, one touch away. It goes by itself. */
+    private fun offer(c: Context, r: TaskRing) {
+        if (Focusing.load(c) != null) return
+        val go = PendingIntent.getBroadcast(c, RING, Intent(c, FocusReceiver::class.java).setAction(Focusing.START).setData(Uri.parse("isiteki:task/${r.id}"))
+            .putExtra(EXTRA_ID, r.id).putExtra("title", r.title), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(c, Tones.quietChannel(c, "info", "Mensajes")).setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
+            .setContentTitle(r.title).setContentText("¿Empiezas ahora?").setAutoCancel(true).setTimeoutAfter(20 * 60_000L).setVisibility(Notification.VISIBILITY_SECRET)
+            .setContentIntent(PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Empezar ${Focusing.lengths(c).first} min", go).build()).build()
+        runCatching { c.getSystemService(NotificationManager::class.java).notify(r.id, OFFER, n) }
+    }
+    fun offerGone(c: Context, id: String) { c.getSystemService(NotificationManager::class.java).cancel(id, OFFER) }
 
     private fun answer(c: Context, seen: TaskRing, how: (TaskRing) -> TaskRing) = synchronized(lock) {
         val r = find(c, seen.id)
@@ -346,6 +360,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
         val session = api.session
         if (!api.signedIn) { PlanAlarm.sessionEnded(c); return }
         val taken = TaskAlarm.take(c, id) ?: return
+        if (Focusing.load(c)?.taskId == id) { TaskAlarm.understood(c, taken); return }   // already working on it
         val result = goAsync()
         thread {
             try {
@@ -396,6 +411,7 @@ class TaskRefreshReceiver : BroadcastReceiver() {
         if (!api.signedIn) { PlanAlarm.sessionEnded(c); return }
         TaskAlarm.lookAgain(c)
         TaskAlarm.setAgain(c)
+        Focusing.send(c)
         val asked = SystemClock.elapsedRealtime()
         val result = goAsync()
         thread {
@@ -513,6 +529,7 @@ class TaskAlarmActivity : OverLockActivity() {
                     Gap(8.dp)
                     Text(if (locked) "Tienes una tarea" else r.title, style = T.first.copy(fontSize = 28.sp, lineHeight = 32.sp), color = C.streakInk, textAlign = TextAlign.Center,
                         maxLines = 5, overflow = TextOverflow.Ellipsis)
+                    if (!locked) Phrases.of(this@TaskAlarmActivity, Moment.Hour, r.at / 1000)?.let { Gap(20.dp); Text(it, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center) }
                     problem?.let { Gap(16.dp); Text(it, style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.dangerInk, textAlign = TextAlign.Center) }
                 }
                 val again = TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0

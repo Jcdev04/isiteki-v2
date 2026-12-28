@@ -61,7 +61,7 @@ fun Task.editChanges(n: NewTask, rings: Boolean): List<JSONObject> {
 }
 
 /** What was done in one week: how much each day, and in which areas. */
-data class Week(val start: String, val doneByDay: Map<String, Int>, val doneByArea: List<Pair<String?, Int>>) {
+data class Week(val start: String, val doneByDay: Map<String, Int>, val doneByArea: List<Pair<String?, Int>>, val focusMin: Int = 0) {
     val done: Int get() = doneByArea.sumOf { it.second }
 }
 
@@ -69,4 +69,5 @@ fun JSONObject.toWeek() = Week(
     getString("start"),
     getJSONArray("days").objects().associate { it.getString("day") to it.getInt("done_count") },
     getJSONArray("done_by_area").objects().map { it.str("area_id") to it.getInt("count") },
+    optInt("focus_sec") / 60,
 )

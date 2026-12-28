@@ -169,6 +169,7 @@ object PlanAlarm {
         prefs(c).edit().remove("daily_at").remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         TaskAlarm.cancelAll(c)
+        Focusing.clear(c)
     }
 
     /** The session ran out with the app closed: the same closing as signing out by hand. Nothing of that person rings, nor stays to be shown. */
@@ -299,7 +300,7 @@ class BootReceiver : BroadcastReceiver() {
         val c = context.applicationContext
         if (!Api.get(c).signedIn) return
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED -> { PlanAlarm.restore(c); TaskAlarm.restore(c) }
+            Intent.ACTION_BOOT_COMPLETED -> { PlanAlarm.restore(c); TaskAlarm.restore(c); Focusing.restore(c) }
             Intent.ACTION_TIMEZONE_CHANGED -> PlanAlarm.scheduleDaily(c)   // a repeat is 30 minutes from its ring, in any zone
         }
     }

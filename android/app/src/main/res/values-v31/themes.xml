@@ -11,4 +11,11 @@
         <item name="android:windowSplashScreenIconBackgroundColor">#111827</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
     </style>
+    <!-- Only the field, over whatever was open. -->
+    <style name="Theme.Isiteki.Capture" parent="Theme.Isiteki">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Toast</item>
+    </style>
 </resources>

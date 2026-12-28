@@ -325,7 +325,7 @@ fun Warning(text: String, icon: String? = null, content: @Composable ColumnScope
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-fun Modifier.tap(onClick: () -> Unit): Modifier = combinedClickable(onLongClick = onClick, onClick = onClick)
+fun Modifier.tap(onHold: (() -> Unit)? = null, onClick: () -> Unit): Modifier = combinedClickable(onLongClickLabel = if (onHold != null) "Más opciones" else null, onLongClick = onHold ?: onClick, onClick = onClick)
 
 @Composable
 fun Gap(h: Dp = 12.dp) = Spacer(Modifier.height(h))
