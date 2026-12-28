@@ -179,3 +179,5 @@ class CaptureQueueTest {
         assertEquals(1, q.rejected().single().item.getInt("priority"))
     }
 }
+
+private fun CaptureQueue.add(args: org.json.JSONObject) = addAll(listOf(args))

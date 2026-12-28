@@ -287,7 +287,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         saved = list
         weeks = weeks + (week.start to week)
         areas = home.optJSONArray("areas").objects().map {
-            Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon"), it.getBoolean("is_work"))
+            Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon"))
         }
         name = home.getJSONObject("profile").getString("name")
         antivision = home.getJSONObject("profile").optString("antivision")

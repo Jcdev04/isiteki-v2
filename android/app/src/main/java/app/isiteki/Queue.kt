@@ -70,10 +70,7 @@ class CaptureQueue(private val slot: Slot, val owner: String) {
         Rejected(it.id(), item.optString("title"), if (item.isNull("day")) null else item.optString("day"), it.optString("reason")).apply { this.item = item }
     }
 
-    /** False: it was not saved, so it is not in the line. */
-    @Synchronized fun add(args: JSONObject): Boolean = addAll(listOf(args))
-
-    /** Several at once, all or none: a list pasted whole is never kept by halves. */
+    /** All or none: a list pasted whole is never kept by halves. False: nothing was saved, so nothing is in the line. */
     @Synchronized fun addAll(all: List<JSONObject>): Boolean = read().let { write(it.waiting + all, it.rejected) }
 
     /** The service saved this one. Only this one leaves, found by its request id. */

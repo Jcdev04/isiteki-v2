@@ -225,7 +225,7 @@ data class Task(
     val waiting: Boolean = false,
 )
 
-data class Area(val id: String, val name: String, val color: String, val icon: String, val isWork: Boolean)
+data class Area(val id: String, val name: String, val color: String, val icon: String)
 
 fun JSONObject.str(name: String): String? = if (isNull(name)) null else getString(name)
 
