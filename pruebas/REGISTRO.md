@@ -660,6 +660,31 @@ nombre de la tarea y "Entendido", "En 10 min" y "Hecha".
 Sin probar: cómo se oyen los tonos en el teléfono real, No molestar, y el
 aviso de planificar con su tono nuevo.
 
+## 28 de diciembre: enfoque y empuje (spec 09)
+
+En el emulador (Android 16), con el servicio local y una cuenta ficticia:
+
+- "Empezar" abre el enfoque con un toque; el aviso fijo muestra la cuenta atrás.
+- **Con la app muerta** (`kill -9`), el fin del bloque y el del descanso
+  avisaron a su hora y con sonido. Para no esperar 25 minutos se adelantó el
+  final guardado. "Otro bloque" desde el aviso siguió la sesión.
+- "Dejarlo" pregunta antes, con una frase.
+- El servicio recibió la sesión.
+- Con PIN puesto, la captura rápida muestra solo el campo.
+- En modo avión, completar queda "1 cambio por enviar" y se envió al volver.
+- Dejar presionada una tarea y "Pasar a mañana".
+- La antivisión se guarda en Perfil y sale al querer dejar un bloque.
+- "Hecha" cierra el enfoque, y Semana suma su tiempo.
+
+Pruebas: 340 de SQL y 95 de la app, sin fallos.
+
+Un fallo encontrado y corregido: después de un descanso decía "Ya empezaste"
+en vez de "Vuelve".
+
+Sin probar: teléfono real (Honor puede cerrar la app o no mostrar el
+temporizador en la barra), un bloque completo de 25 minutos, reiniciar a
+mitad de un bloque, el botón de ajustes rápidos y la nube.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

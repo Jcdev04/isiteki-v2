@@ -187,6 +187,11 @@ probadas solo en el emulador; siguen pendientes el teléfono y la nube.
 C quedó hecha ese mismo día. El tono se elige en Perfil, tocando cada uno
 para oírlo: Impulso, Faro o Firme. Los genera `tools/make-tones.py`.
 
+**Cambios de ese día, ya en la spec 09.** Jesús pidió quitar de Hoy la tarjeta
+de mañana; quizá vuelva en otro lugar. "Mañana listo" sigue al abrir mañana,
+desde Semana, Racha o el aviso de la noche. Y completar ya funciona sin
+conexión; editar todavía no.
+
 ## Está lista cuando
 
 1. Diez tareas, tres de ellas con fecha y hora, se anotan en menos de un
