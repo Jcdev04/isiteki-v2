@@ -923,6 +923,31 @@ puede quedarse sin alarma si se corta internet; algunos cruces no se
 muestran; P1 puede quedar detrás de P4; el README del servicio sugiere
 probar contra la base real (regla 6).
 
+## Vigésima ronda: la semana, el modo enfoque y anotar desde cualquier app
+
+El 29 de diciembre, Codex revisó `2bd46c0..21c81fd` (`spec/09-enfoque`,
+igual a `develop`, lo que lleva el PR #3): spec 08 partes B y D (una
+lista, una hoja para editar, Semana, tonos propios) y spec 09 (modo
+enfoque compartido entre aparatos de la misma persona, antivisión, una
+primera tarea, anotar con los dos botones de volumen o desde un mosaico).
+Informe: `diseno/auditorias/auditoria-codex-18.md`.
+
+**Bien:** quedó resuelto lo de dos pantallas que mezclaban cuentas. Las
+migraciones nuevas no borran ni cambian tareas. El enfoque solo se
+comparte entre aparatos de la misma cuenta, y el compañero de racha no
+ve la antivisión, títulos ni tiempo de enfoque.
+
+**Grave, en el mismo teléfono:** al cerrar sesión quedan el aviso de
+cruce, el borrador de la captura rápida y el aviso "¿Empiezas ahora?",
+con títulos que puede ver la siguiente persona. **Sobre la pantalla de
+bloqueo:** la captura deja ver los nombres de las áreas, y el aviso del
+enfoque puede mostrar el título. Otra app puede terminar un enfoque.
+Codex no uniría el PR #3 todavía.
+
+**Decidido por Claude:** sobre el bloqueo se puede anotar (lo pide la
+spec 09), pero solo con un campo vacío; las áreas, la fecha y la alarma
+piden desbloquear. El aviso del enfoque usa un título genérico.
+
 ## Respuesta completa de Codex · primera ronda
 
 
