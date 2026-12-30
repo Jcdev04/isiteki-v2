@@ -257,9 +257,17 @@ object TaskAlarm {
 
     private fun leave(c: Context, new: List<TaskRing>) {
         // Gone, or moved: if it was sounding for its old hour, it stops.
-        kept(c).filter { o -> new.none { it.id == o.id && it.day == o.day && it.start == o.start } }.forEach { remove(c, it.id) }
+        val old = kept(c)
+        val seen = c.getSystemService(NotificationManager::class.java).activeNotifications.map { it.tag to it.id }.toSet()
+        val gone = old.filter { o -> new.none { it.id == o.id && it.day == o.day && it.start == o.start } }.onEach { remove(c, it.id) }
         keep(c, new)
         new.forEach { set(c, it) }
+        // It was only sent, and has another id now: what it was saying goes on.
+        gone.filter { TaskAlarmRules.waiting(it.id) }.forEach { o ->
+            val real = new.firstOrNull { n -> n.title == o.title && n.day == o.day && n.start == o.start && old.none { it.id == n.id } } ?: return@forEach
+            if (o.id to NOTIFICATION in seen) ring(c, real)
+            if (o.id to MISSED in seen) missed(c, real)
+        }
     }
 
     /** One ring, one time. Gives it back as it was left; null: already taken, or not its hour. */

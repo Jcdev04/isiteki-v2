@@ -57,6 +57,11 @@ class CaptureActivity : OverLockActivity() {
     }
     private fun write(new: String) { text = new; if (!over) draft = new }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("text", text); outState.putBoolean("over", over); outState.putString("of", Api.get(this).userId)
+    }
+
     // Opened without the lock it is never above it: seen again means unlocked, and the buttons do not wait.
     override fun onResume() { super.onResume(); if (!over && !TaskAlarm.locked(this)) locked = false }
 
@@ -67,6 +72,8 @@ class CaptureActivity : OverLockActivity() {
         val store = Store.get(this)
         if (!store.signedIn) { startActivity(Intent(this, MainActivity::class.java)); finish(); return }
         take(if (savedInstanceState == null) intent else Intent())
+        // Turned, or closed by the phone meanwhile. What was written without the lock never comes back over it.
+        savedInstanceState?.let { if (it.getString("of") == Api.get(this).userId && (!over || it.getBoolean("over"))) write(it.getString("text").orEmpty()) }
         setContent {
             WatchLock()   // unlocked, the buttons come; if that person leaves, it closes
             var count by rememberSaveable { mutableStateOf(0) }

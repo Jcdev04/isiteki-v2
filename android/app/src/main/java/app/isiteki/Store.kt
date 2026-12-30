@@ -181,6 +181,13 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     var leaving by mutableStateOf(setOf<String>()); private set
     /** The same list for what is still to do, with the rows that are leaving in their place. */
     val shown: List<Task> by derivedStateOf { if (leaving.isEmpty()) tasks else tasks.map { if (it.id in leaving) it.copy(done = false) else it } }
+    private var ticks by mutableStateOf(mapOf<String, Boolean>())
+    private fun unsentTicks() = completing.fold(mapOf<String, Boolean>()) { m, d -> m.toggled(d.getString("id"), d.getBoolean("done")) }
+    /** How many were finished today, whatever day they were noted for: what the service counted, and what was marked here since. */
+    val doneToday: Int by derivedStateOf {
+        val counted = weeks.values.firstNotNullOfOrNull { it.doneByDay[today] } ?: 0
+        (counted + ticks.values.sumOf { if (it) 1 else -1 }).coerceAtLeast(0)
+    }
     /** Seconds in focus today, as the service last counted them. */
     var focusToday by mutableStateOf(0); private set
     /** In the person's own words: what happens if nothing changes. */
@@ -287,8 +294,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
-        queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null
-        completing = emptyList(); leaving = emptySet(); focusToday = 0; antivision = ""
+        queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null; finished = null
+        completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); focusToday = 0; antivision = ""
         tomorrowConfirmed = false; tomorrowRest = false; deleted = null; areas = emptyList()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; captureSaid = null; undo = null; streakStale = false
     }
@@ -346,6 +353,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         streak = summary.optJSONObject("streak")
         saved = list
         weeks = weeks + (week.start to week)
+        ticks = unsentTicks()   // the rest is already in that count
         areas = home.optJSONArray("areas").objects().map {
             Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon"))
         }
@@ -387,6 +395,14 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     private var doneThere by mutableStateOf<Pair<String, List<Task>>?>(null)
     /** What was done of a day. Today's is always here; another day's comes after asking (`lookBack`). */
     fun doneOf(day: String): List<Task> = if (day == today) tasks.doneOf(day) else doneThere?.takeIf { it.first == day }?.second.orEmpty()
+
+    /** What was finished on a day, whatever day it was noted for. Null: not asked yet, or it could not be asked. */
+    var finished by mutableStateOf<Pair<String, List<Task>>?>(null); private set
+    fun loadFinished(day: String) = look {
+        val r = api.call("day", JSONObject().put("day", day).put("finished", true))
+        // A service from before this question only knows the ones noted for that day.
+        finished = day to ((if (r.has("finished")) r.optJSONArray("finished") else r.optJSONArray("tasks")).tasks().filter { it.done })
+    }
 
     /** Asks for what the list does not keep: the done ones of another day. Only a look: if it cannot be asked, nothing is said. */
     fun lookBack(day: String) = look { doneThere = day to api.call("day", JSONObject().put("day", day)).optJSONArray("tasks").tasks().filter { it.done } }
@@ -635,6 +651,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             notice = "No se pudo guardar en este teléfono. Prueba otra vez."
             return false
         }
+        ticks = ticks.toggled(id, done)
         if (done) {
             TaskAlarm.forget(getApplication(), id, api.session)
             leaving = leaving + id

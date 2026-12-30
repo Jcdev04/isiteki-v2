@@ -128,7 +128,7 @@ private fun NothingYet(store: Store) {
 @Composable
 fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHistory: () -> Unit) {
     var sheet by remember { mutableStateOf<Task?>(null) }
-    var choosing by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     val today = store.today
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
@@ -146,8 +146,8 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
         val late = store.shown.overdue(today)
         val now = store.shown.ofDay(today)
         // Counted from what is true now: the circle of the goal fills while the row is still leaving.
-        val done = store.tasks.doneOf(today).size
-        val left = store.tasks.let { it.ofDay(today) + it.overdue(today) }.count { !it.waiting }
+        val done = store.doneToday
+        val left = store.tasks.let { it.ofDay(today).size + it.overdue(today).size }
         Screen {
             // With a copy of another day there is no "today" to count.
             if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, onHistory) { choosing = true }; Gap() }
@@ -339,7 +339,7 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
     val past = store.today.isNotEmpty() && day < store.today
     var sheet by remember { mutableStateOf<Task?>(null) }
     var askRest by remember { mutableStateOf(false) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(day) { mutableStateOf("") }
     val tasks = store.shown.ofDay(day)
     LaunchedEffect(day, store.savedAt) { if (past) store.lookBack(day) }

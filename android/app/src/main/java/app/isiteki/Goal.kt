@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -84,7 +85,7 @@ fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onFocus:
     Card(big = true, color = animateColorAsState(if (won) C.doneBg else C.card, tween(250), label = "goal").value) {
         Row(Modifier.fillMaxWidth().clickable(enabled = done > 0, onClickLabel = "Ver las hechas", onClick = onHistory).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.scale(beat.value).named("$done de $GOAL de tu meta"), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(GOAL) { Dot(it < done) } }
+            Row(Modifier.scale(beat.value).named("${minOf(done, GOAL)} de $GOAL de tu meta"), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(GOAL) { Dot(it < done) } }
             GapW(14.dp)
             Column(Modifier.weight(1f)) {
                 Text(goalTitle(done, left, store.focusToday), style = T.row.copy(fontSize = 18.sp, lineHeight = 24.sp), color = ink)
@@ -93,7 +94,9 @@ fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onFocus:
             if (done > 0) Icon(I.next, if (won) C.doneInk else C.soft, 20.dp)
         }
         if (push != null) Text(push, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
-        if (left > 0 && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
+        // What still waits to be sent has no id to focus on yet.
+        val some = store.tasks.let { it.ofDay(store.today) + it.overdue(store.today) }.any { !it.waiting }
+        if (some && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
     }
 }
 
@@ -112,7 +115,7 @@ private fun Dot(full: Boolean) {
 @Composable
 fun FocusPicker(store: Store, first: Task? = null, onClose: () -> Unit) {
     val context = LocalContext.current
-    var one by remember { mutableStateOf(first) }
+    var one by remember(first?.id) { mutableStateOf(first) }   // another alarm answered with this open: that one
     var small by remember { mutableStateOf(false) }
     fun start(t: Task, small: Boolean) { onClose(); Focusing.start(context, t.id, t.title, small); Focusing.open() }
     val task = one
@@ -150,7 +153,7 @@ private fun TaskWords(store: Store, t: Task, modifier: Modifier, where: String?)
 fun PickSheet(store: Store, day: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val today = store.clockToday
-    var picked by remember { mutableStateOf(setOf<String>()) }
+    var picked by rememberSaveable { mutableStateOf(setOf<String>()) }
     val inbox = store.tasks.inbox().filter { !it.waiting }
     val pending = store.tasks.let { it.overdue(store.today) + it.ofDay(store.today) }.filter { !it.waiting && it.day != day }
     fun send(to: String) { store.toDay((inbox + pending).filter { it.id in picked }, to); onClose() }
@@ -189,11 +192,11 @@ fun HistoryScreen(store: Store, onBack: () -> Unit) {
     val monday = today.minusDays(today.dayOfWeek.value - 1L)
     var open by rememberSaveable { mutableStateOf(store.today) }
     LaunchedEffect(store.savedAt) { store.loadWeek(monday.minusWeeks(1).toString()) }
-    LaunchedEffect(open, store.savedAt) { if (open.isNotEmpty() && open != store.today) store.lookBack(open) }
+    LaunchedEffect(open, store.savedAt) { if (open.isNotEmpty()) store.loadFinished(open) }
     val first = monday.minusWeeks(1)
     val days = generateSequence(today) { it.minusDays(1) }.takeWhile { !it.isBefore(first) }.map { d ->
         val start = d.minusDays(d.dayOfWeek.value - 1L).toString()
-        d.toString() to if (d == today) store.doneOf(store.today).size else store.weeks[start]?.doneByDay?.get(d.toString()) ?: 0
+        d.toString() to if (d == today) store.doneToday else store.weeks[start]?.doneByDay?.get(d.toString()) ?: 0
     }.filter { it.second > 0 }.toList()
     Column(Modifier.fillMaxSize()) {
         Header("Historial", "Lo que ya hiciste", onBack)
@@ -206,7 +209,14 @@ fun HistoryScreen(store: Store, onBack: () -> Unit) {
                         Text(if (n == 1) "1 hecha" else "$n hechas", style = T.second); GapW(8.dp)
                         Icon(if (open == day) I.up else I.down, C.soft, 20.dp)
                     }
-                    if (open == day) store.doneOf(day).forEach { t -> Divider(); TaskRow(store, t) {} }
+                    if (open == day) {
+                        val list = store.finished?.takeIf { it.first == day }?.second
+                        if (list == null) Text(if (store.offline) "Se verá al volver la conexión." else "Buscando…", Modifier.padding(start = 16.dp, bottom = 16.dp), style = T.second)
+                        else {
+                            list.forEach { t -> key(t.id) { Divider(); TaskRow(store, t) {} } }
+                            if (list.size < n) Text((if (n - list.size == 1) "1 más, anotada" else "${n - list.size} más, anotadas") + " para otro día.", Modifier.padding(start = 16.dp, top = 4.dp, bottom = 16.dp), style = T.second)
+                        }
+                    }
                 }
                 Gap(8.dp)
             }

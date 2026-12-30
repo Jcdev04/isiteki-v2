@@ -16,6 +16,11 @@ fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && i
 /** How many done make a good day. Only the person's own: the streak does not look at it. */
 const val GOAL = 3
 
+/**
+ * What was marked here since the service last counted. Marking and unmarking the same one leaves nothing.
+ */
+fun Map<String, Boolean>.toggled(id: String, done: Boolean): Map<String, Boolean> = if (this[id] == !done) minus(id) else plus(id to done)
+
 private fun faltan(n: Int) = if (n == 1) "Falta 1" else "Faltan $n"
 
 /** How the day goes, in few words. `left`: what is still pending today. Never a reproach. */

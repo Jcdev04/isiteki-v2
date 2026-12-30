@@ -81,4 +81,13 @@ class ListsTest {
         assertEquals("5 hechas", goalDetail(5, 1, 0))
         assertEquals(null, goalDetail(2, 1, 0))
     }
+
+    @Test fun `marking and unmarking the same one counts nothing`() {
+        val none = emptyMap<String, Boolean>()
+        assertEquals(mapOf("a" to true), none.toggled("a", true))
+        assertEquals(none, none.toggled("a", true).toggled("a", false))
+        // One the service already counted as done, taken back.
+        assertEquals(mapOf("a" to false), none.toggled("a", false))
+        assertEquals(none, none.toggled("a", false).toggled("a", true))
+    }
 }

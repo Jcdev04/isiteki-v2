@@ -794,6 +794,25 @@ conexión que ya no vuelve a sonar, y la sesión que se cierra sola.
 Lo que pidió Jesús hoy: meta de 3 en Hoy, elegir la tarea del enfoque sin nada
 marcado, Historial y Eliminadas en Perfil, y "Escoger del Inbox" en cualquier día.
 
+Una revisión aparte (Opus 5.6) leyó los dos commits y encontró nueve fallos, todos
+corregidos. Vistos en el emulador:
+
+| Caso | Resultado |
+|---|---|
+| Completar hoy una tarea atrasada | Cuenta para la meta y sale en Historial |
+| Abrir un día pasado del Historial | Salen las que se terminaron ese día, no las anotadas para él |
+| "Entendido" mientras se trabaja en otra tarea | No abre nada y el enfoque sigue |
+| Girar el teléfono con tareas marcadas en "Escoger tareas" | Siguen marcadas |
+
+Solo leídos, sin verlos en pantalla: terminar un enfoque que otro aparato había
+pausado, el aviso provisional que cambia de id mientras suena, el texto de la
+captura al girar, y el borrador que no pasa de una cuenta a otra.
+
+El Historial necesita la migración `20261230000100_finished_of_day.sql`. Está
+aplicada solo en la base local: 17 archivos, 345 pruebas, todas bien. Con la nube
+de antes la app sigue funcionando, pero un día pasado muestra solo las tareas que
+eran de ese día y dice cuántas faltan.
+
 Sin cambiar, a propósito: la consulta de cada 15 minutos sigue pidiendo todo
 `home`. Lo que gasta es despertar la radio, no el tamaño, y pedir menos haría
 que la app abra con datos viejos. Falta medirlo en un teléfono.

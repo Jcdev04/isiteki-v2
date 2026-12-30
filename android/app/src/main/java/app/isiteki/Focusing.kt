@@ -141,7 +141,11 @@ object Focusing {
         if (unsent(c).length() > 0 || !(if (mine == null) f.ended else mine.id == f.id && mine.revision == f.revision)) return   // it changed here since
         val theirs = current?.toFocus()
         if (theirs == null) { if (mine != null) leave(c, null) }
-        else if (mine == null || !FocusRules.same(mine, theirs)) { leave(c, theirs); tick(c) }
+        else if (mine == null && theirs.id == f.id) {
+            // Ended here, and another device had changed it first. Whoever ends it means it: once more, over what it is now.
+            val t = System.currentTimeMillis()
+            keep(c, FocusRules.finish(FocusRules.at(theirs, t), t)); send(c)
+        } else if (mine == null || !FocusRules.same(mine, theirs)) { leave(c, theirs); tick(c) }
     }
 
     /** Behind, and in order. Without connection it stays, and goes with the next load. */

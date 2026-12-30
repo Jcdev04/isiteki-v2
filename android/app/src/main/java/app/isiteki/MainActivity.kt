@@ -57,32 +57,37 @@ class MainActivity : ComponentActivity() {
         dayFromAlarm = when {
             savedInstanceState != null -> savedInstanceState.getString(PENDING_DAY)
             intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
-            else -> intent.getStringExtra(PlanAlarm.EXTRA_DAY)
+            else -> dayOf(intent)
         }
         // Asked when opening, not each time the phone turns: without it the alarm cannot show.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
             if (savedInstanceState == null) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (savedInstanceState == null) { openFocus(intent); openTask(intent) }
+        if (savedInstanceState == null) { openFocus(intent); openTask(intent) } else taskFromAlarm = savedInstanceState.getString(PENDING_TASK)
         val store = Store.get(this)
-        setContent { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }) }
+        // Another person, another screen from the start: nothing half written passes from one to the next.
+        setContent { androidx.compose.runtime.key(store.signedIn, store.api.userId) { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }) } }
     }
 
     /** A day still not opened (nobody signed in yet) is kept; one already opened is not. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(PENDING_DAY, dayFromAlarm)
+        outState.putString(PENDING_TASK, taskFromAlarm)
     }
 
-    private companion object { const val PENDING_DAY = "pending_day" }
+    private companion object { const val PENDING_DAY = "pending_day"; const val PENDING_TASK = "pending_task" }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { dayFromAlarm = it }
+        dayOf(intent)?.let { dayFromAlarm = it }
         openFocus(intent)
         openTask(intent)
     }
+
+    /** Another app may open this one with anything written in it: only a real date counts. */
+    private fun dayOf(intent: android.content.Intent): String? = intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { runCatching { java.time.LocalDate.parse(it).toString() }.getOrNull() }
 
     private fun openTask(intent: android.content.Intent) {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) intent.getStringExtra(TaskAlarm.EXTRA_ID)?.let { taskFromAlarm = it }
@@ -136,14 +141,22 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     LaunchedEffect(dayFromAlarm) {
         if (dayFromAlarm != null) {
             context.getSystemService(android.app.NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
-            PlanAlarm.cancelRepeat(context)
+            // The repeat stays: it asks first, and only rings if tomorrow is still not confirmed.
             openDay(dayFromAlarm); onAlarmDayOpened()
         }
     }
 
     // "Entendido" on an alarm: straight to beginning that task. Done or gone meanwhile, there is nothing to begin.
     val answered = if (taskFromAlarm == null || Focusing.now != null) null else store.tasks.firstOrNull { it.id == taskFromAlarm && !it.done && !it.waiting }
-    LaunchedEffect(taskFromAlarm) { if (taskFromAlarm != null) { TaskAlarm.offerGone(context, taskFromAlarm); tab = Tab.Hoy; inner = Inner.None } }
+    val found = androidx.compose.runtime.rememberUpdatedState(answered != null)
+    LaunchedEffect(taskFromAlarm) {
+        if (taskFromAlarm == null) return@LaunchedEffect
+        TaskAlarm.offerGone(context, taskFromAlarm)
+        if (Focusing.now != null) { onAlarmTaskSeen(); return@LaunchedEffect }   // working on another one: it is not asked now, nor later by surprise
+        tab = Tab.Hoy; inner = Inner.None
+        delay(6_000)   // time for the list to arrive
+        if (!found.value) onAlarmTaskSeen()
+    }
     if (answered != null) FocusPicker(store, answered, onAlarmTaskSeen)
 
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
