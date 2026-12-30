@@ -64,11 +64,17 @@ class FocusRulesTest {
     }
     @Test fun `a phone whose clock went back never shows more than the part`() =
         assertEquals(25 * min, FocusRules.left(f, -60 * min))
+    @Test fun `another device paused the same moment first, and it is seen as different`() {
+        val here = FocusRules.pause(f, 10 * min)
+        assertTrue(FocusRules.same(here, here.toJson().toFocus().copy(title = "renamed")))
+        assertEquals(false, FocusRules.same(here, FocusRules.pause(f, 12 * min)))
+    }
     @Test fun `only really working on a task its alarm is not needed`() {
         assertTrue(FocusRules.workingOn(f, "t", 10 * min))
         assertEquals(false, FocusRules.workingOn(f, "other", 10 * min))
         assertEquals(false, FocusRules.workingOn(FocusRules.pause(f, 10 * min), "t", 11 * min))
         assertEquals(false, FocusRules.workingOn(f, "t", 31 * min))
+        assertEquals(false, FocusRules.workingOn(f, "t", 27 * min))   // resting: it has to sound
     }
 }
 

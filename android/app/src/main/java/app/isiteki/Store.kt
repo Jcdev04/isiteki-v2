@@ -47,6 +47,9 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         private var one: Store? = null
         fun get(c: android.content.Context): Store = one ?: Store(c.applicationContext as Application).also { one = it }
 
+        /** The session ran out behind the screens: they close too. On the main thread. */
+        fun sessionOver() { one?.let { if (it.signedIn && !it.api.signedIn) it.closed() } }
+
         private fun copies(c: android.content.Context) = c.getSharedPreferences("last_copy", android.content.Context.MODE_PRIVATE)
 
         /** Noted before asking for `home`: whose it is, and of which moment. On the main thread, like `arrived`. */
@@ -223,8 +226,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
                 wentOffline()
                 if (!quiet) notice = "Sin conexión. Eso necesita conexión."
             } catch (e: SignedOut) {
-                signOut()   // the session ran out: the very same closing as leaving by hand
-                notice = "Tu sesión se cerró. Entra otra vez: lo que anotaste sigue guardado."
+                closed()
             } catch (e: Exception) {
                 android.util.Log.e("isiteki", "call failed: ${e.javaClass.simpleName}")
                 if (!quiet) notice = "Algo falló. Prueba otra vez."
@@ -258,6 +260,12 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
                 signingIn = false
             }
         }
+    }
+
+    /** The session ran out: the very same closing as leaving by hand, and it is said. */
+    private fun closed() {
+        signOut()
+        notice = "Tu sesión se cerró. Entra otra vez: lo que anotaste sigue guardado."
     }
 
     fun signOut() {

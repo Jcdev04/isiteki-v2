@@ -53,8 +53,22 @@ object TaskAlarmRules {
     const val WAITING = "waiting:"
     fun waiting(id: String) = id.startsWith(WAITING)
 
+    /** The same words at the same hour of the same day: saved by the service, with the answer lost on the way. Two of them would ring together anyway. */
+    fun same(a: Task, b: Task) = a.title == b.title && a.day == b.day && a.startTime == b.startTime
+    fun same(a: TaskRing, b: Task) = a.title == b.title && a.day == b.day && a.start == b.startTime
+
     /** What should ring: what the service says, without what was already done here, and with what it does not know yet. */
-    fun expected(service: List<Task>, waiting: List<Task>, doneHere: Set<String>) = service.filter { it.id !in doneHere } + waiting.filter { it.rings }
+    fun expected(service: List<Task>, waiting: List<Task>, doneHere: Set<String>) =
+        service.filter { it.id !in doneHere } + waiting.filter { w -> w.rings && service.none { same(it, w) } }
+
+    /** The service already has some that still wait here: they go on under their real id, as they were. */
+    fun known(kept: List<TaskRing>, waiting: List<Task>, service: List<Task>) = waiting.fold(kept) { list, w ->
+        val real = service.firstOrNull { same(it, w) }
+        if (real == null || list.any { it.id == real.id }) list else renamed(list, w.id, real.id)
+    }
+
+    /** What waits here and has no alarm yet under its real id. */
+    fun unknown(kept: List<TaskRing>, waiting: List<Task>) = waiting.filter { w -> w.rings && kept.none { !waiting(it.id) && same(it, w) } }
 
     /** It was sent and has its real id now. It goes on where it was: one that already rang does not ring again. */
     fun renamed(kept: List<TaskRing>, from: String, to: String) =
@@ -92,9 +106,11 @@ object TaskAlarmRules {
     /** Its moment came and nobody took it yet. If not, this ring is a repeated one, or of an hour that moved. */
     fun due(r: TaskRing, now: Long) = r.at in 1..now
 
-    /** How long until looking again: 15 minutes by day; from 11 pm to 6 am, an hour, and never past 6. */
+    /** How long until looking again: 15 minutes by day; from 11 pm to 6 am, an hour, and never past 6. Once more just before midnight: after it, that day is no longer asked about. */
     fun wait(now: LocalTime): Long {
         if (now.hour in 6..22) return 15 * 60_000L
+        val toLast = 23 * 60 + 55 - (now.hour * 60 + now.minute)
+        if (toLast in 1..55) return toLast * 60_000L
         val toSix = (6 * 60 - (now.hour * 60 + now.minute) + 24 * 60) % (24 * 60)
         return toSix.coerceIn(15, 60) * 60_000L
     }
@@ -206,13 +222,13 @@ object TaskAlarm {
         prefs(c).edit().putString("zone", timezone).commit()
         lookAgain(c)
         val here = Pending(c)
-        leave(c, TaskAlarmRules.merge(all(c), TaskAlarmRules.expected(tasks, here.tasks, here.done), zone(c), System.currentTimeMillis(), TaskAlarmRules.late(LocalTime.now(zone(c)))))
+        leave(c, TaskAlarmRules.merge(TaskAlarmRules.known(all(c), here.tasks, tasks), TaskAlarmRules.expected(tasks, here.tasks, here.done), zone(c), System.currentTimeMillis(), TaskAlarmRules.late(LocalTime.now(zone(c)))))
     }
 
     /** What waits to be sent changed: its alarms are set now, with or without connection. */
     fun queued(c: Context) = synchronized(lock) {
-        val waiting = Pending(c).tasks.filter { it.rings }
         val kept = all(c)
+        val waiting = TaskAlarmRules.unknown(kept, Pending(c).tasks)
         if (waiting.isEmpty() && kept.none { TaskAlarmRules.waiting(it.id) }) return@synchronized
         leave(c, kept.filter { !TaskAlarmRules.waiting(it.id) } + TaskAlarmRules.merge(kept, waiting, zone(c), System.currentTimeMillis()))
     }
@@ -231,9 +247,10 @@ object TaskAlarm {
     fun changed(c: Context, answer: JSONObject, timezone: String, session: Int) = synchronized(lock) {
         if (Api.get(c).session != session) return@synchronized
         val named = answer.optJSONArray("changed").objects()
+        val doneHere = Pending(c).done   // marked here and not sent yet: this answer does not know it
         lastAsked = SystemClock.elapsedRealtime()   // whatever was asked before this does not know the change
         prefs(c).edit().putString("zone", timezone).commit()
-        val ringing = named.filter { !it.optBoolean("deleted") }.map { it.toTask() }.filter { it.rings && !it.done }
+        val ringing = named.filter { !it.optBoolean("deleted") }.map { it.toTask() }.filter { it.rings && !it.done && it.id !in doneHere }
         leave(c, TaskAlarmRules.changed(all(c), named.map { it.getString("id") }.toSet(), ringing, zone(c), System.currentTimeMillis()))
     }
 
@@ -260,7 +277,8 @@ object TaskAlarm {
      * checking and showing are one single step.
      */
     fun ringTaken(c: Context, taken: TaskRing, session: Int) = synchronized(lock) {
-        val r = find(c, taken.id)
+        // Meanwhile the service may have said its real id.
+        val r = find(c, taken.id) ?: all(c).firstOrNull { it.title == taken.title && it.day == taken.day && it.start == taken.start && it.at == taken.at }
         if (Api.get(c).session != session || r == null || r.day != taken.day || r.start != taken.start || r.at != taken.at) return@synchronized
         ring(c, r)
         val next = TaskAlarmRules.rang(r, System.currentTimeMillis(), zone(c))
@@ -285,7 +303,7 @@ object TaskAlarm {
     private fun offer(c: Context, r: TaskRing) {
         if (Focusing.load(c) != null || TaskAlarmRules.waiting(r.id)) return
         val go = PendingIntent.getBroadcast(c, RING, Intent(c, FocusReceiver::class.java).setAction(Focusing.START).setData(Uri.parse("isiteki:task/${r.id}"))
-            .putExtra(EXTRA_ID, r.id).putExtra("title", r.title), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            .putExtra(EXTRA_ID, r.id).putExtra("title", r.title).putExtra(Focusing.EXTRA_OWNER, Api.get(c).userId), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(c, Tones.quietChannel(c, "info", "Mensajes")).setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
             .setContentTitle(r.title).setContentText("¿Empiezas ahora?").setAutoCancel(true).setTimeoutAfter(20 * 60_000L).setVisibility(Notification.VISIBILITY_SECRET)
             .setContentIntent(PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -315,7 +333,7 @@ object TaskAlarm {
 
     private fun remove(c: Context, id: String) {
         c.getSystemService(AlarmManager::class.java).cancel(fire(c, id))
-        silence(c, id)
+        silence(c, id); offerGone(c, id)
     }
 
     private fun update(c: Context, r: TaskRing) = synchronized(lock) {
@@ -350,10 +368,16 @@ object TaskAlarm {
     }
 
     /** Signing out: nothing of that person rings or stays. */
-    fun cancelAll(c: Context) = synchronized(lock) { c.getSystemService(AlarmManager::class.java).cancel(refresh(c)); kept(c).forEach { remove(c, it.id) }; prefs(c).edit().clear().commit(); changes++ }
+    fun cancelAll(c: Context) = synchronized(lock) { c.getSystemService(AlarmManager::class.java).cancel(refresh(c)); kept(c).forEach { remove(c, it.id) }; prefs(c).edit().clear().commit(); changes++
+        // The ones with a tag are of a task, also of one that is no longer kept here.
+        c.getSystemService(NotificationManager::class.java).run { activeNotifications.filter { it.tag != null }.forEach { cancel(it.tag, it.id) } }
+    }
 
     /** Locked with a PIN, a pattern or a fingerprint: anyone may be holding the phone. */
     fun locked(c: Context) = c.getSystemService(android.app.KeyguardManager::class.java).run { isDeviceLocked || (isDeviceSecure && isKeyguardLocked) }
+
+    /** "Hecha" from a notice. From Android 12 the phone itself asks to unlock first; before, it is checked here. */
+    fun mayMark(c: Context) = android.os.Build.VERSION.SDK_INT >= 31 || !locked(c)
 
     private fun ring(c: Context, r: TaskRing) {
         val open = PendingIntent.getActivity(c, OPEN,
@@ -436,6 +460,7 @@ class TaskAnswerReceiver : BroadcastReceiver() {
             TaskAlarm.LATER -> TaskAlarm.snooze(c, seen)
             TaskAlarm.DONE -> {
                 TaskAlarm.silence(c, id)
+                if (!TaskAlarm.mayMark(c)) { TaskAlarm.tell(c, "Desbloquea para marcarla", "Con el teléfono bloqueado no se marca nada como hecho."); return }
                 val result = goAsync()
                 thread {
                     try { if (!TaskAlarm.done(c, id, seen.title)) TaskAlarm.tell(c, "No se pudo marcar como hecha", "Ábrela en Isiteki y márcala ahí.") }

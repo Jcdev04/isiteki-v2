@@ -31,8 +31,12 @@ object FocusRules {
     const val NUDGE = 3 * MIN
     const val GIVE_UP = 30 * MIN
 
-    /** Really on that task now: not paused, nor left waiting. Then its alarm says nothing new. */
-    fun workingOn(f: Focus, task: String, now: Long) = at(f, now).let { it.taskId == task && !it.paused && it.phase != Phase.Ready }
+    /** Really on that task now: not paused, resting, nor left waiting. Then its alarm says nothing new. */
+    fun workingOn(f: Focus, task: String, now: Long) = at(f, now).let { it.taskId == task && !it.paused && it.phase == Phase.Work }
+
+    /** The same moment of the same session. The title may be the newer one of the service, and the seconds come rounded. */
+    fun same(a: Focus, b: Focus) = a.id == b.id && a.revision == b.revision && a.phase == b.phase && a.round == b.round && a.leftSec == b.leftSec &&
+        a.ended == b.ended && (a.endsAt ?: 0) / 1000 == (b.endsAt ?: 0) / 1000
 
     fun start(id: String, taskId: String?, title: String, now: Long, work: Int, rest: Int, first: Int = work) =
         Focus(id, taskId, title, now, Phase.Work, 1, first, work, rest, now + first * MIN)

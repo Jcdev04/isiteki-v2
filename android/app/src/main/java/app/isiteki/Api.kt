@@ -37,6 +37,7 @@ class Api private constructor(context: Context) {
         fun get(context: Context): Api = one ?: synchronized(this) { one ?: Api(context.applicationContext).also { one = it } }
     }
 
+    private val app = context.applicationContext
     private val prefs = context.getSharedPreferences("session", Context.MODE_PRIVATE)
     private val base = BuildConfig.SUPABASE_URL
     private val anon = BuildConfig.SUPABASE_ANON_KEY
@@ -113,6 +114,8 @@ class Api private constructor(context: Context) {
             synchronized(lock) { if (g != generation) throw Stale() }
             if (e.status !in setOf(400, 401, 403)) throw Offline(e)
             signOut()
+            // Whoever asked, and even if nobody waits for the answer any more: that person's alarms, notices and screen are closed.
+            android.os.Handler(android.os.Looper.getMainLooper()).post { PlanAlarm.sessionEnded(app) }
             throw SignedOut()
         }
         synchronized(lock) {

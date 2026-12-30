@@ -82,7 +82,7 @@ class TaskAlarmTest {
     }
     @Test fun `it looks every 15 minutes by day and every hour at night, without passing 6 am`() {
         fun wait(h: Int, m: Int) = TaskAlarmRules.wait(java.time.LocalTime.of(h, m)) / 60_000
-        assertEquals(listOf(15L, 15L, 60L, 60L, 60L, 30L, 15L), listOf(wait(6, 0), wait(22, 59), wait(23, 0), wait(0, 0), wait(5, 0), wait(5, 30), wait(5, 55)))
+        assertEquals(listOf(15L, 15L, 55L, 5L, 60L, 60L, 60L, 30L, 15L), listOf(wait(6, 0), wait(22, 59), wait(23, 0), wait(23, 50), wait(23, 55), wait(0, 0), wait(5, 0), wait(5, 30), wait(5, 55)))
     }
 
     @Test fun `done here and not sent yet, the service naming it does not bring it back`() {
@@ -95,6 +95,21 @@ class TaskAlarmTest {
         assertEquals(at(15, 0), kept.single().at)
         val named = TaskAlarmRules.expected(listOf(task("b", "16:00")), listOf(task(w, "15:00")), emptySet())
         assertEquals(setOf("b", w), TaskAlarmRules.merge(kept, named, lima, at(14, 15), TaskAlarmRules.LATE).map { it.id }.toSet())
+    }
+    @Test fun `saved by the service with its answer lost, it rings one single time`() {
+        val w = task(TaskAlarmRules.WAITING + "1", "15:00", title = "Dentista")
+        val real = task("real", "15:00", title = "Dentista")
+        val kept = TaskAlarmRules.merge(emptyList(), listOf(w), lima, at(10, 0))
+        // The next reading brings it with its real id, while it still waits here.
+        val read = TaskAlarmRules.merge(TaskAlarmRules.known(kept, listOf(w), listOf(real)), TaskAlarmRules.expected(listOf(real), listOf(w), emptySet()), lima, at(10, 5))
+        assertEquals(listOf("real"), read.map { it.id })
+        // And what still waits does not put it back.
+        assertEquals(emptyList<Task>(), TaskAlarmRules.unknown(read, listOf(w)))
+        // One that was already answered stays answered.
+        val answered = TaskAlarmRules.known(kept.map { TaskAlarmRules.answered(it) }, listOf(w), listOf(real))
+        assertEquals(listOf("real" to 0L), answered.map { it.id to it.at })
+        // Another hour is another task.
+        assertEquals(2, TaskAlarmRules.expected(listOf(task("other", "16:00", title = "Dentista")), listOf(w), emptySet()).size)
     }
     @Test fun `once sent it goes on where it was, one single time`() {
         val w = TaskAlarmRules.WAITING + "r1"

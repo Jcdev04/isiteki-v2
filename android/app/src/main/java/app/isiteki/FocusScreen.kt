@@ -129,7 +129,7 @@ fun FocusScreen(store: Store, onBack: () -> Unit) {
             MainButton("Sigo", icon = I.play) { stop = false; Focusing.resume(context) }
             Quiet("Dejarlo aquí", C.soft, Modifier.fillMaxWidth()) { stop = false; Focusing.finish(context); onBack() }
         }
-    } else if (stop) LaunchedEffect(Unit) { stop = false; Focusing.finish(context); onBack() }   // "Terminar" on the notice, between parts
+    } else if (stop) LaunchedEffect(Unit) { stop = false }   // the part ended meanwhile. Being opened never ends anything: another app could open this
 }
 
 /** On every other screen: that it is running, and the way back. */

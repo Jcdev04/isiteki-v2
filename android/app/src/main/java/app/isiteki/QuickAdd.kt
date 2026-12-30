@@ -111,10 +111,11 @@ fun allOff(text: String, today: LocalDate, areas: List<Pair<String, String>>): S
 /**
  * Where tasks are written. The text may say it all ("Comprar regalo mañana
  * 3pm p1"), or the buttons may. Enter saves, and the keyboard stays for the
- * next one. Several lines are several tasks.
+ * next one. Several lines are several tasks. `plain`: only the text, as it is,
+ * without date nor buttons.
  */
 @Composable
-fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText: (String) -> Unit, atOnce: Boolean = false, onSend: (List<NewTask>) -> Boolean) {
+fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText: (String) -> Unit, atOnce: Boolean = false, plain: Boolean = false, onSend: (List<NewTask>) -> Boolean) {
     val w = remember(standing) { Writing() }
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -133,8 +134,8 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     val today = store.clockToday
     val areas = store.areas.map { it.id to it.name }
     val lines = quickLines(text)
-    val read = remember(text, w.off, today, areas) { lines.map { parseQuick(it, today, areas, w.off) } }
-    val tasks = read.map { compose(it, w.picked, standing, today, store.minutesNow()) }
+    val read = remember(text, w.off, today, areas, plain) { lines.map { if (plain) Quick(it) else parseQuick(it, today, areas, w.off) } }
+    val tasks = read.map { if (plain) NewTask(it.title) else compose(it, w.picked, standing, today, store.minutesNow()) }
     val one = tasks.singleOrNull()
     // Before anything is written the buttons already show what would be saved.
     val shown = one ?: compose(Quick(""), w.picked, standing, today, store.minutesNow())
@@ -176,7 +177,8 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
         }
         if (writing) {
             if (tasks.size > 1) Text("Son ${tasks.size} tareas, una por línea.", Modifier.padding(start = 18.dp, bottom = 4.dp), style = T.second)
-            TaskButtons(store, w, read, shown, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { focus.requestFocus(); keyboardControl?.show() }
+            if (plain) Text("Va a tu Inbox. Para ponerle fecha, desbloquea.", Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp), style = T.second)
+            else TaskButtons(store, w, read, shown, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { focus.requestFocus(); keyboardControl?.show() }
         }
     }
 }

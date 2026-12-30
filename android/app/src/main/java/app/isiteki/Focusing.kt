@@ -34,6 +34,8 @@ object Focusing {
     const val DONE = "app.isiteki.focus.DONE"
     const val SHOW = "app.isiteki.focus.SHOW"
     const val START = "app.isiteki.focus.START"
+    const val FINISH = "app.isiteki.focus.FINISH"
+    const val EXTRA_OWNER = "owner"
 
     private fun prefs(c: Context) = c.getSharedPreferences("focus", Context.MODE_PRIVATE)
     private fun settings(c: Context) = c.getSharedPreferences("focus_settings", Context.MODE_PRIVATE)
@@ -130,6 +132,18 @@ object Focusing {
         if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { changedAt = SystemClock.elapsedRealtime(); all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit() }
     }
 
+    /**
+     * What the service was left with. Two devices may change the same moment:
+     * the first one stays, and the other takes it instead of going on with its own.
+     */
+    @Synchronized private fun settle(c: Context, f: Focus, current: JSONObject?) {
+        val mine = now
+        if (unsent(c).length() > 0 || !(if (mine == null) f.ended else mine.id == f.id && mine.revision == f.revision)) return   // it changed here since
+        val theirs = current?.toFocus()
+        if (theirs == null) { if (mine != null) leave(c, null) }
+        else if (mine == null || !FocusRules.same(mine, theirs)) { leave(c, theirs); tick(c) }
+    }
+
     /** Behind, and in order. Without connection it stays, and goes with the next load. */
     fun send(c: Context, then: () -> Unit = {}) = sender.execute {
         try {
@@ -139,6 +153,7 @@ object Focusing {
                 if (api.session != session || !api.signedIn) return@forEach
                 val r = kotlinx.coroutines.runBlocking { api.call("focus", JSONObject(f.toString()), write = true) }
                 if (r.has("ok")) sent(c, f)   // refused too: asking again would be refused again
+                if (r.has("current") && api.session == session) settle(c, f.toFocus(), r.optJSONObject("current"))
             }
         } catch (e: Exception) { android.util.Log.w("isiteki", "focus not sent: ${e.javaClass.simpleName}") } finally { then() }
     }
@@ -166,7 +181,10 @@ object Focusing {
     private fun builder(c: Context, channel: String, title: String, text: String) = NotificationCompat.Builder(c, channel)
         .setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt()).setContentTitle(title).setContentText(text)
         .setContentIntent(screen(c, false)).setCategory(NotificationCompat.CATEGORY_STOPWATCH).setOngoing(true)
-        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)   // none of them says which task: the time may be seen over the lock
+
+    /** Between parts there is nothing left to lose: it ends right there. With time left it is asked inside. */
+    private fun end(c: Context, f: Focus) = if (f.phase == Phase.Work) screen(c, true) else broadcast(c, FINISH)
 
     /** The fixed one. Android counts down; the bar says how many parts of the four are done. */
     fun show(c: Context, f: Focus) {
@@ -180,15 +198,14 @@ object Focusing {
             if (f.endsAt != null) setWhen(f.endsAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) else setShowWhen(false)
         }
         val channel = Tones.quietChannel(c, "focus", "Enfoque en curso")
-        val b = dress(builder(c, channel, if (rest) "Descansa" else f.title, text))
-            .setPublicVersion(dress(builder(c, channel, if (rest) "Descansa" else "Enfoque", text)).build())
+        val b = dress(builder(c, channel, if (rest) "Descansa" else "Enfoque", text))
             .setDeleteIntent(broadcast(c, SHOW))   // swept away, it comes back while the session is open
         if (rest) b.addAction(0, "Volver ya", broadcast(c, NEXT))
         else {
             b.addAction(0, if (f.paused) "Seguir" else "Pausar", broadcast(c, if (f.paused) RESUME else PAUSE))
             if (f.taskId != null) b.addAction(done(c))
         }
-        b.addAction(0, "Terminar", screen(c, true))
+        b.addAction(0, "Terminar", end(c, f))
         if (Build.VERSION.SDK_INT >= 36) {
             val done = if (rest) (f.round - 1) % 4 + 1 else (f.round - 1) % 4
             b.setStyle(NotificationCompat.ProgressStyle().setProgressSegments(List(4) { NotificationCompat.ProgressStyle.Segment(1).setColor(if (rest) 0xFF15803D.toInt() else 0xFF111827.toInt()) }).setProgress(done))
@@ -203,10 +220,9 @@ object Focusing {
         val back = f.phase == Phase.Ready
         val small = f.justBegun
         val channel = if (back) Tones.channel(c, "enfoque_vuelve", "Fin del descanso", R.raw.enfoque_vuelve) else Tones.channel(c, "enfoque_descansa", "Hora de descansar", R.raw.enfoque_descansa)
-        val b = if (back) builder(c, channel, if (small) "Ya empezaste. ¿Sigues?" else "Vuelve: ${f.title}", Phrases.of(c, Moment.Back, f.startedAt / 1000 + f.round) ?: if (small) "Un bloque de ${f.workMin} y lo dejas avanzado." else "Terminó el descanso.")
-                .setPublicVersion(builder(c, channel, "Terminó el descanso", "Vuelve cuando quieras seguir.").build())
+        val b = if (back) builder(c, channel, if (small) "Ya empezaste. ¿Sigues?" else "Terminó el descanso", Phrases.of(c, Moment.Back, f.startedAt / 1000 + f.round) ?: if (small) "Un bloque de ${f.workMin} y lo dejas avanzado." else "Vuelve cuando quieras seguir.")
                 .addAction(0, if (small) "Seguir ${f.workMin} min" else "Otro bloque", broadcast(c, NEXT))
-                .apply { if (f.taskId != null) addAction(done(c)) }.addAction(0, "Terminar", screen(c, true))
+                .apply { if (f.taskId != null) addAction(done(c)) }.addAction(0, "Terminar", end(c, f))
             else builder(c, channel, "Bloque ${f.round} hecho. Descansa ${f.phaseMin} min.", "Levántate y suelta el teléfono.").setOngoing(false).setTimeoutAfter(30_000L)
         manager(c).cancel(ALERT)   // so that it sounds again
         if (back) b.setStyle(NotificationCompat.BigTextStyle())   // the whole phrase, not cut
@@ -228,8 +244,9 @@ class FocusReceiver : BroadcastReceiver() {
             Focusing.RESUME -> Focusing.resume(c)
             Focusing.NEXT -> Focusing.next(c)
             Focusing.SHOW -> Focusing.now?.let { Focusing.show(c, it) }
-            Focusing.START -> Focusing.start(c, intent.getStringExtra(TaskAlarm.EXTRA_ID), intent.getStringExtra("title") ?: "Enfoque")
-            Focusing.DONE -> Focusing.finish(c)
+            Focusing.START -> if (intent.getStringExtra(Focusing.EXTRA_OWNER) == Api.get(c).userId) Focusing.start(c, intent.getStringExtra(TaskAlarm.EXTRA_ID), intent.getStringExtra("title") ?: "Enfoque")
+            Focusing.FINISH -> Focusing.finish(c)
+            Focusing.DONE -> if (!TaskAlarm.mayMark(c)) { TaskAlarm.tell(c, "Desbloquea para marcarla", "Con el teléfono bloqueado no se marca nada como hecho."); return } else Focusing.finish(c)
         }
         val result = goAsync()
         kotlin.concurrent.thread {

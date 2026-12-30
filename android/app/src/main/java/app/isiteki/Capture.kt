@@ -5,7 +5,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -33,26 +32,33 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Only the field, over whatever was open: from both volume buttons held, the
- * shortcut of the icon, the quick settings, or "Compartir". Above the lock it lets write,
- * and shows nothing of what was already there.
+ * shortcut of the icon, the quick settings, or "Compartir". Above the lock it only takes
+ * text, for the Inbox: it shows nothing of the person, not even the names of the areas.
  */
-class CaptureActivity : ComponentActivity() {
-    /** Half written and closed by accident, or called again: it is still there. */
-    private companion object { var draft = "" }
+class CaptureActivity : OverLockActivity() {
+    /** Half written and closed by accident, or called again: it is still there, for whoever wrote it. */
+    private companion object { var draft = ""; var draftOf = "" }
     private var text by mutableStateOf("")
-    private var locked = false
+    /** Opened over the lock. It stays so after unlocking: what was half written before is not mixed with this. */
+    private var over = false
     private var shared = false
 
     private fun take(intent: Intent) {
         // Only if it was opened over the lock: what was half written before locking stays under it.
-        locked = TaskAlarm.locked(this)
-        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(locked)
+        over = TaskAlarm.locked(this)
+        locked = over
+        if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(over)
+        val me = Api.get(this).userId
+        if (draftOf != me) { draft = ""; draftOf = me }
         val came = if (intent.action == Intent.ACTION_SEND) listOfNotNull(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString())
             .distinct().joinToString(" ").replace(Regex("\\s+"), " ").trim().take(200) else ""   // one task, not one for each line of a page
         shared = came.isNotEmpty()
-        write(listOf(if (locked) "" else draft, came).filter { it.isNotBlank() }.joinToString("\n"))
+        write(listOf(if (over) "" else draft, came).filter { it.isNotBlank() }.joinToString("\n"))
     }
-    private fun write(new: String) { text = new; if (!locked) draft = new }
+    private fun write(new: String) { text = new; if (!over) draft = new }
+
+    // Opened without the lock it is never above it: seen again means unlocked, and the buttons do not wait.
+    override fun onResume() { super.onResume(); if (!over && !TaskAlarm.locked(this)) locked = false }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
 
@@ -62,13 +68,14 @@ class CaptureActivity : ComponentActivity() {
         if (!store.signedIn) { startActivity(Intent(this, MainActivity::class.java)); finish(); return }
         take(if (savedInstanceState == null) intent else Intent())
         setContent {
+            WatchLock()   // unlocked, the buttons come; if that person leaves, it closes
             var count by rememberSaveable { mutableStateOf(0) }
             BackHandler { finish() }
             Box(Modifier.fillMaxSize().background(Color(0x99111827)).clickable(remember { MutableInteractionSource() }, null) { if (text.isBlank()) finish() }, contentAlignment = Alignment.BottomCenter) {
                 Column(Modifier.widthIn(max = 600.dp).systemBarsPadding().imePadding().padding(bottom = 4.dp)) {
                     // Its own words, not the usual notice: that one may name other tasks, and the phone may be locked.
                     if (count > 0) Text(if (count == 1) "Anotada." else "$count anotadas.", Modifier.padding(start = 16.dp).clip(RoundedCornerShape(14.dp)).background(C.doneBg).padding(horizontal = 14.dp, vertical = 8.dp), style = T.second, color = C.doneInk)
-                    QuickAdd(store, "¿Qué tienes en la cabeza?", null, text, ::write, atOnce = true) { new ->
+                    QuickAdd(store, "¿Qué tienes en la cabeza?", null, text, ::write, atOnce = true, plain = locked) { new ->
                         store.capture(new).also { ok -> if (ok) { count += new.size; if (shared) { android.widget.Toast.makeText(this@CaptureActivity, "Anotado en Isiteki", android.widget.Toast.LENGTH_SHORT).show(); finish() } } }
                     }
                 }

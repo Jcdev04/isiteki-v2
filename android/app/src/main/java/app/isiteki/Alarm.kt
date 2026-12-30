@@ -172,7 +172,12 @@ object PlanAlarm {
     }
 
     /** The session ran out with the app closed: the same closing as signing out by hand. Nothing of that person rings, nor stays to be shown. */
-    fun sessionEnded(c: Context) = Api.get(c).ifSignedOut {   // someone signed in meanwhile: what is kept now is theirs
+    fun sessionEnded(c: Context) {
+        Api.get(c).ifSignedOut { erase(c) }   // someone signed in meanwhile: what is kept now is theirs
+        android.os.Handler(android.os.Looper.getMainLooper()).post { Store.sessionOver() }   // and what an open screen still shows
+    }
+
+    private fun erase(c: Context) {
         cancelAll(c)
         val copy = c.getSharedPreferences("last_copy", Context.MODE_PRIVATE)
         // Once, and only if nobody chose it: signing out by hand already took the copy away.
