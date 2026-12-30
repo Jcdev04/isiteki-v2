@@ -114,6 +114,8 @@ fun allOff(text: String, today: LocalDate, areas: List<Pair<String, String>>): S
  * next one. Several lines are several tasks. `plain`: only the text, as it is,
  * without date nor buttons.
  */
+private const val LONGEST = 9000   // 30 lines of 200 letters, with their dates and areas
+
 @Composable
 fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText: (String) -> Unit, atOnce: Boolean = false, plain: Boolean = false, onSend: (List<NewTask>) -> Boolean) {
     val w = remember(standing) { Writing() }
@@ -135,13 +137,15 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     val areas = store.areas.map { it.id to it.name }
     val lines = quickLines(text)
     val read = remember(text, w.off, today, areas, plain) { lines.map { if (plain) Quick(it) else parseQuick(it, today, areas, w.off) } }
-    val tasks = read.map { if (plain) NewTask(it.title) else compose(it, w.picked, standing, today, store.minutesNow()) }
+    fun composed(today: LocalDate) = read.map { if (plain) NewTask(it.title) else compose(it, w.picked, standing, today, store.minutesNow()) }
+    val tasks = composed(today)
     val one = tasks.singleOrNull()
     // Before anything is written the buttons already show what would be saved.
     val shown = one ?: compose(Quick(""), w.picked, standing, today, store.minutesNow())
 
     fun clear() { onText(""); w.clear() }
     fun send() {
+        val tasks = composed(store.clockToday)   // by the hour it is now, not the one when it was written
         when {
             tasks.isEmpty() -> return
             tasks.size > 30 -> store.notice = "Son ${tasks.size} tareas. Pega hasta 30 a la vez."
@@ -159,7 +163,9 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
                         val new = value.text
                         // Enter on a keyboard that writes it instead of sending: it sends too. A pasted list keeps its lines.
                         val enter = new.length == text.length + 1 && new.count { it == '\n' } == text.count { it == '\n' } + 1
-                        if (enter) send() else { field = value; onText(new.take(6500)) }
+                        if (enter) send()
+                        else if (new.length > LONGEST) store.notice = "Es demasiado texto de una vez. Pégalo por partes."   // never cut in silence
+                        else { field = value; onText(new) }
                     },
                     textStyle = T.row.copy(fontWeight = FontWeight.Medium), maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),

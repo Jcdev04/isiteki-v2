@@ -130,6 +130,7 @@ object PlanAlarm {
         val at = millis(AlarmTimes.next(LocalDateTime.now(), hour(c), minute(c)))
         prefs(c).edit().putLong("daily_at", at).apply()   // kept: after a restart it says whether today's was missed
         setAt(c, DAILY, at)
+        Nudges.schedule(c)
     }
 
     fun scheduleRepeat(c: Context, day: String) {
@@ -167,6 +168,7 @@ object PlanAlarm {
         am.cancel(fire(c, DAILY)); am.cancel(fire(c, REPEAT))
         prefs(c).edit().remove("daily_at").remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        Nudges.cancel(c)
         TaskAlarm.cancelAll(c)
         Focusing.clear(c)
     }
@@ -371,8 +373,7 @@ class AlarmActivity : OverLockActivity() {
                     }
                 }
                 MainButton("Planificar ahora", icon = I.sunrise) {
-                    silence()
-                    PlanAlarm.cancelRepeat(this@AlarmActivity)
+                    silence()   // the repeat stays set until it is really confirmed: anyone may touch this over the lock
                     startActivity(Intent(this@AlarmActivity, MainActivity::class.java).putExtra(PlanAlarm.EXTRA_DAY, day)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     finish()

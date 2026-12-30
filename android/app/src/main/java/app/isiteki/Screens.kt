@@ -83,6 +83,7 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
                 if (day) task.day?.let { dayLabel(it, store.clockToday) } else null,
                 task.startTime?.let { clock(it) },
                 task.durationMin?.let { durationText(it) },
+                store.workedOn(task.id).takeIf { it >= 1 }?.let { "llevas ${durationText(it)}" },
             ).joinToString(" · ")
             if (!task.done && (facts.isNotEmpty() || area != null)) FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                 if (facts.isNotEmpty()) Text(facts, style = T.small)
@@ -133,11 +134,19 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
         Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { longDate(it) }) {
-            Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(C.streakBg).clickable(onClick = onStreak).padding(horizontal = 14.dp),
+            // Off while the plan of tomorrow is missing, soft while the partner's is, and lit when both are there.
+            val s = store.streak
+            val alone = s?.optBoolean("has_partner") != true
+            val known = store.oldCopyDay == null
+            val mine = known && store.tomorrowConfirmed
+            val both = mine && (alone || s?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true)
+            val ink = if (both) C.streakBg else if (mine || !known) C.streakInk else C.soft
+            Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(if (both) C.streakInk else if (mine || !known) C.streakBg else C.card).clickable(onClick = onStreak)
+                .named("Racha: ${s?.optInt("streak") ?: 0}. " + (if (!known) "" else if (both) "Mañana listo" else if (mine) "Falta ${s?.str("partner_name")}" else "Falta tu plan de mañana")).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(I.flame, C.streakInk, 22.dp)
+                Icon(I.flame, ink, 22.dp)
                 GapW(6.dp)
-                Rolling(store.streak?.optInt("streak") ?: 0, T.row.copy(fontSize = 18.sp), C.streakInk)
+                Rolling(s?.optInt("streak") ?: 0, T.row.copy(fontSize = 18.sp), ink)
             }
             GapW()
             Avatar(store.name, 48.dp, modifier = Modifier.clip(CircleShape).named("Perfil").clickable(onClick = onProfile))
@@ -180,9 +189,10 @@ fun pushFor(c: android.content.Context, store: Store, moment: Moment, seed: Long
 @Composable
 private fun ReadyButton(store: Store) {
     val pending = store.pendingPlan
-    val enough = store.tasks.ofDay(store.tomorrow).count { !it.waiting } >= 2
+    val missing = store.planMin - store.tasks.ofDay(store.tomorrow).count { !it.waiting }
     when {
-        pending == null -> MainButton("Mañana listo", enabled = enough, icon = I.check, whyOff = { store.notice = "Con 2 tareas para mañana ya puedes dejarlo listo." }) { store.tomorrowReady() }
+        pending == null -> MainButton(if (missing <= 0) "Mañana listo" else if (missing == 1) "Falta 1 tarea" else "Faltan $missing tareas", enabled = missing <= 0, icon = I.check.takeIf { missing <= 0 },
+            whyOff = { store.notice = "Con ${store.planMin} tareas para mañana ya puedes dejarlo listo." }) { store.tomorrowReady() }
         store.planSending -> MainButton("Confirmando…", enabled = false) {}
         else -> Column {
             // Sent without an answer, or never sent: say which.
@@ -442,8 +452,10 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                 Gap()
                 if (old) Unit
                 else if (!meDone) MainButton("Planificar mañana", icon = I.sunrise, onClick = onPlan)
-                else if (!partnerDone) Text("Tu plan está listo. Falta $partnerName.", Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    style = T.second.copy(fontSize = 16.sp), textAlign = TextAlign.Center)
+                else if (!partnerDone) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    EdgeButton("Avisarle a $partnerName", icon = I.share, edge = false) { runCatching { context.startActivity(Nudges.invite()) } }
+                }
             } else if (!has) {
                 MainButton("Invitar a alguien", icon = I.userPlus) { inviting = true }
                 Gap(8.dp)
@@ -505,6 +517,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
     var tones by remember { mutableStateOf(false) }
     var anti by remember { mutableStateOf(false) }
     var focusSet by remember { mutableStateOf(false) }
+    var nudging by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var buttons by remember { mutableStateOf(false) }
     var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
@@ -553,6 +566,10 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
             }
             Gap()
             Card {
+                SettingRow(I.flame, "Avisos de la racha", if (Nudges.on(context)) "Activados" else "Apagados") { nudging = true }
+            }
+            Gap()
+            Card {
                 SettingRow(I.target, "Enfoque", Focusing.lengths(context).let { "${it.first} / ${it.second}" } + " · " + Phrases.voice(context).label) { focusSet = true }
                 Divider()
                 SettingRow(I.flame, "Tu antivisión", if (store.antivision.isBlank()) "Sin escribir" else null) { anti = true }
@@ -565,6 +582,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
     if (showDeleted) DeletedSheet(store) { showDeleted = false }
     if (tones) TonesSheet { tones = false }
     if (focusSet) FocusSheet { focusSet = false }
+    if (nudging) NudgeSheet { nudging = false }
     if (leaving) Confirm("¿Cerrar sesión?", "Tus alarmas dejan de sonar en este teléfono hasta que entres otra vez.", "Cerrar sesión", danger = true, onClose = { leaving = false }) { store.signOut() }
     if (buttons) ButtonsSheet { buttons = false }
     if (anti) AntivisionSheet(store) { anti = false }

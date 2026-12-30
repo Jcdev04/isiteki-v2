@@ -79,8 +79,8 @@ deno run -A --node-modules-dir=none --no-lock tools/local-service.ts   # servici
 No reemplaza a `supabase test db`: roles y acceso son los mínimos, y las
 pruebas con varias conexiones (`tests/concurrency`) siguen pidiendo Docker.
 
-Otra forma sin Docker: `pg_prove` contra la base del proyecto, con los datos de
-conexión fuera del repositorio. Cada archivo ya termina con `ROLLBACK`.
+Otra forma sin Docker: `pg_prove` contra una base **solo de pruebas**, nunca la que
+tiene datos reales, con los datos de conexión fuera del repositorio. Cada archivo ya termina con `ROLLBACK`.
 
 ## Lo que es solo local y nunca va a la nube
 

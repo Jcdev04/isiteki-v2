@@ -77,6 +77,9 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             open?.show(home, live = true)
         }
 
+        /** A session that ended is already in the service: the time of its task is asked again. */
+        fun focusSaved() { android.os.Handler(android.os.Looper.getMainLooper()).post { one?.takeIf { it.signedIn }?.refresh() } }
+
         /** Kept under the person it was loaded for, and never without one. */
         private fun keep(c: android.content.Context, home: JSONObject, asked: Asked) {
             val zone = home.optString("timezone")
@@ -190,6 +193,12 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     }
     /** Seconds in focus today, as the service last counted them. */
     var focusToday by mutableStateOf(0); private set
+    /** Seconds in focus on each task, in the sessions already ended. */
+    private var focusByTask by mutableStateOf(mapOf<String, Int>())
+    /** Minutes worked on a task, all its sessions together. The one running now is not here. */
+    fun workedOn(id: String?): Int = (focusByTask[id] ?: 0) / 60
+    /** How many tasks the plan of tomorrow needs. The service says it; one from before this does not, and there it is 2. */
+    var planMin by mutableStateOf(2); private set
     /** In the person's own words: what happens if nothing changes. */
     var antivision by mutableStateOf(""); private set
 
@@ -295,7 +304,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
         queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null; finished = null
-        completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); focusToday = 0; antivision = ""
+        completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); focusToday = 0; focusByTask = emptyMap(); antivision = ""
         tomorrowConfirmed = false; tomorrowRest = false; deleted = null; areas = emptyList()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; captureSaid = null; undo = null; streakStale = false
     }
@@ -360,6 +369,9 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         name = home.getJSONObject("profile").getString("name")
         antivision = home.getJSONObject("profile").optString("antivision")
         focusToday = home.optJSONObject("focus")?.optInt("today_sec") ?: 0
+        focusByTask = home.optJSONObject("focus")?.optJSONObject("by_task")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap()
+        planMin = summary.optInt("plan_min", 2)
+        if (tomorrowConfirmed && live && streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") != false) Nudges.answered(getApplication())   // nothing left to say tonight
         savedAt = home.optLong("saved_at")
         loadedOn = home.optString("loaded_on")
         if (live) streakStale = false
@@ -694,7 +706,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         val day = t.day ?: return
         val time = t.startTime ?: return
         notice = if (day == today && minutes(time) <= minutesNow()) "Guardada. Esa hora ya pasó: hoy no sonará."
-                 else if ((TaskAlarm.find(getApplication(), t.id)?.at ?: 0) > 0) "Sonará ${dayWord(day)} a las ${clock(time)}."
+                 else if (TaskAlarm.find(getApplication(), t.id)?.let { it.at > 0 && it.day == day && it.start == time } == true)
+                     PlanAlarm.problem(getApplication())?.let { "Guardada. ${it.text}" } ?: "Sonará ${dayWord(day)} a las ${clock(time)}."
                  else "Guardada, pero su alarma no quedó puesta. Apágala y préndela otra vez."
     }
 
@@ -792,6 +805,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         tomorrowRest = rest
         streakStale = true   // until the next load: the count and the days are from before
         PlanAlarm.remember(getApplication(), tomorrow, timezone, true)
+        Nudges.answered(getApplication())
         streak?.let { old ->
             val s = JSONObject(old.toString())
             s.optJSONObject("me")?.put("tomorrow_confirmed", true)

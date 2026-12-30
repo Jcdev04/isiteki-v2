@@ -129,7 +129,7 @@ object Focusing {
     @Synchronized private fun keep(c: Context, f: Focus) { prefs(c).edit().putString("owner", Api.get(c).userId).putString("unsent", unsent(c).put(f.id, f.toJson()).toString()).commit() }
     @Synchronized private fun sent(c: Context, f: JSONObject) {
         val all = unsent(c)
-        if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { changedAt = SystemClock.elapsedRealtime(); all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit() }
+        if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { changedAt = SystemClock.elapsedRealtime(); all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit(); if (f.optBoolean("ended")) Store.focusSaved() }
     }
 
     /**

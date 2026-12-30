@@ -140,4 +140,20 @@ class QuickParseTest {
         assertEquals(listOf("2 kilos de papa", "Sal"), quickLines("2 kilos de papa\r\nSal"))
         assertEquals(emptyList<String>(), quickLines(" \n "))
     }
+
+    @Test fun `a fraction is not a date`() {
+        val today = LocalDate.parse("2026-12-30")
+        for (t in listOf("Comprar tornillos 3/8", "Tubo 5/8", "Harina 1/2 kilo")) { assertEquals(t, parseQuick(t, today).title); assertEquals(null, parseQuick(t, today).day) }
+        assertEquals(LocalDate.parse("2027-08-03"), parseQuick("Dentista el 3/8", today).day)
+        assertEquals(LocalDate.parse("2027-08-04"), parseQuick("Dentista 4/8", today).day)
+    }
+
+    @Test fun `taking the hour away leaves no other hour in its place`() {
+        val today = LocalDate.parse("2026-12-30")
+        val read = parseQuick("Cita 08:30 pm", today)
+        assertEquals(20 * 60 + 30, read.time)
+        val text = parseQuick("Cita 08:30 pm", today, off = read.found.map { it.key }.toSet())
+        assertEquals(null, text.time)
+        assertEquals("Cita 08:30 pm", text.title)
+    }
 }

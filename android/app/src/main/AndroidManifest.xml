@@ -55,6 +55,7 @@
         <activity android:name=".TaskAlarmActivity" android:exported="false" android:showWhenLocked="true"
             android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" android:taskAffinity="app.isiteki.taskalarm" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <receiver android:name=".NudgeReceiver" android:exported="false" />
         <receiver android:name=".PlanLaterReceiver" android:exported="false" />
         <receiver android:name=".TaskAlarmReceiver" android:exported="false" />
         <receiver android:name=".TaskAnswerReceiver" android:exported="false" />

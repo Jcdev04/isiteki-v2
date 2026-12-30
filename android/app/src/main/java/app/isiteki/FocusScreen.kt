@@ -102,7 +102,8 @@ fun FocusScreen(store: Store, onBack: () -> Unit) {
                     repeat(4) { i -> Box(Modifier.size(width = 34.dp, height = 8.dp).clip(CircleShape).background(if (i < full) Color.White else Color(0xFF374151))) }
                 }
                 val worked = FocusRules.worked(f, System.currentTimeMillis()) / 60
-                if (worked >= 1) { Gap(16.dp); Text("Llevas ${durationText(worked)}", style = T.row, color = dim) }
+                val before = store.workedOn(f.taskId)   // of the sessions before this one
+                if (worked >= 1 || before >= 1) { Gap(16.dp); Text(if (before < 1) "Llevas ${durationText(worked)}" else "Llevas ${durationText(before + worked)} en total", style = T.row, color = dim) }
                 if (ready) Phrases.of(context, Moment.Back, f.startedAt / 1000 + f.round)?.let { Gap(28.dp); Text(it, style = T.row.copy(fontSize = 18.sp, lineHeight = 26.sp), color = C.streakBg, textAlign = TextAlign.Center) }
                 if (rest) { Gap(28.dp); Text("Levántate y suelta el teléfono.", style = T.row, color = dim) }
             }

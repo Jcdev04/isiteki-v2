@@ -144,7 +144,7 @@ fun FocusPicker(store: Store, first: Task? = null, onClose: () -> Unit) {
 @Composable
 private fun TaskWords(store: Store, t: Task, modifier: Modifier, where: String?) = Column(modifier) {
     Text(t.title, style = T.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    val facts = listOfNotNull(where, t.startTime?.let { clock(it) }, store.areaOf(t)?.name).joinToString(" · ")
+    val facts = listOfNotNull(where, t.startTime?.let { clock(it) }, store.areaOf(t)?.name, store.workedOn(t.id).takeIf { it >= 1 }?.let { "llevas ${durationText(it)}" }).joinToString(" · ")
     if (facts.isNotEmpty()) Text(facts, style = T.small)
 }
 

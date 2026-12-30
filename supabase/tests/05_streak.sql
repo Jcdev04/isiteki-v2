@@ -83,7 +83,7 @@ select tests.at('2026-12-21 23:59:59');
 create temp table bt as select
   tests.task(tests.beto(), '{"title":"Secreto de Beto"}') as x, tests.task(tests.beto(), '{"title":"Y"}') as y,
   tests.task(tests.beto(), '{"title":"Z"}') as z;
-select ok((tests.w(tests.beto(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids',(select jsonb_build_array(x,y) from bt))))
+select ok((tests.w(tests.beto(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids',(select jsonb_build_array(x,y,z) from bt))))
           ->> 'message' like '%¡Los dos cumplieron! Racha: 1 día.', 'when the second confirms, the answer celebrates');
 select is(pg_temp.streak(tests.ana()), 1, 'it counts at that instant, at 11:59:59 pm');
 select is(pg_temp.streak(tests.beto()), 1, 'and both see the same');

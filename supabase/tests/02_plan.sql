@@ -22,11 +22,11 @@ create function pg_temp.org(p_changes jsonb) returns jsonb language sql as $$
 $$;
 
 -- Minimums and maximums when confirming.
-select is((pg_temp.plan('2026-12-22', array[(select a from t)])) ->> 'code', 'INVALID_PLAN', 'tomorrow needs 2 tasks');
+select is((pg_temp.plan('2026-12-22', (select array[a,b] from t))) ->> 'message', 'Para mañana hacen falta 3 tareas, o decir que mañana descansas.', 'tomorrow needs 3 tasks');
 select is((pg_temp.plan('2026-12-22', '{}')) ->> 'code', 'INVALID_PLAN', 'an empty day is not a rest');
 select is((pg_temp.plan('2026-12-22', (select array[a,b,c,d] from t))) ->> 'code', 'PLAN_FULL', 'more than 3 is rejected');
-select is((pg_temp.plan('2026-12-22', (select array[a,a] from t))) ->> 'code', 'INVALID_PLAN', 'repeated tasks are rejected');
-select is((pg_temp.plan('2026-12-23', (select array[a,b] from t))) ->> 'code', 'INVALID_PLAN', 'only today or tomorrow');
+select is((pg_temp.plan('2026-12-22', (select array[a,b,b] from t))) ->> 'code', 'INVALID_PLAN', 'repeated tasks are rejected');
+select is((pg_temp.plan('2026-12-23', (select array[a,b,c] from t))) ->> 'code', 'INVALID_PLAN', 'only today or tomorrow');
 select is((pg_temp.plan('2026-12-21', '{}', true)) ->> 'code', 'INVALID_PLAN', 'rest is only for tomorrow');
 select is((pg_temp.org(jsonb_build_array(jsonb_build_object('action','elegir','id',(select a from t),'day','2026-12-21')))) ->> 'code',
   'INVALID_PLAN', 'organize does not create a plan on an unconfirmed day');
@@ -84,11 +84,11 @@ select is((pg_temp.org(jsonb_build_array(jsonb_build_object('action','recuperar'
   '1', 'recovering puts it back in its place');
 
 -- Re-planning does not move done tasks and keeps the first confirmation.
-select pg_temp.plan('2026-12-22', (select array[b,c] from t));
+select is(pg_temp.plan('2026-12-22', (select array[b,c,e] from t)) ->> 'ok', 'true', 'the day is planned again');
 select ok((select confirmed_at from public.day_plans where user_id = tests.ana() and day = '2026-12-22')
           = (select confirmed_at from first_confirm), 'the first confirmation never changes');
 select tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select a from t)));
-select is((pg_temp.plan('2026-12-22', (select array[a,b] from t))) ->> 'code', 'INVALID_PLAN',
+select is((pg_temp.plan('2026-12-22', (select array[a,b,c] from t))) ->> 'message', '"A" ya está hecha. Elige tareas pendientes.',
   'a done task is rejected when confirming');
 
 -- Rest for tomorrow, then choosing tasks: the record keeps the rest.

@@ -817,6 +817,29 @@ Sin cambiar, a propósito: la consulta de cada 15 minutos sigue pidiendo todo
 `home`. Lo que gasta es despertar la radio, no el tamaño, y pedir menos haría
 que la app abra con datos viejos. Falta medirlo en un teléfono.
 
+## 30 de diciembre, tarde: avisos de la racha, mínimo de 3 y tiempo por tarea
+
+Spec 12. Base local: 18 archivos, 355 pruebas, todas bien. Las que preparaban
+mañana con 2 tareas ahora usan 3. Emulador, con la cuenta ficticia:
+
+| Caso | Resultado |
+|---|---|
+| Mañana con 2 tareas | El botón dice "Falta 1 tarea" y no confirma |
+| Primer aviso, con la hora cambiada desde Perfil | Llegó a su hora: "Te falta 1 tarea para mañana". Al tocarlo abre mañana |
+| Escoger la tercera y confirmar | "Mañana listo"; la llama pasa a amarilla |
+| Aviso del compañero, sin haber cumplido yo | Calla |
+| El mismo, ya cumplido | Llegó a su hora, con "Avisarle". Se leía el nombre en el bloqueo: se quitó |
+| Un minuto de enfoque en una tarea | La lista dice "llevas 1 min" |
+
+Pendientes de las revisiones 16 y 17 cerrados: `3/8` ya no es una fecha, quitar
+una hora no deja otra en su lugar, un texto muy largo se rechaza en vez de
+cortarse, la hora se calcula al guardar, "Sonará" solo si puede sonar,
+`demo-data.mjs` no sigue redirecciones y el README pide una base de pruebas.
+
+Siguen abiertos: corregir una anotación rechazada solo cambia el título, el
+servicio nombra un solo cruce por tarea y `new-key.mjs` muestra la clave en la
+terminal. Por probar en un teléfono real: todo lo anterior, y la batería.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

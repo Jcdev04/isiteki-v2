@@ -209,6 +209,34 @@ fun FocusSheet(onClose: () -> Unit) {
     }
 }
 
+/** The soft notices of the streak: on or off, and their hours. */
+@Composable
+fun NudgeSheet(onClose: () -> Unit) {
+    val context = LocalContext.current
+    var on by remember { mutableStateOf(Nudges.on(context)) }
+    var times by remember { mutableStateOf(Nudge.entries.associateWith { Nudges.minute(context, it) }) }
+    Sheet("Avisos de la racha", "Suaves y solo si falta algo. Si ya está todo listo, no llega ninguno.", onClose = onClose) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg)
+            .toggleable(value = on, role = androidx.compose.ui.semantics.Role.Switch) { on = it; Nudges.turn(context, it) }
+            .defaultMinSize(minHeight = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Avisarme", Modifier.weight(1f), style = T.row)
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = null, colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = C.ink, checkedThumbColor = Color.White, uncheckedTrackColor = C.line, uncheckedThumbColor = C.soft, uncheckedBorderColor = C.soft))
+        }
+        if (on) {
+            Gap()
+            Nudge.entries.forEach { n ->
+                val at = times.getValue(n)
+                SettingRow(if (n == Nudge.Partner) I.users else I.bell, n.label, clockAt(at)) {
+                    android.app.TimePickerDialog(context, { _, h, m -> Nudges.setTime(context, n, h * 60 + m); times = times + (n to h * 60 + m) }, at / 60, at % 60, false).show()
+                }
+            }
+            Gap(8.dp)
+            Text("Desde la hora de tu alarma para planificar, avisa la alarma.", style = T.small)
+        }
+    }
+}
+
 /** The system's own shortcut: only the person can turn it on, in the settings of the phone. */
 @Composable
 fun ButtonsSheet(onClose: () -> Unit) {

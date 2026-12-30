@@ -14,7 +14,9 @@ create temp table ask as select jsonb_build_object('request_id','same-call','cha
 select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'code', 'INVALID_PLAN', 'that day has no plan yet');
 select is((app.run(tests.ana(), 'organize', (select args from ask))) ->> 'code', 'INVALID_PLAN', 'and it still has none on a retry');
 select tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids', jsonb_build_array(
-  (select busy from ids), tests.task(tests.ana(), '{"title":"Otra"}'))));
+  (select busy from ids), tests.task(tests.ana(), '{"title":"Otra"}'), tests.task(tests.ana(), '{"title":"Una más"}'))));
+-- Three is the least and the most: one leaves so that another can enter.
+select tests.w(tests.ana(), 'organize', jsonb_build_object('changes', jsonb_build_array(jsonb_build_object('action','sacar','id',(select busy from ids)))));
 create temp table again as select app.run(tests.ana(), 'organize', (select args from ask)) as res;
 select is((select res ->> 'ok' from again), 'true', 'once the day has a plan, the same call goes through');
 select is((select res ->> 'replayed' from again), null, 'and it is not an old answer');

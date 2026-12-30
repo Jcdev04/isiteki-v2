@@ -64,13 +64,16 @@ fun parseQuick(text: String, today: LocalDate, areas: List<Pair<String, String>>
 
     /** The first one that means something, is not turned off, and does not step on another. */
     fun <V : Any> first(kind: Mark, vararg looks: Pair<Regex, (MatchResult) -> V?>): V? =
-        looks.flatMap { (r, read) -> r.findAll(s).map { it to read } }
-            .sortedWith(compareBy({ it.first.range.first }, { -it.first.value.length }))
+        looks.flatMap { (r, read) -> r.findAll(s).map { it to read } }.let { all ->
+            // Turned back into text, whole: "08:30 pm" does not leave "08:30" behind to be read as another hour.
+            val text = all.filter { "$kind:${it.first.value.trim()}" in off }.map { it.first.range }
+            all.filter { (m, _) -> text.none { m.range.first <= it.last && it.first <= m.range.last } }
+        }.sortedWith(compareBy({ it.first.range.first }, { -it.first.value.length }))
             .firstNotNullOfOrNull { (m, read) ->
                 val start = m.range.first
                 val end = m.range.last + 1
                 val key = "$kind:${m.value.trim()}"
-                if (key in off || found.any { start < it.end && it.start < end }) null
+                if (found.any { start < it.end && it.start < end }) null
                 else read(m)?.also { found += Found(kind, start, end, key) }
             }
 
@@ -113,7 +116,7 @@ fun parseQuick(text: String, today: LocalDate, areas: List<Pair<String, String>>
         },
         SHORT_DATE to { m ->
             val (el, d, mo, y) = m.destructured
-            if (el.isEmpty() && y.isEmpty() && "$d/$mo" in listOf("1/2", "1/3", "1/4", "2/3", "3/4")) null   // "1/2 kilo"
+            if (el.isEmpty() && y.isEmpty() && "$d/$mo" in listOf("1/2", "1/3", "1/4", "2/3", "3/4", "1/8", "3/8", "5/8", "7/8")) null   // "1/2 kilo", "tornillos 3/8"
             else if (y.isEmpty()) coming(mo.toInt(), d.toInt())
             else date(if (y.length == 2) 2000 + y.toInt() else y.toInt(), mo.toInt(), d.toInt())?.takeIf { !it.isBefore(today) }
         },

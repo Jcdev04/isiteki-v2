@@ -16,8 +16,10 @@ const post = async (path, body, bearer) => {
     method: "POST",
     headers: { apikey: anon, Authorization: `Bearer ${bearer ?? anon}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    redirect: "error",   // checked to be local: it must not end somewhere else
   });
-  return r.json().catch(() => null);
+  if (!r.ok) throw new Error(`${path} respondió ${r.status}`);   // a reading that failed is not an empty list
+  return r.json();
 };
 const session = await post("/auth/v1/token?grant_type=password", { email: `${who}@isiteki.local`, password: "isiteki-local" });
 const token = session?.access_token;

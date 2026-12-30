@@ -17,11 +17,12 @@ select is((app.run(tests.ana(), 'summary', '{}')) ->> 'today', '2026-12-22', 'mi
 -- Confirming "tomorrow" with a date that is already today... and yesterday.
 create temp table t as select
   tests.task(tests.ana(), '{"title":"A"}') as a,
-  tests.task(tests.ana(), '{"title":"B"}') as b;
+  tests.task(tests.ana(), '{"title":"B"}') as b,
+  tests.task(tests.ana(), '{"title":"C"}') as c;
 select is((tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-21','task_ids',(select jsonb_build_array(a,b) from t)))) ->> 'code',
   'DATE_CHANGED', 'a date that already passed is rejected with DATE_CHANGED');
 select tests.at('2026-12-21 23:59:59');
-select is((tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids',(select jsonb_build_array(a,b) from t)))) ->> 'code',
+select is((tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids',(select jsonb_build_array(a,b,c) from t)))) ->> 'code',
   'DAY_PLANNED', 'confirming at 11:59:59 pm works');
 select is((select confirmed_at from public.day_plans where user_id = tests.ana() and day = '2026-12-22'),
   '2026-12-21 23:59:59-05'::timestamptz, 'the confirmation keeps the real moment');
@@ -44,7 +45,7 @@ select is((select string_agg(x ->> 'title', ',' order by n) from jsonb_array_ele
   'candidates: noted that day, work area, earlier days, rest of Inbox; never future or later');
 select is((select string_agg(x ->> 'title', ',' order by n) from jsonb_array_elements(
              (app.run(tests.ana(), 'candidates', '{"day":"2026-12-26"}')) -> 'items') with ordinality as y(x, n)),
-  'Pasado sin área,Anotada hoy,A,B,Del área de trabajo,Inbox nuevo',
+  'Pasado sin área,Anotada hoy,A,B,C,Del área de trabajo,Inbox nuevo',
   'on a Saturday the work area is not first');
 select is((app.run(tests.ana(), 'inbox', '{}')) -> 'items' -> 0 ->> 'title', 'Inbox nuevo', 'the Inbox shows the newest first');
 select is((app.run(tests.ana(), 'later', '{}')) ->> 'total', '1', 'Para después');

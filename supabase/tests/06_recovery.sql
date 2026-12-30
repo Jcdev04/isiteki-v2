@@ -6,7 +6,8 @@ select * from no_plan();
 create temp table t as select
   tests.task(tests.ana(), '{"title":"A"}') as a,
   tests.task(tests.ana(), '{"title":"B"}') as b,
-  tests.task(tests.ana(), '{"title":"C"}') as c;
+  tests.task(tests.ana(), '{"title":"C"}') as c,
+  tests.task(tests.ana(), '{"title":"E"}') as e;
 create function pg_temp.org(p_changes jsonb) returns jsonb language sql as $$
   select tests.w(tests.ana(), 'organize', jsonb_build_object('changes', p_changes))
 $$;
@@ -14,7 +15,7 @@ create function pg_temp.positions(p_day date) returns text language sql as $$
   select string_agg(title || position, ',' order by position)
     from public.tasks where user_id = tests.ana() and day = p_day and position is not null
 $$;
-select tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids',(select jsonb_build_array(a,b) from t)));
+select tests.w(tests.ana(), 'plan_day', jsonb_build_object('day','2026-12-22','task_ids',(select jsonb_build_array(a,b,e) from t)));
 
 -- Complete a chosen one, delete it, recover it, undo it: back in the plan.
 select tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select a from t)));
@@ -25,12 +26,12 @@ select pg_temp.org(jsonb_build_array(jsonb_build_object('action','recuperar','id
 select is((app.run(tests.ana(), 'day', '{"day":"2026-12-22"}')) -> 'tasks' -> -1 ->> 'title', 'A',
   'recovered while done, it still shows in its day, after what is pending');
 select tests.w(tests.ana(), 'complete', jsonb_build_object('id', (select a from t), 'done', false));
-select is(pg_temp.positions('2026-12-22'), 'A1,B2', 'undo after delete and recover returns to the plan');
+select is(pg_temp.positions('2026-12-22'), 'A1,B2,E3', 'undo after delete and recover returns to the plan');
 
 -- Replacing by one that is already chosen that day is refused.
 select is((pg_temp.org(jsonb_build_array(jsonb_build_object('action','reemplazar','id',(select a from t),'new_id',(select b from t))))) ->> 'code',
   'INVALID_PLAN', 'replacing by an already chosen task is refused');
-select is(pg_temp.positions('2026-12-22'), 'A1,B2', 'and the plan stays whole');
+select is(pg_temp.positions('2026-12-22'), 'A1,B2,E3', 'and the plan stays whole');
 
 -- Recover a timed task while freeing its stretch in the same batch: keeps its time.
 select pg_temp.org(jsonb_build_array(jsonb_build_object('action','mover','id',(select c from t),'day','2026-12-24','start_time','10:00')));
