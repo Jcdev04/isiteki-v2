@@ -10,7 +10,7 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   `fila6` con varias juntas. `fila6` tiene las del 19 de diciembre en la
   noche: entrar con Google, el compañero de racha por invitación y
   conectar con Claude. Ya no existe la de entrar con correo y código.
-- `auditorias/`: dieciséis informes, en orden.
+- `auditorias/`: diecinueve informes, en orden.
   - `auditoria-codex.md` y `auditoria-claude.md`: revisaron la primera
     versión, de 14 pantallas. Casi todo lo que señalan ya está corregido.
   - `auditoria-codex-2.md`: Codex miró las 21 pantallas corregidas para
@@ -58,6 +58,17 @@ La guía escrita está en [`../docs/04-diseno.md`](../docs/04-diseno.md).
   - `auditoria-codex-15.md`: búsqueda exacta cada 15 minutos (hasta
     `86b9375`). Sin fugas nuevas; preocupa la batería; los dos problemas
     del teléfono siguen.
+  - `auditoria-codex-16.md`: los arreglos del 23 de diciembre y el PR
+    `develop` → `main` (hasta `3a2f437`). Los dos problemas del teléfono
+    quedaron resueltos; queda un cruce de cuentas con dos pantallas
+    abiertas.
+  - `auditoria-codex-17.md`: la spec 08, entrega A: escribir una tarea en
+    una línea (hasta `2bd46c0`). Un aviso de cruce puede verlo la
+    siguiente cuenta del mismo teléfono.
+  - `auditoria-codex-18.md`: spec 08 partes B y D y spec 09, modo enfoque
+    y captura desde cualquier app (hasta `21c81fd`, igual a `develop`).
+    Resuelto lo de dos pantallas; quedan fugas en el mismo teléfono y
+    sobre la pantalla de bloqueo.
   - El resumen de todas y qué se hizo con cada cosa está en
     [`../docs/AUDITORIA.md`](../docs/AUDITORIA.md).
 - `fuente/`: el programa que dibuja las pantallas. Son cuatro capas:
