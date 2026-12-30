@@ -49,12 +49,18 @@ object NudgeRules {
     /** The phone may deliver it late, or on another day: then it says nothing. */
     fun stillGood(due: LocalDateTime, now: LocalDateTime) = !now.isBefore(due) && now.toLocalDate() == due.toLocalDate() && ChronoUnit.MINUTES.between(due, now) < 90
 
+    /** One set for `due` that nobody heard: the phone was off, or it was set again before it came. Said now, if it still helps. */
+    fun owed(due: String?, last: String?, now: LocalDateTime) =
+        due != null && due != last && runCatching { stillGood(LocalDateTime.parse(due), now) }.getOrDefault(false)
+
     /** From the hour of the planning alarm on, the alarm asks: a notice at the same time would be one too many. */
     fun useful(which: Nudge, minute: Int, alarmMinute: Int) = which == Nudge.Partner || minute < alarmMinute
 }
 
 object Nudges {
-    private const val NOTIFICATION = 14
+    // One each: what one of them no longer has to say takes nothing from the other.
+    private const val MINE = 14
+    private const val THEIRS = 15
     private const val WHICH = "which"
     private const val DUE = "due"
 
@@ -71,8 +77,12 @@ object Nudges {
     fun schedule(c: Context) {
         if (!on(c)) return
         val am = c.getSystemService(AlarmManager::class.java)
+        val now = LocalDateTime.now()
         Nudge.entries.forEach { n ->
-            val at = AlarmTimes.next(LocalDateTime.now(), minute(c, n) / 60, minute(c, n) % 60)
+            val due = prefs(c).getString("due_" + n.name, null)
+            if (NudgeRules.owed(due, prefs(c).getString("last_" + n.name, null), now)) c.sendBroadcast(Intent(c, NudgeReceiver::class.java).putExtra(WHICH, n.name).putExtra(DUE, due))
+            val at = AlarmTimes.next(now, minute(c, n) / 60, minute(c, n) % 60)
+            prefs(c).edit().putString("due_" + n.name, at.toString()).apply()
             val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             // Not an alarm clock: it does not show in the bar of the phone. A few minutes late is fine if exact ones are refused.
             runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, fire(c, n, at.toString())) }
@@ -82,17 +92,21 @@ object Nudges {
 
     fun cancel(c: Context) {
         val am = c.getSystemService(AlarmManager::class.java)
-        Nudge.entries.forEach { am.cancel(fire(c, it)) }
-        answered(c)
+        Nudge.entries.forEach { am.cancel(fire(c, it)); prefs(c).edit().remove("due_" + it.name).remove("last_" + it.name).apply() }
+        settle(c, mine = true, theirs = true)
     }
 
-    /** Tomorrow was confirmed: what asked for it goes away. */
-    fun answered(c: Context) = c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+    /** What is no longer missing is no longer asked for. */
+    fun settle(c: Context, mine: Boolean, theirs: Boolean) = c.getSystemService(NotificationManager::class.java).let { if (mine) it.cancel(MINE); if (theirs) it.cancel(THEIRS) }
+    fun settle(c: Context, e: Evening) = settle(c, mine = e.confirmed, theirs = !e.confirmed || !e.hasPartner || e.partnerConfirmed)
 
-    /** Due now, or null: an old one, an hour the alarm already covers, or turned off. */
-    fun due(c: Context, intent: Intent): Nudge? {
+    /** Due now, or null: one already said, an old one, an hour the alarm already covers, or turned off. */
+    @Synchronized fun due(c: Context, intent: Intent): Nudge? {
         val n = Nudge.entries.firstOrNull { it.name == intent.getStringExtra(WHICH) } ?: return null
-        val due = runCatching { LocalDateTime.parse(intent.getStringExtra(DUE)) }.getOrNull() ?: return null
+        val said = intent.getStringExtra(DUE)
+        val due = runCatching { LocalDateTime.parse(said) }.getOrNull() ?: return null
+        if (prefs(c).getString("last_" + n.name, null) == said) return null
+        prefs(c).edit().putString("last_" + n.name, said).apply()
         return n.takeIf { on(c) && NudgeRules.stillGood(due, LocalDateTime.now()) && NudgeRules.useful(n, minute(c, n), PlanAlarm.hour(c) * 60 + PlanAlarm.minute(c)) }
     }
 
@@ -120,7 +134,7 @@ object Nudges {
             .apply { if (which == Nudge.Partner) addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Avisarle",
                 PendingIntent.getActivity(c, 45, invite(), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build()) }
             .build()
-        runCatching { nm.notify(NOTIFICATION, n) }
+        runCatching { nm.notify(if (which == Nudge.Partner) THEIRS else MINE, n) }
     }
 
     /** The person sends it, by whatever they use. The service sends nothing. */
@@ -142,8 +156,9 @@ class NudgeReceiver : BroadcastReceiver() {
         thread {
             try {
                 val s = api.askQuickly { api.call("summary") } ?: return@thread
-                val words = NudgeRules.words(which, Nudges.evening(s))
-                if (words == null) { if (api.session == session) Nudges.answered(c) } else Nudges.show(c, session, which, words, s.getString("tomorrow"))
+                val e = Nudges.evening(s)
+                if (api.session == session) Nudges.settle(c, e)
+                NudgeRules.words(which, e)?.let { words -> Nudges.show(c, session, which, words, s.getString("tomorrow")) }
             } catch (e: SignedOut) {
                 PlanAlarm.sessionEnded(c)
             } catch (e: Exception) {

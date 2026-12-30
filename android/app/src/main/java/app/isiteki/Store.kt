@@ -87,6 +87,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             if (asked.owner.isNotEmpty()) copies(c).edit().putString("home_" + asked.owner, home.toString()).apply()
             // The alarm keeps the last thing the service said, for when it cannot ask.
             PlanAlarm.remember(c, home.getString("tomorrow"), zone, home.getJSONObject("summary").getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed"))
+            Nudges.settle(c, Nudges.evening(home.getJSONObject("summary")))   // confirmed from Claude, or by the partner: also with the app closed
         }
 
         private fun dayAt(moment: java.time.Instant, zoneName: String): String {
@@ -196,7 +197,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** Seconds in focus on each task, in the sessions already ended. */
     private var focusByTask by mutableStateOf(mapOf<String, Int>())
     /** Minutes worked on a task, all its sessions together. The one running now is not here. */
-    fun workedOn(id: String?): Int = (focusByTask[id] ?: 0) / 60
+    fun workedOn(id: String?): Int = ((focusByTask[id] ?: 0) + (Focusing.unsentByTask[id] ?: 0)) / 60
     /** How many tasks the plan of tomorrow needs. The service says it; one from before this does not, and there it is 2. */
     var planMin by mutableStateOf(2); private set
     /** In the person's own words: what happens if nothing changes. */
@@ -371,7 +372,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         focusToday = home.optJSONObject("focus")?.optInt("today_sec") ?: 0
         focusByTask = home.optJSONObject("focus")?.optJSONObject("by_task")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap()
         planMin = summary.optInt("plan_min", 2)
-        if (tomorrowConfirmed && live && streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") != false) Nudges.answered(getApplication())   // nothing left to say tonight
+        Focusing.countUnsent(getApplication())   // the rest is already in those times
         savedAt = home.optLong("saved_at")
         loadedOn = home.optString("loaded_on")
         if (live) streakStale = false
@@ -805,7 +806,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         tomorrowRest = rest
         streakStale = true   // until the next load: the count and the days are from before
         PlanAlarm.remember(getApplication(), tomorrow, timezone, true)
-        Nudges.answered(getApplication())
+        Nudges.settle(getApplication(), mine = true, theirs = false)
         streak?.let { old ->
             val s = JSONObject(old.toString())
             s.optJSONObject("me")?.put("tomorrow_confirmed", true)

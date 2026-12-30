@@ -108,7 +108,7 @@ object Focusing {
     }
 
     @Synchronized fun restore(c: Context) { load(c)?.let { show(c, it); tick(c) } }
-    @Synchronized fun clear(c: Context) { leave(c, null); prefs(c).edit().clear().commit() }
+    @Synchronized fun clear(c: Context) { leave(c, null); prefs(c).edit().clear().commit(); countUnsent(c) }
 
     private fun set(c: Context, f: Focus) {
         changedAt = SystemClock.elapsedRealtime()
@@ -126,7 +126,16 @@ object Focusing {
 
     /** The last state of each session the service still does not have. */
     private fun unsent(c: Context) = runCatching { JSONObject(prefs(c).getString("unsent", "{}")!!) }.getOrDefault(JSONObject())
-    @Synchronized private fun keep(c: Context, f: Focus) { prefs(c).edit().putString("owner", Api.get(c).userId).putString("unsent", unsent(c).put(f.id, f.toJson()).toString()).commit() }
+    @Synchronized private fun keep(c: Context, f: Focus) {
+        prefs(c).edit().putString("owner", Api.get(c).userId).putString("unsent", unsent(c).put(f.id, f.toJson()).toString()).commit()
+        countUnsent(c)
+    }
+    /** Seconds on each task, of sessions that ended and the service has not counted yet. */
+    var unsentByTask by mutableStateOf(mapOf<String, Int>()); private set
+    @Synchronized fun countUnsent(c: Context) {
+        val all = unsent(c)
+        unsentByTask = all.keys().asSequence().map { all.getJSONObject(it).toFocus() }.filter { it.ended && it.taskId != null }.groupBy { it.taskId!! }.mapValues { (_, l) -> l.sumOf { it.workedSec } }
+    }
     @Synchronized private fun sent(c: Context, f: JSONObject) {
         val all = unsent(c)
         if (all.optJSONObject(f.getString("id"))?.optInt("revision") == f.getInt("revision")) { changedAt = SystemClock.elapsedRealtime(); all.remove(f.getString("id")); prefs(c).edit().putString("unsent", all.toString()).commit(); if (f.optBoolean("ended")) Store.focusSaved() }

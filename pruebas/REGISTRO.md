@@ -831,6 +831,13 @@ mañana con 2 tareas ahora usan 3. Emulador, con la cuenta ficticia:
 | El mismo, ya cumplido | Llegó a su hora, con "Avisarle". Se leía el nombre en el bloqueo: se quitó |
 | Un minuto de enfoque en una tarea | La lista dice "llevas 1 min" |
 
+Otra revisión aparte (Opus 5.6) encontró seis fallos, ninguno grave, ya corregidos.
+Vistos en el emulador: un aviso que tocaba con el teléfono apagado llega al volver
+si no pasaron 90 minutos; al confirmar desde fuera de la app el aviso se retira; y
+el tiempo de una tarea no baja al terminar un enfoque sin conexión. Solo leídos: el
+aviso de las 9 ya no borra el de las 8, "Guardando tus tareas…" en el botón, y una
+tarea escrita antes de medianoche y guardada después va al día nuevo.
+
 Pendientes de las revisiones 16 y 17 cerrados: `3/8` ya no es una fecha, quitar
 una hora no deja otra en su lugar, un texto muy largo se rechaza en vez de
 cortarse, la hora se calcula al guardar, "Sonará" solo si puede sonar,

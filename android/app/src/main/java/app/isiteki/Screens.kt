@@ -189,8 +189,11 @@ fun pushFor(c: android.content.Context, store: Store, moment: Moment, seed: Long
 @Composable
 private fun ReadyButton(store: Store) {
     val pending = store.pendingPlan
-    val missing = store.planMin - store.tasks.ofDay(store.tomorrow).count { !it.waiting }
+    val noted = store.tasks.ofDay(store.tomorrow)
+    val missing = store.planMin - noted.count { !it.waiting }
     when {
+        // They are written, and the service does not have them all yet.
+        pending == null && missing > 0 && noted.size >= store.planMin -> MainButton(if (store.offline) "Esperando conexión" else "Guardando tus tareas…", enabled = false) {}
         pending == null -> MainButton(if (missing <= 0) "Mañana listo" else if (missing == 1) "Falta 1 tarea" else "Faltan $missing tareas", enabled = missing <= 0, icon = I.check.takeIf { missing <= 0 },
             whyOff = { store.notice = "Con ${store.planMin} tareas para mañana ya puedes dejarlo listo." }) { store.tomorrowReady() }
         store.planSending -> MainButton("Confirmando…", enabled = false) {}

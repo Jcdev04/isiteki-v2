@@ -137,7 +137,8 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     val areas = store.areas.map { it.id to it.name }
     val lines = quickLines(text)
     val read = remember(text, w.off, today, areas, plain) { lines.map { if (plain) Quick(it) else parseQuick(it, today, areas, w.off) } }
-    fun composed(today: LocalDate) = read.map { if (plain) NewTask(it.title) else compose(it, w.picked, standing, today, store.minutesNow()) }
+    // Written before midnight and saved after: the day of the screen is never one that passed.
+    fun composed(today: LocalDate) = read.map { if (plain) NewTask(it.title) else compose(it, w.picked, standing?.let { d -> maxOf(d, today.toString()) }, today, store.minutesNow()) }
     val tasks = composed(today)
     val one = tasks.singleOrNull()
     // Before anything is written the buttons already show what would be saved.

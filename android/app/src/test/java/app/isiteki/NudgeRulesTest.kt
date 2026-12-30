@@ -44,6 +44,16 @@ class NudgeRulesTest {
         assertFalse(NudgeRules.stillGood(LocalDateTime.parse("2026-12-30T23:50"), LocalDateTime.parse("2026-12-31T00:05")))
     }
 
+    @Test fun `one that nobody heard is said once, if it still helps`() {
+        val now = LocalDateTime.parse("2026-12-30T20:10")
+        assertTrue(NudgeRules.owed("2026-12-30T20:00", null, now))
+        assertTrue(NudgeRules.owed("2026-12-30T20:00", "2026-12-29T20:00", now))
+        assertFalse(NudgeRules.owed("2026-12-30T20:00", "2026-12-30T20:00", now))   // already said
+        assertFalse(NudgeRules.owed("2026-12-30T18:00", null, now))
+        assertFalse(NudgeRules.owed("2026-12-31T18:00", null, now))
+        assertFalse(NudgeRules.owed(null, null, now))
+    }
+
     @Test fun `from the hour of the alarm on, only the alarm asks`() {
         assertTrue(NudgeRules.useful(Nudge.Second, 20 * 60, 21 * 60 + 30))
         assertFalse(NudgeRules.useful(Nudge.Second, 20 * 60, 20 * 60))
