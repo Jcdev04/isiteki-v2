@@ -847,6 +847,23 @@ Siguen abiertos: corregir una anotación rechazada solo cambia el título, el
 servicio nombra un solo cruce por tarea y `new-key.mjs` muestra la clave en la
 terminal. Por probar en un teléfono real: todo lo anterior, y la batería.
 
+## 30 de diciembre, 5 pm: la nube y la app 0.4.0
+
+Jesús dio el sí. Antes, copia de los datos fuera del repositorio (tablas en JSON
+y funciones en SQL, releída y completa), y `db push --dry-run` con solo lo esperado.
+
+| Qué | Resultado |
+|---|---|
+| Migraciones `20261230000100` y `000200` | aplicadas; 15 de 15 en la nube |
+| Datos | cada fila igual que en la copia |
+| Funciones de `app` que alguien de fuera pueda ejecutar | 0 |
+| Conector `mcp` | desplegado; sin clave y con clave falsa, 401 |
+| App 0.4.0 (versionCode 5) | misma firma que la 0.3.0, apunta a la nube; instalada encima en la tablet de Jesús (Android 14) |
+| Al abrirla | no falla, y quedaron puestos los avisos de las 6, 8 y 9 pm y la alarma de las 9:30 |
+
+**Sin probar:** verla en pantalla en la tablet (estaba bloqueada), que los avisos
+lleguen en ella, y el teléfono del compañero, que sigue con la app anterior.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

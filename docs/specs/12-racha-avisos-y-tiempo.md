@@ -1,6 +1,6 @@
 # Spec 12 · Avisos de la racha, mínimo de 3 y tiempo por tarea
 
-**Estado:** hecha en la rama `fix/revision-18` y probada en local. Falta subirla a la nube y al teléfono.
+**Estado:** en la nube y en la app 0.4.0 desde el 30 de diciembre de 2026. Falta probarla a diario.
 
 Lo pidió Jesús el 30 de diciembre de 2026. Donde esto y una spec anterior no coincidan, manda esto.
 
