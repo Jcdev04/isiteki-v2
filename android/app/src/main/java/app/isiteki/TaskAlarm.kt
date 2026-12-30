@@ -130,7 +130,7 @@ object TaskAlarmRules {
     /** "En 10 minutos": the person answered, so the count starts again. */
     fun snoozed(r: TaskRing, now: Long, zone: ZoneId): TaskRing = r.copy(at = again(r, now, zone), unanswered = 0)
 
-    /** "Entendido": it was time to start, and the person knows. It does not come back; the task is still pending. */
+    /** "Ver y empezar": it was time to start, and the person knows. It does not come back; the task is still pending. */
     fun answered(r: TaskRing): TaskRing = r.copy(at = 0, unanswered = 0)
 
     private fun again(r: TaskRing, now: Long, zone: ZoneId): Long {
@@ -308,7 +308,7 @@ object TaskAlarm {
     fun snooze(c: Context, seen: TaskRing) = answer(c, seen) { TaskAlarmRules.snoozed(it, System.currentTimeMillis(), zone(c)) }
     fun understood(c: Context, seen: TaskRing) { answer(c, seen, TaskAlarmRules::answered); offer(c, seen) }
 
-    /** After "Entendido", silent: the first step, one touch away. It goes by itself. */
+    /** After "Ver y empezar", silent: the first step, one touch away. It goes by itself. */
     private fun offer(c: Context, r: TaskRing) {
         if (Focusing.load(c) != null || TaskAlarmRules.waiting(r.id)) return
         val go = PendingIntent.getBroadcast(c, RING, Intent(c, FocusReceiver::class.java).setAction(Focusing.START).setData(Uri.parse("isiteki:task/${r.id}"))
@@ -399,7 +399,7 @@ object TaskAlarm {
             .setContentText("Es la hora: ${clock(r.start)}")
             .setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Entendido", understand(c, r)).build()).addAction(button(c, r, LATER, "En 10 min"))
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Ver y empezar", understand(c, r)).build()).addAction(button(c, r, LATER, "En 10 min"))
             .apply { if (!secret && !TaskAlarmRules.waiting(r.id)) addAction(button(c, r, DONE, "Hecha")) }
         val n = notice(locked(c))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(notice(true).build())
@@ -410,7 +410,7 @@ object TaskAlarm {
         runCatching { c.getSystemService(NotificationManager::class.java).notify(r.id, NOTIFICATION, n) }
     }
 
-    /** "Entendido" opens the app on that task. Through the screen of the alarm, which nobody else can call. */
+    /** "Ver y empezar" opens the app on that task. Through the screen of the alarm, which nobody else can call. */
     private fun understand(c: Context, r: TaskRing) = PendingIntent.getActivity(c, UNDERSTAND, Intent(c, TaskAlarmActivity::class.java).setAction(OK).setData(Uri.parse("isiteki:task/${r.id}"))
         .putExtra(EXTRA_ID, r.id).putExtra(EXTRA_DAY, r.day).putExtra(EXTRA_START, r.start).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
@@ -531,6 +531,11 @@ abstract class OverLockActivity : ComponentActivity() {
     }
     override fun onStop() { super.onStop(); locked = true }
 
+    protected fun overLock(turnOn: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(turnOn) }
+        else @Suppress("DEPRECATION") window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or if (turnOn) android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON else 0)
+    }
+
     /** While it is open: is the phone locked now? And if that person signed out, it closes. */
     @androidx.compose.runtime.Composable
     protected fun WatchLock() = androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -599,13 +604,14 @@ class TaskAlarmActivity : OverLockActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
-        else @Suppress("DEPRECATION") window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        overLock(turnOn = true)
         look()
         setContent {
             androidx.compose.runtime.LaunchedEffect(TaskAlarm.changes) { look() }
             WatchLock()
             val r = shown ?: return@setContent
+            // Back: quiet, and nothing is answered. It asks again later, as when nobody was there.
+            androidx.activity.compose.BackHandler { TaskAlarm.silence(this@TaskAlarmActivity, r.id); finish() }
             Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(I.alarm, C.streakInk, 44.dp)
@@ -618,7 +624,7 @@ class TaskAlarmActivity : OverLockActivity() {
                     problem?.let { Gap(16.dp); Text(it, style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.dangerInk, textAlign = TextAlign.Center) }
                 }
                 val again = TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0
-                MainButton("Entendido", icon = I.check) { understood(r) }
+                MainButton("Ver y empezar", icon = I.play) { understood(r) }
                 Gap(8.dp)
                 Row(horizontalArrangement = rowArrangement) {
                     if (again) EdgeButton("En 10 min", modifier = Modifier.weight(1f), edge = false) { TaskAlarm.snooze(this@TaskAlarmActivity, r); finish() }

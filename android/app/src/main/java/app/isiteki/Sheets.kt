@@ -169,9 +169,12 @@ fun durationText(min: Int): String = when {
 @Composable
 fun HoldSheet(store: Store, task: Task, onClose: () -> Unit) {
     val context = LocalContext.current
+    var timed by remember { mutableStateOf(false) }
+    if (timed) { TimerSheet(task, onClose); return }
     Sheet(task.title, onClose = onClose) {
         val today = store.clockToday
         SettingRow(I.play, "Enfocarme") { onClose(); Focusing.start(context, task.id, task.title); Focusing.open() }
+        SettingRow(I.hourglass, "Cuenta regresiva", durationText(Focusing.timerFor(context, task.title, task.durationMin))) { timed = true }
         listOf(I.sun to today.toString(), I.sunrise to today.plusDays(1).toString()).filter { it.second != task.day }.forEach { (icon, day) ->
             SettingRow(icon, "Pasar a ${dayLabel(day, today).lowercase()}") { store.toDay(listOf(task), day); onClose() }
         }
@@ -204,6 +207,19 @@ fun FocusSheet(onClose: () -> Unit) {
         Text("Cómo te habla cuando dudas", style = T.second); Gap(8.dp)
         Row(horizontalArrangement = rowArrangement) { Voice.entries.forEach { v -> Chip(v.label, selected = v == voice) { Phrases.choose(context, v); voice = v } } }
         Phrases.pick(Moment.Stop, voice, 1)?.let { Gap(); Text(it, style = T.row, color = C.streakInk) }
+        Gap(20.dp)
+        var desk by remember { mutableStateOf(Focusing.desk(context)) }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg)
+            .toggleable(value = desk, role = androidx.compose.ui.semantics.Role.Switch) { desk = it; Focusing.setDesk(context, it) }
+            .defaultMinSize(minHeight = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Modo mesa en este aparato", style = T.row)
+                Text("El enfoque en grande. La tarea se ve también con la pantalla bloqueada.", style = T.second)
+            }
+            GapW(12.dp)
+            androidx.compose.material3.Switch(checked = desk, onCheckedChange = null, colors = androidx.compose.material3.SwitchDefaults.colors(
+                checkedTrackColor = C.ink, checkedThumbColor = Color.White, uncheckedTrackColor = C.line, uncheckedThumbColor = C.soft, uncheckedBorderColor = C.soft))
+        }
         Gap(20.dp)
         MainButton("Listo", icon = I.check, onClick = onClose)
     }

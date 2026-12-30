@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -66,7 +67,7 @@ fun Rolling(n: Int, style: TextStyle, color: Color) =
 
 /** Three circles that fill, one line that says how it goes, and the way to begin. Nothing is chosen for the person. */
 @Composable
-fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onFocus: () -> Unit) {
+fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val won = done >= GOAL || left == 0
@@ -97,6 +98,8 @@ fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onFocus:
         // What still waits to be sent has no id to focus on yet.
         val some = store.tasks.let { it.ofDay(store.today) + it.overdue(store.today) }.any { !it.waiting }
         if (some && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
+        // What is left of a good day, only once it is one.
+        if (won && !store.tomorrowConfirmed) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { EdgeButton("Preparar mañana", icon = I.sunrise, edge = false, onClick = onPlan) }
     }
 }
 
@@ -116,28 +119,56 @@ private fun Dot(full: Boolean) {
 fun FocusPicker(store: Store, first: Task? = null, onClose: () -> Unit) {
     val context = LocalContext.current
     var one by remember(first?.id) { mutableStateOf(first) }   // another alarm answered with this open: that one
-    var small by remember { mutableStateOf(false) }
+    var how by remember { mutableStateOf(How.Parts) }
+    var timed by remember { mutableStateOf<Task?>(null) }
     fun start(t: Task, small: Boolean) { onClose(); Focusing.start(context, t.id, t.title, small); Focusing.open() }
     val task = one
-    if (task != null) Sheet(task.title, "Es la hora. ¿Empiezas?", onClose = onClose) {
+    val counted = timed
+    if (counted != null) TimerSheet(counted, onClose)
+    else if (task != null) Sheet(task.title, "Es la hora. ¿Empiezas?", onClose = onClose) {
         MainButton("Empezar ${Focusing.lengths(context).first} min", icon = I.play) { start(task, false) }
         Gap(8.dp)
-        EdgeButton("Solo ${FocusRules.SMALL} min") { start(task, true) }
-        Quiet("Otra tarea", C.soft, Modifier.fillMaxWidth()) { one = null }
-    } else Sheet("¿En qué vas a trabajar?", "Toca una y empieza el tiempo.", onClose = onClose) {
         Row(horizontalArrangement = rowArrangement) {
-            listOf(false to "${Focusing.lengths(context).first} min", true to "Solo ${FocusRules.SMALL} min").forEach { (value, text) -> Chip(text, small == value, Modifier.weight(1f)) { small = value } }
+            EdgeButton("Solo ${FocusRules.SMALL} min", modifier = Modifier.weight(1f)) { start(task, true) }
+            EdgeButton("Elegir tiempo", modifier = Modifier.weight(1f)) { timed = task }
+        }
+        Quiet("Otra tarea", C.soft, Modifier.fillMaxWidth()) { one = null }
+    } else Sheet("¿En qué vas a trabajar?", if (how == How.Timer) "Toca una y di cuánto tiempo." else "Toca una y empieza el tiempo.", onClose = onClose) {
+        Row(horizontalArrangement = rowArrangement) {
+            listOf(How.Parts to "${Focusing.lengths(context).first} min", How.Small to "Solo ${FocusRules.SMALL} min", How.Timer to "Elegir tiempo").forEach { (value, text) -> Chip(text, how == value, Modifier.weight(if (value == How.Timer) 1.3f else 1f), pad = 6.dp) { how = value } }
         }
         Gap()
         val today = store.today
         val list = (store.tasks.ofDay(today) + store.tasks.overdue(today)).filter { !it.waiting }
         list.forEachIndexed { i, t ->
             if (i > 0) Divider()
-            Row(Modifier.fillMaxWidth().clickable { start(t, small) }.heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { if (how == How.Timer) timed = t else start(t, how == How.Small) }.heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(I.play, C.soft, 20.dp); GapW(12.dp)
                 TaskWords(store, t, Modifier.weight(1f), if (t.day == today) null else dayLabel(t.day!!, store.clockToday))
             }
         }
+    }
+}
+
+private enum class How { Parts, Small, Timer }
+
+/** How long that activity takes, counted down in one go. It comes with the time it has, and one touch begins. */
+@Composable
+fun TimerSheet(task: Task, onClose: () -> Unit) {
+    val context = LocalContext.current
+    var min by rememberSaveable(task.id) { mutableStateOf(Focusing.timerFor(context, task.title, task.durationMin)) }
+    Sheet(task.title, "De corrido, sin descansos. Suena al terminar.", onClose = onClose) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Chip("− 5", modifier = Modifier.named("5 minutos menos"), enabled = min > 5) { min = maxOf(5, min - 5) }
+            Text(durationText(min), Modifier.weight(1f), style = T.first, textAlign = TextAlign.Center)
+            Chip("+ 5", modifier = Modifier.named("5 minutos más"), enabled = min < FocusRules.LONGEST) { min = minOf(FocusRules.LONGEST, min + 5) }
+        }
+        Gap()
+        listOf(listOf(15, 30, 45), listOf(60, 90, 120)).forEach { row ->
+            Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = rowArrangement) { row.forEach { m -> Chip(durationText(m), selected = m == min, modifier = Modifier.weight(1f)) { min = m } } }
+        }
+        Gap()
+        MainButton("Empezar ${durationText(min)}", icon = I.play) { onClose(); Focusing.start(context, task.id, task.title, timer = min); Focusing.open() }
     }
 }
 

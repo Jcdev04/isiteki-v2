@@ -39,11 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val dim = Color(0xFFB6BDCB)
+internal val dim = Color(0xFFB6BDCB)
+internal val restInk = Color(0xFF86EFAC)
 
 /** What is left, in whole seconds: looked at four times a second, drawn once. When the part ends, whoever sees it first moves it on. */
 @Composable
-private fun leftOf(f: Focus): Long {
+internal fun leftOf(f: Focus): Long {
     val context = LocalContext.current
     fun whole(now: Long) = (FocusRules.left(f, now) + 999) / 1000 * 1000   // as FocusRules.face rounds it
     val left by produceState(whole(System.currentTimeMillis()), f) {
@@ -57,6 +58,34 @@ private fun leftOf(f: Focus): Long {
     return left
 }
 
+/** Four parts, and then the long rest. */
+@Composable
+internal fun Parts(f: Focus) {
+    val full = if (f.phase == Phase.Work) (f.round - 1) % 4 else if (f.justBegun) 0 else (f.round - 1) % 4 + 1
+    Row(Modifier.named("$full de 4 bloques"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(4) { i -> Box(Modifier.size(width = 34.dp, height = 8.dp).clip(CircleShape).background(if (i < full) Color.White else Color(0xFF374151))) }
+    }
+}
+
+/** What was worked, with the sessions before this one. */
+internal fun workedText(store: Store, f: Focus): String? {
+    val worked = FocusRules.worked(f, System.currentTimeMillis()) / 60
+    val before = store.workedOn(f.taskId)
+    return if (worked < 1 && before < 1) null else if (before < 1) "Llevas ${durationText(worked)}" else "Llevas ${durationText(before + worked)} en total"
+}
+
+/** The main one of each moment. */
+@Composable
+internal fun FocusButton(f: Focus) {
+    val context = LocalContext.current
+    when {
+        f.phase == Phase.Ready -> EdgeButton(FocusRules.nextWord(f), icon = I.play, edge = false) { Focusing.next(context) }
+        f.phase == Phase.Rest -> EdgeButton("Volver ya", icon = I.play, edge = false) { Focusing.next(context) }
+        f.paused -> EdgeButton("Seguir", icon = I.play, edge = false) { Focusing.resume(context) }
+        else -> EdgeButton("Pausar", icon = I.pause, edge = false) { Focusing.pause(context) }
+    }
+}
+
 /** Dark and alone: the task, the time, and one main button. */
 @Composable
 fun FocusScreen(store: Store, onBack: () -> Unit) {
@@ -65,6 +94,7 @@ fun FocusScreen(store: Store, onBack: () -> Unit) {
     val f = Focusing.now
     if (f == null) { LaunchedEffect(Unit) { onBack() }; Box(Modifier.fillMaxSize().background(C.ink)); return }
     var stop by rememberSaveable { mutableStateOf(false) }
+    var desk by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Focusing.stopping) { if (Focusing.stopping) { stop = true; Focusing.stopping = false } }
     // The phone does not turn off its screen while the time runs in front of the person.
     DisposableEffect(f.paused) { view.keepScreenOn = !f.paused; onDispose { view.keepScreenOn = false } }
@@ -85,35 +115,24 @@ fun FocusScreen(store: Store, onBack: () -> Unit) {
 
     Box(Modifier.fillMaxSize().background(C.ink), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Box(Modifier.size(48.dp).named("Volver a la app; el tiempo sigue").clickable(onClick = onBack), contentAlignment = Alignment.Center) { Icon(I.down, Color.White) }
+                Quiet("Modo mesa", dim) { desk = true }
             }
             Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Text(when { rest -> "Descansa"; small -> "Ya empezaste"; ready -> "Vuelve"; f.paused -> "En pausa"; else -> "Bloque ${f.round}" }, style = T.row, color = dim)
+                Text(FocusRules.word(f), style = T.row, color = dim)
                 Gap(8.dp)
                 Text(f.title, style = T.first, color = Color.White, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
                 Gap(20.dp)
-                if (ready) Text(if (small) "¿Sigues?" else "¿Otro bloque?", style = T.big.copy(fontSize = 44.sp, lineHeight = 50.sp), color = Color.White, textAlign = TextAlign.Center)
-                else Text(FocusRules.face(left), style = T.big.copy(fontSize = 88.sp, lineHeight = 96.sp, fontFeatureSettings = "tnum"), color = if (rest) Color(0xFF86EFAC) else Color.White.copy(alpha = if (f.paused) 0.5f else 1f))
+                if (ready) Text(if (f.timer) "¿Quedó hecha?" else if (small) "¿Sigues?" else "¿Otro bloque?", style = T.big.copy(fontSize = 44.sp, lineHeight = 50.sp), color = Color.White, textAlign = TextAlign.Center)
+                else Text(FocusRules.face(left), maxLines = 1, softWrap = false, style = T.big.copy(fontSize = if (left >= 100 * FocusRules.MIN) 72.sp else 88.sp, lineHeight = 96.sp, fontFeatureSettings = "tnum"), color = if (rest) restInk else Color.White.copy(alpha = if (f.paused) 0.5f else 1f))
                 Gap(20.dp)
-                // Four parts, and then the long rest.
-                val full = if (f.phase == Phase.Work) (f.round - 1) % 4 else if (small) 0 else (f.round - 1) % 4 + 1
-                Row(Modifier.named("$full de 4 bloques"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    repeat(4) { i -> Box(Modifier.size(width = 34.dp, height = 8.dp).clip(CircleShape).background(if (i < full) Color.White else Color(0xFF374151))) }
-                }
-                val worked = FocusRules.worked(f, System.currentTimeMillis()) / 60
-                val before = store.workedOn(f.taskId)   // of the sessions before this one
-                if (worked >= 1 || before >= 1) { Gap(16.dp); Text(if (before < 1) "Llevas ${durationText(worked)}" else "Llevas ${durationText(before + worked)} en total", style = T.row, color = dim) }
-                if (ready) Phrases.of(context, Moment.Back, f.startedAt / 1000 + f.round)?.let { Gap(28.dp); Text(it, style = T.row.copy(fontSize = 18.sp, lineHeight = 26.sp), color = C.streakBg, textAlign = TextAlign.Center) }
+                if (!f.timer) Parts(f)
+                workedText(store, f)?.let { Gap(16.dp); Text(it, style = T.row, color = dim) }
+                if (ready && !f.timer) Phrases.of(context, Moment.Back, f.startedAt / 1000 + f.round)?.let { Gap(28.dp); Text(it, style = T.row.copy(fontSize = 18.sp, lineHeight = 26.sp), color = C.streakBg, textAlign = TextAlign.Center) }
                 if (rest) { Gap(28.dp); Text("Levántate y suelta el teléfono.", style = T.row, color = dim) }
             }
-            val main = Modifier
-            when {
-                ready -> EdgeButton(if (small) "Seguir ${f.workMin} min" else "Otro bloque", icon = I.play, modifier = main, edge = false) { Focusing.next(context) }
-                rest -> EdgeButton("Volver ya", icon = I.play, modifier = main, edge = false) { Focusing.next(context) }
-                f.paused -> EdgeButton("Seguir", icon = I.play, modifier = main, edge = false) { Focusing.resume(context) }
-                else -> EdgeButton("Pausar", icon = I.pause, modifier = main, edge = false) { Focusing.pause(context) }
-            }
+            FocusButton(f)
             Gap(8.dp)
             Row(Modifier.fillMaxWidth()) {
                 if (f.taskId != null) Quiet("Hecha", Color.White, Modifier.weight(1f)) { done() }
@@ -121,6 +140,11 @@ fun FocusScreen(store: Store, onBack: () -> Unit) {
                 Quiet(if (ready || rest) "Terminar" else "Dejarlo", dim, Modifier.weight(1f)) { if (ready || rest) { Focusing.finish(context); onBack() } else stop = true }
             }
         }
+    }
+    if (desk) Sheet("Modo mesa", "Para dejar este aparato parado y ver de lejos en qué estás y cuánto falta.", onClose = { desk = false }) {
+        Text("La pantalla queda encendida, con poca luz. Si la apagas y la enciendes, el enfoque sigue ahí sin desbloquear: quien la mire verá el nombre de la tarea.", style = T.row.copy(fontSize = 17.sp, lineHeight = 24.sp))
+        Gap(20.dp)
+        MainButton("Usar en este aparato", icon = I.check) { desk = false; Focusing.setDesk(context, true); context.startActivity(DeskActivity.intent(context)); onBack() }
     }
     if (stop && !ready && !rest) {
         val min = ((FocusRules.left(f, System.currentTimeMillis()) + FocusRules.MIN - 1) / FocusRules.MIN).toInt()
@@ -145,6 +169,6 @@ fun FocusStrip() {
         Icon(if (f.paused) I.pause else I.play, Color.White, 20.dp); GapW(10.dp)
         Text(if (f.phase == Phase.Rest) "Descanso" else f.title, Modifier.weight(1f), style = T.second, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         GapW(10.dp)
-        Text(if (f.phase == Phase.Ready) "¿Sigues?" else FocusRules.face(left), style = T.row.copy(fontFeatureSettings = "tnum"), color = Color.White)
+        Text(if (f.phase == Phase.Ready) (if (f.timer) "¿Hecha?" else "¿Sigues?") else FocusRules.face(left), style = T.row.copy(fontFeatureSettings = "tnum"), color = Color.White)
     }
 }

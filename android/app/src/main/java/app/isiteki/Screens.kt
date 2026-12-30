@@ -127,7 +127,7 @@ private fun NothingYet(store: Store) {
 // ------------------------------------------------------------------ Hoy
 
 @Composable
-fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHistory: () -> Unit) {
+fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHistory: () -> Unit, onPlan: () -> Unit) {
     var sheet by remember { mutableStateOf<Task?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     val today = store.today
@@ -159,7 +159,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
         val left = store.tasks.let { it.ofDay(today).size + it.overdue(today).size }
         Screen {
             // With a copy of another day there is no "today" to count.
-            if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, onHistory) { choosing = true }; Gap() }
+            if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, onHistory, onPlan) { choosing = true }; Gap() }
             if (now.isNotEmpty()) TaskCard(store, now) { sheet = it }
             else if (late.isEmpty() && done == 0) Card(big = true) {
                 Column(Modifier.padding(20.dp)) {
@@ -467,19 +467,17 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
 
             val days = s.optJSONArray("days").objects().filter { it.getString("status") != "pendiente" }
             if (days.isNotEmpty()) {
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-                    Box(Modifier.weight(1f)) { Label("Días planificados") }
-                    if (has) Text("Confirmado la noche antes", Modifier.padding(bottom = 8.dp, end = 4.dp), style = T.small)
-                }
-                Card {
-                    days.forEachIndexed { i, d ->
+                // Only the ones that were: a day without a plan is not thrown at anyone.
+                val planned = days.filter { it.getString("status") == "cumplida" }
+                Gap(8.dp)
+                Label(plannedDays(planned.size, days.size, has))
+                if (planned.isNotEmpty()) Card {
+                    planned.forEachIndexed { i, d ->
                         if (i > 0) Divider()
-                        val reset = d.getString("status") == "reiniciada"
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(shortDay(d.getString("day")), Modifier.width(80.dp), style = T.row)
-                            Text(if (reset) "Se reinició: faltó un plan"
-                                 else listOfNotNull(d.str("me")?.let { "Tú $it" }, d.str("partner")?.let { "$partnerName $it" }).joinToString(" · ").ifEmpty { "Descanso" },
-                                style = T.second.copy(fontSize = 15.sp), color = if (reset) C.danger else C.soft)
+                            Text(listOfNotNull(d.str("me")?.let { "Tú $it" }, d.str("partner")?.let { "$partnerName $it" }).joinToString(" · ").ifEmpty { "Descanso" },
+                                style = T.second.copy(fontSize = 15.sp), color = C.soft)
                         }
                     }
                 }

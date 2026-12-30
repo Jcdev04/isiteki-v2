@@ -73,13 +73,21 @@ class ListsTest {
 
     @Test fun `the goal of the day says how it goes, without reproach`() {
         assertEquals("Empieza por una", goalTitle(0, 4, 0))
-        assertEquals("Ya empezaste. Eso cuenta.", goalTitle(0, 4, 300))
+        assertEquals("Vas por la primera", goalTitle(0, 4, 300))
+        assertEquals("Tu meta de hoy: 3 · 5 min de enfoque", goalDetail(0, 4, 300))
         assertEquals(listOf("Ya va 1. Faltan 2", "Ya van 2. Falta 1", "¡Meta cumplida!", "¡Meta cumplida!"), listOf(1, 2, 3, 5).map { goalTitle(it, 4, 0) })
         // Two of two: nothing is missing.
         assertEquals("Listo por hoy", goalTitle(2, 0, 0))
         assertEquals("2 hechas · 50 min de enfoque", goalDetail(2, 0, 3000))
         assertEquals("5 hechas", goalDetail(5, 1, 0))
         assertEquals(null, goalDetail(2, 1, 0))
+    }
+
+    @Test fun `the days of the streak are told by what was done`() {
+        assertEquals("Planificaron 5 de los últimos 7 días", plannedDays(5, 7, true))
+        assertEquals("Planificaste los últimos 7 días", plannedDays(7, 7, false))
+        assertEquals("Mañana puede ser el primero", plannedDays(0, 7, true))
+        assertEquals("Planificaron el último día", plannedDays(1, 1, true))
     }
 
     @Test fun `marking and unmarking the same one counts nothing`() {

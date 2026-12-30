@@ -48,7 +48,7 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     /** The date the alarm asked to plan. It keeps that date even if midnight passed. */
     private var dayFromAlarm by mutableStateOf<String?>(null)
-    /** The task whose alarm was just answered with "Entendido". */
+    /** The task whose alarm was just answered with "Ver y empezar". */
     private var taskFromAlarm by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -89,14 +89,19 @@ class MainActivity : ComponentActivity() {
     /** Another app may open this one with anything written in it: only a real date counts. */
     private fun dayOf(intent: android.content.Intent): String? = intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { runCatching { java.time.LocalDate.parse(it).toString() }.getOrNull() }
 
+    /** Somebody is there: what was sounding is quiet. Only being on the screen is not enough, they may be across the room. */
+    override fun onUserInteraction() { super.onUserInteraction(); Focusing.hush(this) }
+
     private fun openTask(intent: android.content.Intent) {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) intent.getStringExtra(TaskAlarm.EXTRA_ID)?.let { taskFromAlarm = it }
     }
 
     /** Touched on the fixed notice. Not when coming back from the recent apps. */
     private fun openFocus(intent: android.content.Intent) {
-        if (intent.getBooleanExtra(Focusing.EXTRA_OPEN, false) && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && Focusing.load(this) != null)
+        if (intent.getBooleanExtra(Focusing.EXTRA_OPEN, false) && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && Focusing.load(this) != null) {
+            Focusing.hush(this)
             Focusing.open(intent.getBooleanExtra(Focusing.EXTRA_STOP, false))
+        }
     }
 }
 
@@ -135,7 +140,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
         back()
     }
     var askedSeen by rememberSaveable { mutableStateOf(0) }
-    LaunchedEffect(Focusing.asked) { if (Focusing.asked != askedSeen) { askedSeen = Focusing.asked; if (Focusing.now != null) inner = Inner.Focus } }
+    LaunchedEffect(Focusing.asked) { if (Focusing.asked != askedSeen) { askedSeen = Focusing.asked; if (Focusing.now != null) { if (Focusing.desk(context) && !Focusing.stopping) context.startActivity(DeskActivity.intent(context)) else inner = Inner.Focus } } }
     fun openDay(which: String) { day = which; inner = Inner.Day }
     LaunchedEffect(Unit) { PlanAlarm.scheduleDaily(context) }   // signed in: the alarm is set
     LaunchedEffect(dayFromAlarm) {
@@ -146,7 +151,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
         }
     }
 
-    // "Entendido" on an alarm: straight to beginning that task. Done or gone meanwhile, there is nothing to begin.
+    // "Ver y empezar" on an alarm: straight to beginning that task. Done or gone meanwhile, there is nothing to begin.
     val answered = if (taskFromAlarm == null || Focusing.now != null) null else store.tasks.firstOrNull { it.id == taskFromAlarm && !it.done && !it.waiting }
     val found = androidx.compose.runtime.rememberUpdatedState(answered != null)
     LaunchedEffect(taskFromAlarm) {
@@ -172,7 +177,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
                 Inner.History -> HistoryScreen(store, onBack = ::back)
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
-                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onHistory = { fromProfile = false; inner = Inner.History })
+                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onHistory = { fromProfile = false; inner = Inner.History }, onPlan = { openDay(store.tomorrow) })
                     Tab.Inbox -> InboxScreen(store)
                     Tab.Semana -> WeekScreen(store, onDay = ::openDay)
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })

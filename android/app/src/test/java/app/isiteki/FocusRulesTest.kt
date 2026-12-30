@@ -52,6 +52,18 @@ class FocusRulesTest {
         assertEquals(25, FocusRules.next(s, 6 * min).phaseMin)
         assertEquals(true to false, s.justBegun to FocusRules.at(f, 31 * min).justBegun)   // after a rest it is not a beginning
     }
+    @Test fun `a countdown goes in one go, and at the end it asks`() {
+        val c = FocusRules.timer("a", "t", "Entrenar", 0, 60)
+        assertEquals(listOf(true, "Cuenta regresiva", 60 * min), listOf(c.timer, FocusRules.word(c), FocusRules.left(c, 0)))
+        val over = FocusRules.at(c, 60 * min)
+        assertEquals(listOf(Phase.Ready, 3600, false, "Terminó el tiempo"), listOf(over.phase, over.workedSec, over.justBegun, FocusRules.word(over)))
+        val more = FocusRules.next(over, 62 * min)
+        assertEquals(listOf(Phase.Work, 10, 72 * min), listOf(more.phase, more.phaseMin, more.endsAt))
+        assertEquals(Phase.Ready to 4200, FocusRules.at(more, 72 * min).let { it.phase to it.workedSec })   // and asks again, without resting
+        assertEquals(180, FocusRules.timer("a", "t", "Viaje", 0, 600).phaseMin)   // the longest the service takes
+        assertEquals(c, c.toJson().toFocus())
+    }
+    @Test fun `no pomodoro is taken for a countdown`() = listOf(25 to 5, 50 to 10, 15 to 3).forEach { (w, r) -> assertEquals(false, FocusRules.start("a", "t", "Demo", 0, w, r).timer) }
     @Test fun `left halfway, it keeps what was worked`() {
         assertEquals(720, FocusRules.finish(f, 12 * min).workedSec)
         assertEquals(1500, FocusRules.finish(FocusRules.at(f, 27 * min), 27 * min).workedSec)

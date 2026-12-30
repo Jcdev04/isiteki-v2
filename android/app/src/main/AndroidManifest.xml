@@ -54,6 +54,9 @@
             android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" />
         <activity android:name=".TaskAlarmActivity" android:exported="false" android:showWhenLocked="true"
             android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" android:taskAffinity="app.isiteki.taskalarm" />
+        <!-- The focus seen from afar, over the lock. On its own: nothing else of the app is behind it. -->
+        <activity android:name=".DeskActivity" android:exported="false" android:showWhenLocked="true" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:taskAffinity="app.isiteki.desk" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
         <receiver android:name=".AlarmReceiver" android:exported="false" />
         <receiver android:name=".NudgeReceiver" android:exported="false" />
         <receiver android:name=".PlanLaterReceiver" android:exported="false" />

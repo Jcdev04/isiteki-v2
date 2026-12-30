@@ -53,6 +53,24 @@ object Focusing {
     fun lengths(c: Context) = settings(c).getInt("work", 25) to settings(c).getInt("rest", 5)
     fun setLengths(c: Context, work: Int, rest: Int) = settings(c).edit().putInt("work", work).putInt("rest", rest).apply()
 
+    /** Standing on the desk, seen over the lock: this device only. */
+    fun desk(c: Context) = settings(c).getBoolean("desk", false)
+    fun setDesk(c: Context, on: Boolean) { settings(c).edit().putBoolean("desk", on).commit(); now?.let { show(c, it) } }   // its notice opens the other screen
+
+    /** The countdown for that activity: the time it already has, the last one it was given, or the last one of all. */
+    fun timerFor(c: Context, title: String, duration: Int?): Int = duration?.coerceAtMost(FocusRules.LONGEST)
+        ?: timers(c).optInt(title.trim().lowercase()).takeIf { it > 0 } ?: settings(c).getInt("timer", 30)
+    /** By its words, not its id: "Entrenar" of tomorrow is another task and the same activity. Goes away when signing out. */
+    private fun timers(c: Context) = runCatching { JSONObject(prefs(c).getString("timers", "{}")!!) }.getOrDefault(JSONObject())
+    private fun keepTimer(c: Context, title: String, min: Int) {
+        val all = timers(c)
+        val key = title.trim().lowercase()
+        all.remove(key)
+        while (all.length() >= 100) all.remove(all.keys().next())
+        prefs(c).edit().putString("timers", all.put(key, min).toString()).commit()
+        settings(c).edit().putInt("timer", min).apply()
+    }
+
     /** What the phone kept. Of another person, or nobody's: nothing. */
     @Synchronized fun load(c: Context): Focus? {
         if (!read) {
@@ -62,12 +80,14 @@ object Focusing {
         return now
     }
 
-    @Synchronized fun start(c: Context, taskId: String?, title: String, small: Boolean = false) {
+    @Synchronized fun start(c: Context, taskId: String?, title: String, small: Boolean = false, timer: Int? = null) {
         load(c)
         val t = System.currentTimeMillis()
         now?.let { keep(c, FocusRules.finish(FocusRules.at(it, t), t)) }   // one at a time: its time is kept
         val (work, rest) = lengths(c)
-        set(c, FocusRules.start(UUID.randomUUID().toString(), taskId, title, t, work, rest, if (small) FocusRules.SMALL else work))
+        val id = UUID.randomUUID().toString()
+        if (timer != null) keepTimer(c, title, timer)
+        set(c, if (timer != null) FocusRules.timer(id, taskId, title, t, timer) else FocusRules.start(id, taskId, title, t, work, rest, if (small) FocusRules.SMALL else work))
         manager(c).cancel(ALERT); taskId?.let { TaskAlarm.offerGone(c, it) }
     }
 
@@ -76,10 +96,14 @@ object Focusing {
     fun next(c: Context) = change(c, FocusRules::next)
     fun finish(c: Context) = change(c, FocusRules::finish)
 
+    private var ringing = false
+    /** The end of a countdown sounds until somebody is there. The question stays, in silence. */
+    @Synchronized fun hush(c: Context) { if (ringing) now?.takeIf { it.phase == Phase.Ready }?.let { alert(c, it, sound = false) } }
+
     @Synchronized private fun change(c: Context, how: (Focus, Long) -> Focus) {
         val t = System.currentTimeMillis()
         val f = load(c) ?: return
-        manager(c).cancel(ALERT)
+        manager(c).cancel(ALERT); ringing = false
         set(c, how(FocusRules.at(f, t), t))
     }
 
@@ -175,7 +199,7 @@ object Focusing {
 
     private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
     private fun broadcast(c: Context, what: String) = PendingIntent.getBroadcast(c, 6, Intent(c, FocusReceiver::class.java).setAction(what), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-    private fun screen(c: Context, stop: Boolean) = PendingIntent.getActivity(c, if (stop) 8 else 7,
+    private fun screen(c: Context, stop: Boolean) = PendingIntent.getActivity(c, if (stop) 8 else 7, if (desk(c) && !stop) DeskActivity.intent(c) else
         Intent(c, MainActivity::class.java).putExtra(EXTRA_OPEN, true).putExtra(EXTRA_STOP, stop).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
@@ -206,7 +230,7 @@ object Focusing {
         val rest = f.phase == Phase.Rest
         val left = (f.leftSec ?: 0) / 60 + 1
         val end = f.endsAt?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()) }
-        val text = if (f.paused) "En pausa · quedan $left min" else (if (rest) "Descanso" else "Bloque ${f.round}") + " · hasta las ${clockAt(end!!.hour * 60 + end.minute)}"
+        val text = if (f.paused) "En pausa · quedan $left min" else (if (rest) "Descanso" else if (f.timer) "Cuenta regresiva" else "Bloque ${f.round}") + " · hasta las ${clockAt(end!!.hour * 60 + end.minute)}"
         fun dress(b: NotificationCompat.Builder) = b.setOnlyAlertOnce(true).setSilent(true).apply {
             if (f.endsAt != null) setWhen(f.endsAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) else setShowWhen(false)
         }
@@ -219,22 +243,24 @@ object Focusing {
             if (f.taskId != null) b.addAction(done(c))
         }
         b.addAction(0, "Terminar", end(c, f))
-        if (Build.VERSION.SDK_INT >= 36) {
+        if (f.timer) b.setRequestPromotedOngoing(true)
+        else if (Build.VERSION.SDK_INT >= 36) {
             val done = if (rest) (f.round - 1) % 4 + 1 else (f.round - 1) % 4
             b.setStyle(NotificationCompat.ProgressStyle().setProgressSegments(List(4) { NotificationCompat.ProgressStyle.Segment(1).setColor(if (rest) 0xFF15803D.toInt() else 0xFF111827.toInt()) }).setProgress(done))
                 .setRequestPromotedOngoing(true)
-            if (f.paused) b.setShortCriticalText("$left min")
         }
+        if (f.paused) b.setShortCriticalText("$left min")
         post(c, FIXED, b)
     }
 
     /** A part ended: rest, or come back. */
     private fun alert(c: Context, f: Focus, sound: Boolean) {
+        if (f.timer) { over(c, f, sound); return }
         val back = f.phase == Phase.Ready
         val small = f.justBegun
         val channel = if (back) Tones.channel(c, "enfoque_vuelve", "Fin del descanso", R.raw.enfoque_vuelve) else Tones.channel(c, "enfoque_descansa", "Hora de descansar", R.raw.enfoque_descansa)
         val b = if (back) builder(c, channel, if (small) "Ya empezaste. ¿Sigues?" else "Terminó el descanso", Phrases.of(c, Moment.Back, f.startedAt / 1000 + f.round) ?: if (small) "Un bloque de ${f.workMin} y lo dejas avanzado." else "Vuelve cuando quieras seguir.")
-                .addAction(0, if (small) "Seguir ${f.workMin} min" else "Otro bloque", broadcast(c, NEXT))
+                .addAction(0, FocusRules.nextWord(f), broadcast(c, NEXT))
                 .apply { if (f.taskId != null) addAction(done(c)) }.addAction(0, "Terminar", end(c, f))
             else builder(c, channel, "Bloque ${f.round} hecho. Descansa ${f.phaseMin} min.", "Levántate y suelta el teléfono.").setOngoing(false).setTimeoutAfter(30_000L)
         manager(c).cancel(ALERT)   // so that it sounds again
@@ -242,7 +268,22 @@ object Focusing {
         post(c, ALERT, b.setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).setSilent(!sound))
     }
 
-    private fun post(c: Context, id: Int, b: NotificationCompat.Builder) { runCatching { manager(c).notify(id, b.build()) } }
+    /** The countdown is over. Like an alarm, up to 45 seconds; then it is said again without sound, by [SHOW]. */
+    private fun over(c: Context, f: Focus, sound: Boolean) {
+        ringing = sound
+        manager(c).cancel(ALERT)
+        val b = builder(c, Tones.channel(c, "enfoque_tiempo", "Fin de la cuenta regresiva", R.raw.tono_faro), "Terminó el tiempo", "¿Quedó hecha?")
+            .apply { if (f.taskId != null) addAction(done(c)) }.addAction(0, FocusRules.nextWord(f), broadcast(c, NEXT)).addAction(0, "Terminar", end(c, f))
+            .setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH).setSilent(!sound).setDeleteIntent(broadcast(c, SHOW))
+        if (sound) b.setTimeoutAfter(45_000L)
+        post(c, ALERT, b, insist = sound)
+    }
+    /** The notice of the end went away, by itself or by hand: it stays in silence while the session is open. */
+    @Synchronized fun showAgain(c: Context) { val f = load(c) ?: return; if (f.timer && f.phase == Phase.Ready) over(c, f, false) else show(c, f) }
+
+    private fun post(c: Context, id: Int, b: NotificationCompat.Builder, insist: Boolean = false) {
+        runCatching { manager(c).notify(id, b.build().apply { if (insist) flags = flags or android.app.Notification.FLAG_INSISTENT }) }
+    }
 }
 
 /** The buttons of the notices and the end of each part, with the app closed. */
@@ -256,7 +297,7 @@ class FocusReceiver : BroadcastReceiver() {
             Focusing.PAUSE -> Focusing.pause(c)
             Focusing.RESUME -> Focusing.resume(c)
             Focusing.NEXT -> Focusing.next(c)
-            Focusing.SHOW -> Focusing.now?.let { Focusing.show(c, it) }
+            Focusing.SHOW -> { Focusing.showAgain(c); return }
             Focusing.START -> if (intent.getStringExtra(Focusing.EXTRA_OWNER) == Api.get(c).userId) Focusing.start(c, intent.getStringExtra(TaskAlarm.EXTRA_ID), intent.getStringExtra("title") ?: "Enfoque")
             Focusing.FINISH -> Focusing.finish(c)
             Focusing.DONE -> if (!TaskAlarm.mayMark(c)) { TaskAlarm.tell(c, "Desbloquea para marcarla", "Con el teléfono bloqueado no se marca nada como hecho."); return } else Focusing.finish(c)

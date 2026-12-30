@@ -27,7 +27,7 @@ private fun faltan(n: Int) = if (n == 1) "Falta 1" else "Faltan $n"
 fun goalTitle(done: Int, left: Int, focusSec: Int): String = when {
     done >= GOAL -> "¡Meta cumplida!"
     done > 0 && left == 0 -> "Listo por hoy"
-    done == 0 -> if (focusSec > 0) "Ya empezaste. Eso cuenta." else "Empieza por una"
+    done == 0 -> if (focusSec >= 60) "Vas por la primera" else "Empieza por una"
     else -> (if (done == 1) "Ya va 1. " else "Ya van $done. ") + faltan(GOAL - done)
 }
 
@@ -36,6 +36,12 @@ fun goalDetail(done: Int, left: Int, focusSec: Int): String? = listOfNotNull(
     if (done > GOAL) "$done hechas" else if (done == 0) "Tu meta de hoy: $GOAL" else if (left == 0 && done < GOAL) (if (done == 1) "1 hecha" else "$done hechas") else null,
     if (focusSec >= 60) "${durationText(focusSec / 60)} de enfoque" else null,
 ).joinToString(" · ").ifEmpty { null }
+
+/** The last days of the streak, by what was done. The days without a plan are not pointed at. */
+fun plannedDays(done: Int, total: Int, together: Boolean): String = when {
+    total == 0 || done == 0 -> "Mañana puede ser el primero"
+    else -> (if (together) "Planificaron " else "Planificaste ") + if (done == total) (if (total == 1) "el último día" else "los últimos $total días") else "$done de los últimos $total días"
+}
 
 /** Without a date. The last one written goes first: that is the one just thought of. */
 fun List<Task>.inbox() = filter { !it.done && it.day == null }.asReversed().sortedBy { it.priority }

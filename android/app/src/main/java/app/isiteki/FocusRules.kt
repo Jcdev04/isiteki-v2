@@ -16,8 +16,10 @@ data class Focus(
     val endsAt: Long?, val leftSec: Int? = null, val workedSec: Int = 0, val revision: Int = 0, val ended: Boolean = false,
 ) {
     val paused get() = leftSec != null
+    /** One stretch of time counted down, without parts nor rests: "Entrenar, 60 min". */
+    val timer get() = restMin == FocusRules.NO_REST
     /** Waiting after the small start, not after a rest: no whole part was worked yet. */
-    val justBegun get() = phase == Phase.Ready && workedSec < workMin * 60
+    val justBegun get() = !timer && phase == Phase.Ready && workedSec < workMin * 60
 }
 
 /** The pomodoro. Pure rules with their own tests (FocusRulesTest): nothing here touches Android nor looks at the clock. */
@@ -25,6 +27,11 @@ object FocusRules {
     const val MIN = 60_000L
     /** To begin when there is no will to: after it, the person decides. */
     const val SMALL = 5
+    /** The service asks for a rest of at least 1, and no pomodoro has one so short: 1 says there is none. */
+    const val NO_REST = 1
+    /** What the service takes, and what "un rato más" adds. */
+    const val LONGEST = 180
+    const val MORE = 10
     /** Every fourth part rests three times as long. */
     const val LONG_EVERY = 4
     /** Nobody came back: once more, and later the session closes by itself. */
@@ -41,6 +48,8 @@ object FocusRules {
     fun start(id: String, taskId: String?, title: String, now: Long, work: Int, rest: Int, first: Int = work) =
         Focus(id, taskId, title, now, Phase.Work, 1, first, work, rest, now + first * MIN)
 
+    fun timer(id: String, taskId: String?, title: String, now: Long, min: Int) = min.coerceIn(1, LONGEST).let { start(id, taskId, title, now, it, NO_REST) }
+
     fun left(f: Focus, now: Long): Long = f.leftSec?.let { it * 1000L } ?: if (f.phase == Phase.Ready) 0 else (f.endsAt!! - now).coerceIn(0, f.phaseMin * MIN)
 
     /** Really worked, in seconds: no rests, no pauses. */
@@ -55,7 +64,7 @@ object FocusRules {
         val next = f.copy(revision = f.revision + 1)
         return at(when {
             f.phase == Phase.Rest -> next.copy(phase = Phase.Ready)
-            f.phaseMin < f.workMin -> next.copy(phase = Phase.Ready, workedSec = f.workedSec + f.phaseMin * 60)   // the small one: straight to "¿Sigues?"
+            f.timer || f.phaseMin < f.workMin -> next.copy(phase = Phase.Ready, workedSec = f.workedSec + f.phaseMin * 60)   // the small one: straight to "¿Sigues?". And a countdown: it is over
             else -> (if (f.round % LONG_EVERY == 0) f.restMin * 3 else f.restMin).let { rest ->
                 next.copy(phase = Phase.Rest, phaseMin = rest, endsAt = end + rest * MIN, workedSec = f.workedSec + f.phaseMin * 60)
             }
@@ -67,7 +76,7 @@ object FocusRules {
     fun resume(f: Focus, now: Long): Focus = f.leftSec?.takeIf { !f.ended }?.let { f.copy(endsAt = now + it * 1000L, leftSec = null, revision = f.revision + 1) } ?: f
     /** The next part of work: after resting, or without waiting for the rest to end. */
     fun next(f: Focus, now: Long): Focus = if (f.phase == Phase.Work || f.ended) f else
-        f.copy(phase = Phase.Work, round = f.round + 1, phaseMin = f.workMin, endsAt = now + f.workMin * MIN, leftSec = null, revision = f.revision + 1)
+        (if (f.timer) MORE else f.workMin).let { f.copy(phase = Phase.Work, round = f.round + 1, phaseMin = it, endsAt = now + it * MIN, leftSec = null, revision = f.revision + 1) }
     fun finish(f: Focus, now: Long): Focus = if (f.ended) f else
         f.copy(ended = true, workedSec = worked(f, now), endsAt = f.endsAt ?: now, leftSec = null, revision = f.revision + 1)
 
@@ -78,6 +87,17 @@ object FocusRules {
         now < f.endsAt + NUDGE -> f.endsAt + NUDGE
         else -> f.endsAt + GIVE_UP
     }
+
+    /** In what it is, in a word or two. */
+    fun word(f: Focus) = when {
+        f.phase == Phase.Rest -> "Descansa"
+        f.phase == Phase.Ready -> if (f.timer) "Terminó el tiempo" else if (f.justBegun) "Ya empezaste" else "Vuelve"
+        f.paused -> "En pausa"
+        f.timer -> "Cuenta regresiva"
+        else -> "Bloque ${f.round}"
+    }
+    /** The button that goes on, when a part ended. */
+    fun nextWord(f: Focus) = if (f.timer) "$MORE min más" else if (f.justBegun) "Seguir ${f.workMin} min" else "Otro bloque"
 
     /** "24:07". Never shows 0 while something is left. */
     fun face(leftMs: Long): String = ((leftMs + 999) / 1000).let { "%d:%02d".format(it / 60, it % 60) }
