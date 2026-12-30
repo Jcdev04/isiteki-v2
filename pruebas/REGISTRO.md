@@ -752,6 +752,26 @@ Queda pendiente, a propósito:
 - Orden al publicar: migraciones, conector y al final la app. Sin la lectura
   `home` en la nube, la app nueva no recibe alarmas nuevas.
 
+## 30 de diciembre: la nube al día y la app 0.3.0
+
+Jesús pidió publicar. Antes, copia de los datos fuera del repositorio
+(tablas en JSON y funciones en SQL, sin Docker), y `db push --dry-run`
+mostró solo lo esperado.
+
+| Qué | Resultado |
+|---|---|
+| Migraciones `20261227000100`, `20261228000100` y `000200` | aplicadas; 13 de 13 en la nube |
+| Tareas y áreas | las mismas antes y después |
+| Cuentas `@isiteki.local` en la nube | 0 |
+| Conector `mcp` | desplegado (versión 5); sin clave y con clave falsa, 401; desde Claude, `listar_tareas` responde con los campos nuevos |
+| App 0.3.0 (versionCode 4) | misma firma que la 0.2.1 y apunta a la nube |
+
+Pruebas, el 29 de diciembre: SQL 340 de 340 en Docker y las cuatro con
+conexiones reales. App: en verde el 30.
+
+**Sin probar:** la app 0.3.0 en un teléfono, escribir desde el conector
+nuevo y `smoke.mjs` contra él.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:
