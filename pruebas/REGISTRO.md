@@ -772,6 +772,32 @@ conexiones reales. App: en verde el 30.
 **Sin probar:** la app 0.3.0 en un teléfono, escribir desde el conector
 nuevo y `smoke.mjs` contra él.
 
+## 30 de diciembre: revisión 18 y un Hoy que acompaña (rama `fix/revision-18`)
+
+Leído el pedido de la revisión 18. Probado en un emulador con Android 15, PIN y
+datos ficticios contra la base local. Nada probado en un teléfono real.
+
+| Caso | Resultado |
+|---|---|
+| Captura con el teléfono bloqueado | Solo el campo; "mañana 3pm p1" va al Inbox tal cual |
+| Borrador de una cuenta, y entra otra | La segunda ve el campo vacío |
+| "¿Empiezas ahora?" y cerrar sesión | El aviso desaparece |
+| Otra app pide terminar el enfoque | Solo pregunta; no termina nada |
+| Temporizador en el bloqueo | Se ve el tiempo, sin el título (antes no salía: su canal era silencioso) |
+| "Entendido" con el teléfono bloqueado | Pide desbloquear y abre la tarea lista para empezar |
+
+Con pruebas de la app, sin verlo en pantalla: captura guardada con la respuesta
+perdida, la última mirada antes de medianoche, la alarma durante el descanso y
+la comparación del enfoque entre dos aparatos. Sin prueba propia: lo hecho sin
+conexión que ya no vuelve a sonar, y la sesión que se cierra sola.
+
+Lo que pidió Jesús hoy: meta de 3 en Hoy, elegir la tarea del enfoque sin nada
+marcado, Historial y Eliminadas en Perfil, y "Escoger del Inbox" en cualquier día.
+
+Sin cambiar, a propósito: la consulta de cada 15 minutos sigue pidiendo todo
+`home`. Lo que gasta es despertar la radio, no el tamaño, y pedir menos haría
+que la app abra con datos viejos. Falta medirlo en un teléfono.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

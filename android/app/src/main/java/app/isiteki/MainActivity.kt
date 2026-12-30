@@ -48,6 +48,8 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     /** The date the alarm asked to plan. It keeps that date even if midnight passed. */
     private var dayFromAlarm by mutableStateOf<String?>(null)
+    /** The task whose alarm was just answered with "Entendido". */
+    private var taskFromAlarm by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,9 +64,9 @@ class MainActivity : ComponentActivity() {
             val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
             if (savedInstanceState == null) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (savedInstanceState == null) openFocus(intent)
+        if (savedInstanceState == null) { openFocus(intent); openTask(intent) }
         val store = Store.get(this)
-        setContent { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }) }
+        setContent { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }) }
     }
 
     /** A day still not opened (nobody signed in yet) is kept; one already opened is not. */
@@ -79,6 +81,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { dayFromAlarm = it }
         openFocus(intent)
+        openTask(intent)
+    }
+
+    private fun openTask(intent: android.content.Intent) {
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) intent.getStringExtra(TaskAlarm.EXTRA_ID)?.let { taskFromAlarm = it }
     }
 
     /** Touched on the fixed notice. Not when coming back from the recent apps. */
@@ -91,10 +98,10 @@ class MainActivity : ComponentActivity() {
 enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("Inbox", I.inbox), Semana("Semana", I.calendar), Racha("Racha", I.flame) }
 
 /** An inner screen on top of the tabs. */
-enum class Inner { None, Focus, Day, Profile, Connect }
+enum class Inner { None, Focus, Day, Profile, Connect, History }
 
 @Composable
-fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}) {
+fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}, taskFromAlarm: String? = null, onAlarmTaskSeen: () -> Unit = {}) {
     if (!store.signedIn) {
         SignIn(store)
         return
@@ -108,7 +115,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     var alarmProblem by remember { mutableStateOf<PlanAlarm.Problem?>(null) }
     LifecycleResumeEffect(Unit) {
         store.refresh()
-        Focusing.load(context); Focusing.tick(context)
+        Focusing.restore(context)   // its notice too: updating the app takes it away
         PlanAlarm.scheduleDaily(context)   // a permission may have just been given: set it again, exact this time
         onPauseOrDispose { }
     }
@@ -117,8 +124,10 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     LaunchedEffect(inFront, TaskAlarm.changes) { alarmProblem = PlanAlarm.problem(context) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
     var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
+    var fromProfile by rememberSaveable { mutableStateOf(false) }   // the history opens from two places
+    fun back() { inner = if (inner == Inner.Connect || inner == Inner.History && fromProfile) Inner.Profile else Inner.None }
     BackHandler(inner != Inner.None) {
-        inner = if (inner == Inner.Connect) Inner.Profile else Inner.None
+        back()
     }
     var askedSeen by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(Focusing.asked) { if (Focusing.asked != askedSeen) { askedSeen = Focusing.asked; if (Focusing.now != null) inner = Inner.Focus } }
@@ -132,6 +141,11 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
         }
     }
 
+    // "Entendido" on an alarm: straight to beginning that task. Done or gone meanwhile, there is nothing to begin.
+    val answered = if (taskFromAlarm == null || Focusing.now != null) null else store.tasks.firstOrNull { it.id == taskFromAlarm && !it.done && !it.waiting }
+    LaunchedEffect(taskFromAlarm) { if (taskFromAlarm != null) { TaskAlarm.offerGone(context, taskFromAlarm); tab = Tab.Hoy; inner = Inner.None } }
+    if (answered != null) FocusPicker(store, answered, onAlarmTaskSeen)
+
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
@@ -141,17 +155,18 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
             when (inner) {
                 Inner.Focus -> {}
                 Inner.Day -> DayScreen(store, day, onBack = { inner = Inner.None })
-                Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect })
+                Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect }, onHistory = { fromProfile = true; inner = Inner.History })
+                Inner.History -> HistoryScreen(store, onBack = ::back)
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
-                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile })
+                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onHistory = { fromProfile = false; inner = Inner.History })
                     Tab.Inbox -> InboxScreen(store)
                     Tab.Semana -> WeekScreen(store, onDay = ::openDay)
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })
                 }
             }
             }
-            Notice(store, Modifier.align(Alignment.BottomCenter))
+            if (inner != Inner.Day) Notice(store, Modifier.align(Alignment.BottomCenter))   // a day has its own, above its buttons
         }
         // A day carries its own field, which writes into that day.
         if (inner == Inner.None && tab != Tab.Racha) {
@@ -206,7 +221,7 @@ fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
 fun Notice(store: Store, modifier: Modifier = Modifier) {
     val text = store.notice ?: return
     LaunchedEffect(text, store.undo) {   // the same words with another "Deshacer" are a new notice
-        delay(if (store.undo != null) 8000 else 5000)   // with "Deshacer", time to reach it
+        delay(5000)
         store.notice = null
         store.undo = null
     }
@@ -214,7 +229,9 @@ fun Notice(store: Store, modifier: Modifier = Modifier) {
         modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(18.dp)).background(C.ink).padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, Modifier.weight(1f).padding(vertical = 14.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = T.second, color = androidx.compose.ui.graphics.Color.White)
+        Text(text, Modifier.weight(1f).padding(vertical = 14.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = T.second, color = androidx.compose.ui.graphics.Color.White,
+            // With "Deshacer" the title may be long, and it is just what was touched. A reason is read whole.
+            maxLines = if (store.undo != null) 1 else 6, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         val undo = store.undo
         if (undo != null) {
             Quiet("Deshacer", androidx.compose.ui.graphics.Color.White) { store.notice = null; store.undo = null; undo() }

@@ -24,10 +24,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -137,6 +139,7 @@ object I {
     const val coin = "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1M12 7v10"
     const val heart = "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
     const val home = "M5 12h-2l9 -9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"
+    const val trash = "M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"
     const val book = "M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"
 
     fun area(icon: String?) = when (icon) {
@@ -257,13 +260,15 @@ fun StateMark(done: Boolean) {
     }
 }
 
-/** The circle of a task: its edge says the priority. Touched, the list itself changes at once. */
+/** The circle of a task: its edge says the priority. Touched, it fills and its check grows (150 ms) before the row leaves. */
 @Composable
 fun Checkbox(priority: Int, done: Boolean, name: String, onClick: () -> Unit) {
-    val color = if (done) C.done else priorityColor(priority)
+    val quick = androidx.compose.animation.core.tween<Float>(150)
+    val full by androidx.compose.animation.core.animateFloatAsState(if (done) 1f else 0f, quick, label = "check")
+    val color = androidx.compose.ui.graphics.lerp(priorityColor(priority), C.done, full)
     Box(Modifier.size(48.dp).named(name).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(26.dp).clip(CircleShape).background(if (done) C.done else color.copy(alpha = if (priority < 4) 0.12f else 0f)).border(2.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
-            if (done) Icon(I.check, Color.White, 18.dp)
+        Box(Modifier.size(26.dp).clip(CircleShape).background(color.copy(alpha = maxOf(full, if (priority < 4) 0.12f else 0f))).border(2.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+            if (full > 0f) Icon(I.check, Color.White, 18.dp, Modifier.scale(full))
         }
     }
 }

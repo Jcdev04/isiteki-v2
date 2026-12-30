@@ -50,6 +50,14 @@ object Tones {
         return id
     }
 
+    /** Without sound too, but seen over the lock: the phone hides there the ones of low importance. */
+    fun seenChannel(c: Context, id: String, name: String): String {
+        c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
+            setSound(null, null); enableVibration(false); lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        })
+        return id
+    }
+
     private var playing: MediaPlayer? = null
     fun play(c: Context, tone: Ringtone) {
         stop()

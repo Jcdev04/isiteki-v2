@@ -70,4 +70,15 @@ class ListsTest {
     private fun sent(t: Task, n: NewTask, rings: Boolean = false) = t.editChanges(n, rings).joinToString(",", "[", "]") { c ->
         c.keys().asSequence().toList().sorted().joinToString(",", "{", "}") { k -> "\"$k\":" + c.get(k).let { if (it is String) "\"$it\"" else "$it" } }
     }
+
+    @Test fun `the goal of the day says how it goes, without reproach`() {
+        assertEquals("Empieza por una", goalTitle(0, 4, 0))
+        assertEquals("Ya empezaste. Eso cuenta.", goalTitle(0, 4, 300))
+        assertEquals(listOf("Ya va 1. Faltan 2", "Ya van 2. Falta 1", "¡Meta cumplida!", "¡Meta cumplida!"), listOf(1, 2, 3, 5).map { goalTitle(it, 4, 0) })
+        // Two of two: nothing is missing.
+        assertEquals("Listo por hoy", goalTitle(2, 0, 0))
+        assertEquals("2 hechas · 50 min de enfoque", goalDetail(2, 0, 3000))
+        assertEquals("5 hechas", goalDetail(5, 1, 0))
+        assertEquals(null, goalDetail(2, 1, 0))
+    }
 }

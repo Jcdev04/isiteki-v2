@@ -144,6 +144,7 @@ object TaskAlarm {
     private const val RING = 3
     private const val OPEN = 4
     private const val REFRESH = 5
+    private const val UNDERSTAND = 15
     /** No answer: once more soon. Coming out of a long rest, the phone's network may need a moment. */
     const val RETRY = 2 * 60_000L
     const val NOTIFICATION = 11
@@ -390,7 +391,7 @@ object TaskAlarm {
             .setContentText("Es la hora: ${clock(r.start)}")
             .setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(open)
-            .addAction(button(c, r, OK, "Entendido")).addAction(button(c, r, LATER, "En 10 min"))
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Entendido", understand(c, r)).build()).addAction(button(c, r, LATER, "En 10 min"))
             .apply { if (!secret && !TaskAlarmRules.waiting(r.id)) addAction(button(c, r, DONE, "Hecha")) }
         val n = notice(locked(c))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(notice(true).build())
@@ -400,6 +401,10 @@ object TaskAlarm {
         n.flags = n.flags or Notification.FLAG_INSISTENT   // keeps sounding until answered
         runCatching { c.getSystemService(NotificationManager::class.java).notify(r.id, NOTIFICATION, n) }
     }
+
+    /** "Entendido" opens the app on that task. Through the screen of the alarm, which nobody else can call. */
+    private fun understand(c: Context, r: TaskRing) = PendingIntent.getActivity(c, UNDERSTAND, Intent(c, TaskAlarmActivity::class.java).setAction(OK).setData(Uri.parse("isiteki:task/${r.id}"))
+        .putExtra(EXTRA_ID, r.id).putExtra(EXTRA_DAY, r.day).putExtra(EXTRA_START, r.start).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun button(c: Context, r: TaskRing, what: String, text: String): Notification.Action {
         val go = PendingIntent.getBroadcast(c, RING, Intent(c, TaskAnswerReceiver::class.java).setAction(what).setData(Uri.parse("isiteki:task/${r.id}"))
@@ -448,7 +453,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
     }
 }
 
-/** "Entendido", "En 10 min" and "Hecha", touched on the notice itself. */
+/** "En 10 min" and "Hecha", touched on the notice itself. */
 class TaskAnswerReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val c = context.applicationContext
@@ -456,7 +461,6 @@ class TaskAnswerReceiver : BroadcastReceiver() {
         val seen = TaskAlarm.find(c, id)?.copy(day = intent.getStringExtra(TaskAlarm.EXTRA_DAY) ?: return, start = intent.getStringExtra(TaskAlarm.EXTRA_START) ?: return)
         if (seen == null) { TaskAlarm.silence(c, id); return }
         when (intent.action) {
-            TaskAlarm.OK -> TaskAlarm.understood(c, seen)
             TaskAlarm.LATER -> TaskAlarm.snooze(c, seen)
             TaskAlarm.DONE -> {
                 TaskAlarm.silence(c, id)
@@ -547,6 +551,19 @@ class TaskAlarmActivity : OverLockActivity() {
         val before = shown
         shown = r?.takeIf { before == null || (it.day == before.day && it.start == before.start) }
         if (shown == null) finish()
+        else if (intent.action == TaskAlarm.OK) { intent.action = null; if (r!!.day == intent.getStringExtra(TaskAlarm.EXTRA_DAY) && r.start == intent.getStringExtra(TaskAlarm.EXTRA_START)) understood(r) }
+    }
+
+    /** Quiet at once; then, unlocked, the app on that task. Whoever does not unlock just leaves it answered. */
+    private fun understood(r: TaskRing) {
+        TaskAlarm.understood(this, r)
+        fun open() { startActivity(Intent(this, MainActivity::class.java).putExtra(TaskAlarm.EXTRA_ID, r.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish() }
+        if (!TaskAlarm.locked(this)) { open(); return }
+        getSystemService(android.app.KeyguardManager::class.java).requestDismissKeyguard(this, object : android.app.KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() = open()
+            override fun onDismissCancelled() = finish()
+            override fun onDismissError() = finish()
+        })
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -593,7 +610,7 @@ class TaskAlarmActivity : OverLockActivity() {
                     problem?.let { Gap(16.dp); Text(it, style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.dangerInk, textAlign = TextAlign.Center) }
                 }
                 val again = TaskAlarmRules.snoozed(r, System.currentTimeMillis(), TaskAlarm.zone(this@TaskAlarmActivity)).at > 0
-                MainButton("Entendido", icon = I.check) { TaskAlarm.understood(this@TaskAlarmActivity, r); finish() }
+                MainButton("Entendido", icon = I.check) { understood(r) }
                 Gap(8.dp)
                 Row(horizontalArrangement = rowArrangement) {
                     if (again) EdgeButton("En 10 min", modifier = Modifier.weight(1f), edge = false) { TaskAlarm.snooze(this@TaskAlarmActivity, r); finish() }

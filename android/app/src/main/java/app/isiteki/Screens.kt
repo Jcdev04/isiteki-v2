@@ -29,11 +29,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,7 +73,7 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
     Row(Modifier.padding(start = 6.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         fun unsent() { store.notice = if (store.offline) "Todavía no se envía. Podrás cambiarla al volver la conexión." else "Se está guardando. Prueba en un segundo." }
         Checkbox(task.priority, task.done, (if (task.done) "Devolver a pendientes: " else "Marcar como hecha: ") + task.title) {
-            if (task.waiting) unsent() else { haptic.performHapticFeedback(HapticFeedbackType.LongPress); store.complete(task, !task.done) }
+            if (task.waiting) unsent() else { if (!task.done) haptic.performHapticFeedback(HapticFeedbackType.Confirm); store.complete(task, !task.done) }
         }
         Column(Modifier.weight(1f).tap(onHold = { if (task.waiting) unsent() else if (!task.done) hold = true }) { if (task.waiting) unsent() else if (!task.done) onOpen(task) }.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)) {
             Text(task.title, style = if (big) T.inner.copy(fontSize = 22.sp, lineHeight = 28.sp) else T.row, color = if (task.done) C.soft else C.ink, textDecoration = if (task.done) TextDecoration.LineThrough else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
@@ -128,82 +126,50 @@ private fun NothingYet(store: Store) {
 // ------------------------------------------------------------------ Hoy
 
 @Composable
-fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit) {
+fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHistory: () -> Unit) {
     var sheet by remember { mutableStateOf<Task?>(null) }
+    var choosing by remember { mutableStateOf(false) }
     val today = store.today
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
-        val doneToday = store.tasks.doneOf(today).size
-        val allToday = doneToday + store.tasks.ofDay(today).size
-        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { longDate(it) + if (doneToday > 0) " · $doneToday de $allToday" else "" }) {
+        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { longDate(it) }) {
             Row(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(C.streakBg).clickable(onClick = onStreak).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(I.flame, C.streakInk, 22.dp)
                 GapW(6.dp)
-                Text("${store.streak?.optInt("streak") ?: 0}", style = T.row.copy(fontSize = 18.sp), color = C.streakInk)
+                Rolling(store.streak?.optInt("streak") ?: 0, T.row.copy(fontSize = 18.sp), C.streakInk)
             }
             GapW()
             Avatar(store.name, 48.dp, modifier = Modifier.clip(CircleShape).named("Perfil").clickable(onClick = onProfile))
         }
         if (today.isEmpty()) { NothingYet(store); return@Column }
-        // One thing first. Of today, or if today is empty, of what was left behind.
-        val first = if (store.oldCopyDay != null) null else (store.shown.ofDay(today).firstOrNull() ?: store.shown.overdue(today).firstOrNull())
-        val late = store.shown.overdue(today).filter { it.id != first?.id }
-        val now = store.shown.ofDay(today).filter { it.id != first?.id }
-        val done = store.doneOf(today)
+        val late = store.shown.overdue(today)
+        val now = store.shown.ofDay(today)
+        // Counted from what is true now: the circle of the goal fills while the row is still leaving.
+        val done = store.tasks.doneOf(today).size
+        val left = store.tasks.let { it.ofDay(today) + it.overdue(today) }.count { !it.waiting }
         Screen {
-            if (first != null) { FirstCard(store, first) { sheet = it }; if (late.isEmpty() && now.isNotEmpty()) Label("Después") }
+            // With a copy of another day there is no "today" to count.
+            if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, onHistory) { choosing = true }; Gap() }
+            if (now.isNotEmpty()) TaskCard(store, now) { sheet = it }
+            else if (late.isEmpty() && done == 0) Card(big = true) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("Nada para hoy", style = T.first)
+                    Gap(4.dp)
+                    Text("Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
+                }
+            }
             if (late.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { Label("De días anteriores", Modifier.padding(top = 0.dp)) }
+                    Box(Modifier.weight(1f)) { Label("De días anteriores") }
                     Quiet("Pasar todo a hoy") { store.toDay(late, today) }
                 }
                 TaskCard(store, late, day = true) { sheet = it }
-                if (now.isNotEmpty()) Label("Para hoy")
             }
-            when {
-                now.isNotEmpty() -> TaskCard(store, now) { sheet = it }
-                late.isNotEmpty() || first != null -> {}
-                done.isNotEmpty() -> Card(big = true, color = C.doneBg) {
-                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(48.dp).clip(CircleShape).background(C.done), contentAlignment = Alignment.Center) { Icon(I.check, Color.White, 28.dp) }
-                        GapW(16.dp)
-                        Column {
-                            Text("Listo por hoy", style = T.first, color = C.doneInk)
-                            Text(plural(done.size, "tarea hecha", "tareas hechas"), style = T.second, color = C.doneInk)
-                        }
-                    }
-                }
-                else -> Card(big = true) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("Nada para hoy", style = T.first)
-                        Gap(4.dp)
-                        Text("Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
-                    }
-                }
-            }
-            DoneTasks(store, done)
         }
     }
+    if (choosing) FocusPicker(store) { choosing = false }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
-}
-
-/** Where to begin. On a heavy day this is all there is to look at. */
-@Composable
-private fun FirstCard(store: Store, task: Task, onOpen: (Task) -> Unit) {
-    val context = LocalContext.current
-    val hour by produceState(store.minutesNow() / 60) { while (true) { delay(30_000); value = store.minutesNow() / 60 } }
-    // Only in doubt: late, and nothing done. All day long it would stop being seen.
-    val push = if (hour >= 15 && store.doneOf(store.today).isEmpty() && store.focusToday == 0) pushFor(context, store, Moment.Start, LocalDate.parse(store.today).toEpochDay()) else null
-    Card(big = true) {
-        Text("Lo primero", Modifier.padding(start = 20.dp, top = 16.dp), style = T.small)
-        key(task.id) { TaskRow(store, task, day = task.day != store.today, big = true, onOpen = onOpen) }
-        if (push != null) Text(push, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
-        if (Focusing.now == null && !task.waiting) Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), horizontalArrangement = rowArrangement) {
-            MainButton("Empezar", icon = I.play, modifier = Modifier.weight(1.4f)) { Focusing.start(context, task.id, task.title); Focusing.open() }
-            EdgeButton("Solo 5 min", modifier = Modifier.weight(1f)) { Focusing.start(context, task.id, task.title, small = true); Focusing.open() }
-        }
-    }
 }
 
 /** What to say in a moment of doubt: the person's own words first. Null: they want no phrases. */
@@ -239,7 +205,6 @@ private fun ReadyButton(store: Store) {
 fun InboxScreen(store: Store) {
     var fixing by remember { mutableStateOf<Rejected?>(null) }
     var sheet by remember { mutableStateOf<Task?>(null) }
-    var showDeleted by remember { mutableStateOf(false) }
     val tasks = store.shown.inbox()
     Column(Modifier.fillMaxSize()) {
         Header("Inbox", when {
@@ -265,12 +230,9 @@ fun InboxScreen(store: Store) {
                 Gap()
             }
             if (tasks.isNotEmpty()) TaskCard(store, tasks) { sheet = it }
-            Gap(4.dp)
-            Quiet("Ver eliminadas", C.soft) { showDeleted = true }
         }
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
-    if (showDeleted) DeletedSheet(store) { showDeleted = false }
     fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { if (store.fixRejected(r, it)) fixing = null } }
 }
 
@@ -377,39 +339,20 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
     val past = store.today.isNotEmpty() && day < store.today
     var sheet by remember { mutableStateOf<Task?>(null) }
     var askRest by remember { mutableStateOf(false) }
-    var showAll by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
     var draft by rememberSaveable(day) { mutableStateOf("") }
     val tasks = store.shown.ofDay(day)
     LaunchedEffect(day, store.savedAt) { if (past) store.lookBack(day) }
     Column(Modifier.fillMaxSize()) {
         Header(dayName(day).replaceFirstChar { it.uppercase() }, if (isToday) "Hoy" else if (isTomorrow) "Mañana" else null, onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 16.dp)) {
+        Box(Modifier.weight(1f)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 16.dp)) {
             if (tasks.isNotEmpty()) TaskCard(store, tasks) { sheet = it }
             else Text(if (past) "Nada quedó pendiente." else "Libre. Nada anotado para este día.", Modifier.padding(start = 4.dp, top = 8.dp), style = T.second)
             DoneTasks(store, store.doneOf(day))
-            if (isTomorrow && !store.tomorrowConfirmed) {
-                // What could go to tomorrow: what is pending until today, and the Inbox.
-                val others = store.tasks.let { it.overdue(store.today) + it.ofDay(store.today) + it.inbox() }.filter { !it.waiting }
-                if (others.isNotEmpty()) {
-                    Label("¿Algo de esto va mañana?")
-                    val shown = if (showAll) others else others.take(5)
-                    Card {
-                        shown.forEachIndexed { i, t ->
-                            key(t.id) {
-                                if (i > 0) Divider()
-                                Row(Modifier.padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f).tap { sheet = t }) {
-                                        Text(t.title, style = T.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Text(listOfNotNull(if (t.priority < 4) "P${t.priority}" else null, t.day?.let { dayLabel(it, store.clockToday) } ?: "Inbox").joinToString(" · "), style = T.small)
-                                    }
-                                    GapW(8.dp)
-                                    Chip("Mañana", icon = I.plus) { store.toDay(listOf(t), day) }
-                                }
-                            }
-                        }
-                    }
-                    if (others.size > shown.size) Unfold("Ver ${others.size - shown.size} más", false) { showAll = true }
-                }
+            if (!past) {
+                Gap()
+                EdgeButton("Escoger del Inbox", icon = I.inbox, edge = false) { picking = true }
             }
             if (isTomorrow && store.tomorrowConfirmed) {
                 Gap(16.dp)
@@ -419,6 +362,9 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
                 }
             }
         }
+        // Here, and not over the buttons below: they are what comes next.
+        Notice(store, Modifier.align(Alignment.BottomCenter))
+        }
         // Below, fixed: the field writes straight into this day.
         if (!past) QuickAdd(store, if (isToday) "Para hoy" else "Para el ${dayName(day).substringBefore(' ')}", day, draft, { draft = it }) { store.capture(it) }
         if (isTomorrow && !store.tomorrowConfirmed) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
@@ -427,6 +373,7 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
         }
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
+    if (picking) PickSheet(store, day) { picking = false }
     if (askRest) Confirm("¿Mañana descansas?", "Cuenta para la racha. Tus tareas se quedan donde están.", "Confirmar descanso", onClose = { askRest = false }) { store.tomorrowRests() }
 }
 
@@ -462,7 +409,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(I.flame, C.streakInk, 56.dp)
                         GapW(10.dp)
-                        Text("$n", style = T.big)
+                        Rolling(n, T.big, C.streakInk)
                         GapW(14.dp)
                         Column {
                             Text((if (n == 1) "día" else "días") + (if (has) " juntos" else " planificando"), style = T.inner, color = C.streakInk)
@@ -545,7 +492,8 @@ private fun PersonCard(name: String, label: String, letters: Int, text: String, 
 // --------------------------------------------------------------- Perfil
 
 @Composable
-fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
+fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHistory: () -> Unit) {
+    var showDeleted by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val s = store.streak
     val has = s?.optBoolean("has_partner") == true
@@ -574,6 +522,12 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
                         Icon(I.pencil, C.ink, 22.dp)
                     }
                 }
+            }
+            Gap()
+            Card {
+                SettingRow(I.check, "Historial", onClick = onHistory)
+                Divider()
+                SettingRow(I.trash, "Eliminadas") { showDeleted = true }
             }
             Gap()
             Card {
@@ -608,6 +562,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit) {
             Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { leaving = true } }
         }
     }
+    if (showDeleted) DeletedSheet(store) { showDeleted = false }
     if (tones) TonesSheet { tones = false }
     if (focusSet) FocusSheet { focusSet = false }
     if (leaving) Confirm("¿Cerrar sesión?", "Tus alarmas dejan de sonar en este teléfono hasta que entres otra vez.", "Cerrar sesión", danger = true, onClose = { leaving = false }) { store.signOut() }

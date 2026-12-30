@@ -13,6 +13,25 @@ fun List<Task>.ofDay(day: String) = filter { !it.done && it.day == day }.sortedW
 fun List<Task>.doneOf(day: String) = filter { it.done && it.day == day }
 fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && it.day < today }.sortedWith(compareBy<Task>({ it.priority }, { it.day }).then(taskOrder))
 
+/** How many done make a good day. Only the person's own: the streak does not look at it. */
+const val GOAL = 3
+
+private fun faltan(n: Int) = if (n == 1) "Falta 1" else "Faltan $n"
+
+/** How the day goes, in few words. `left`: what is still pending today. Never a reproach. */
+fun goalTitle(done: Int, left: Int, focusSec: Int): String = when {
+    done >= GOAL -> "¡Meta cumplida!"
+    done > 0 && left == 0 -> "Listo por hoy"
+    done == 0 -> if (focusSec > 0) "Ya empezaste. Eso cuenta." else "Empieza por una"
+    else -> (if (done == 1) "Ya va 1. " else "Ya van $done. ") + faltan(GOAL - done)
+}
+
+/** What goes under it, if there is something to say. */
+fun goalDetail(done: Int, left: Int, focusSec: Int): String? = listOfNotNull(
+    if (done > GOAL) "$done hechas" else if (done == 0) "Tu meta de hoy: $GOAL" else if (left == 0 && done < GOAL) (if (done == 1) "1 hecha" else "$done hechas") else null,
+    if (focusSec >= 60) "${durationText(focusSec / 60)} de enfoque" else null,
+).joinToString(" · ").ifEmpty { null }
+
 /** Without a date. The last one written goes first: that is the one just thought of. */
 fun List<Task>.inbox() = filter { !it.done && it.day == null }.asReversed().sortedBy { it.priority }
 

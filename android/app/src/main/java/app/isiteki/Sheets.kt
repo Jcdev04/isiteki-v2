@@ -51,12 +51,13 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun Sheet(title: String?, sub: String? = null, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+/** `footer`: what stays in sight under a list that may be long. */
+fun Sheet(title: String?, sub: String? = null, onClose: () -> Unit, footer: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     // Always open whole: on a wide screen lying down, half a sheet hid the save button.
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = C.card, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp).then(if (footer == null) Modifier.navigationBarsPadding() else Modifier).padding(bottom = 16.dp)) {
             if (title != null) {
                 Text(title, style = T.inner, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (sub != null) { Gap(4.dp); Text(sub, style = T.second, maxLines = 3, overflow = TextOverflow.Ellipsis) }
@@ -64,6 +65,7 @@ fun Sheet(title: String?, sub: String? = null, onClose: () -> Unit, content: @Co
             }
             content()
         }
+        if (footer != null) Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().padding(bottom = 8.dp), content = footer)
     }
 }
 

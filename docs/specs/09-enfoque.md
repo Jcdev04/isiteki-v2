@@ -82,6 +82,17 @@ días. Por eso **solo aparecen al dudar**, y siempre con algo que tocar:
 - El primer toque de la mañana ya no se pierde.
 - Dejar presionada una tarea: Enfocarme, Mañana, Hoy o Sin fecha.
 
+## Cambios del 30 de diciembre (pedidos por Jesús)
+
+Donde esto y lo de arriba no coincidan, manda esto.
+
+- **Nada viene elegido.** Hoy ya no tiene "Lo primero". "Enfocarme" pregunta en
+  qué vas a trabajar; tocar una tarea empieza el tiempo.
+- **Meta de 3 al día,** con tres círculos. Es solo de la persona: no cambia la racha.
+- **"Entendido"** en la alarma abre la app en esa tarea. "En 10 min" no la abre.
+- **El temporizador se ve en el bloqueo:** el tiempo sí, la tarea nunca.
+- **Con el teléfono bloqueado** solo se anota texto, y va al Inbox.
+
 ## Fuera
 
 Bloquear otras aplicaciones, música, estadísticas de enfoque más allá del

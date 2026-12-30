@@ -197,7 +197,7 @@ object Focusing {
         fun dress(b: NotificationCompat.Builder) = b.setOnlyAlertOnce(true).setSilent(true).apply {
             if (f.endsAt != null) setWhen(f.endsAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) else setShowWhen(false)
         }
-        val channel = Tones.quietChannel(c, "focus", "Enfoque en curso")
+        val channel = Tones.seenChannel(c, "focus_seen", "Enfoque en curso").also { manager(c).deleteNotificationChannel("focus") }   // the one before was hidden over the lock
         val b = dress(builder(c, channel, if (rest) "Descansa" else "Enfoque", text))
             .setDeleteIntent(broadcast(c, SHOW))   // swept away, it comes back while the session is open
         if (rest) b.addAction(0, "Volver ya", broadcast(c, NEXT))

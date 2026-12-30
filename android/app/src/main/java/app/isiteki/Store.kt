@@ -639,7 +639,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             TaskAlarm.forget(getApplication(), id, api.session)
             leaving = leaving + id
             viewModelScope.launch { kotlinx.coroutines.delay(600); leaving = leaving - id }
-            notice = "\"$title\" quedó hecha."
+            notice = "Hecha: $title"
             undo = { complete(id, title, false) }
         } else leaving = leaving - id
         refresh()
@@ -666,7 +666,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         }
         move { day }
         val where = if (day == null) "tu Inbox" else dayWord(day)
-        said(if (list.size == 1) "\"${list[0].title}\" pasó a $where." else "${list.size} tareas pasaron a $where.") { move { it.day } }
+        said(if (list.size == 1) "A $where: ${list[0].title}" else "${list.size} tareas pasaron a $where.") { move { it.day } }
     }
 
     /** "hoy", "mañana", "el jueves 31". */
@@ -686,7 +686,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     fun delete(task: Task) {
         act("organize", changes(listOf(change("eliminar", task))), { all -> all.filter { it.id != task.id } })
-        said("\"${task.title}\" quedó eliminada.") { recover(task) }
+        said("Eliminada: ${task.title}") { recover(task) }
     }
 
     fun recover(task: Task) = act("organize", changes(listOf(change("recuperar", task))), { it.put(task.copy(deleted = false)).filter { t -> !t.done || t.day == today } }) {
