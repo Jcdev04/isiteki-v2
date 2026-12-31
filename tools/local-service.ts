@@ -2,6 +2,8 @@
 // sign in with the fictitious accounts and call the real rules. Everything is
 // in memory and is gone when it stops. Never for real data.
 //   deno run -A --node-modules-dir=none --no-lock tools/local-service.ts
+// It also answers the connector (supabase/functions/mcp), run apart with
+// SUPABASE_URL=http://127.0.0.1:55399 and SUPABASE_SERVICE_ROLE_KEY=local-service.
 // and in android/local.properties: supabase.url=http://10.0.2.2:55399
 import { db } from "./local-base.ts";
 
@@ -24,7 +26,23 @@ Deno.serve({ hostname: "127.0.0.1", port: 55399 }, async (req) => {
     return known ? session(known[1], known[0]) : json({ error: "invalid_credentials" }, 400);
   }
   const who = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+  if (who === "local-service" && url.pathname === "/rest/v1/rpc/isiteki_mcp") {
+    try {
+      const r = await db.transaction(async (tx) => {
+        await tx.exec("set local role service_role");
+        return (await tx.query<{ r: unknown }>("select public.isiteki_mcp($1, $2, $3) as r", [body.key, body.op, body.args ?? {}])).rows[0].r;
+      });
+      return json(r);
+    } catch (e) { console.log("mcp", body.op, (e as Error).message); return json({ message: (e as Error).message }, 400); }
+  }
   if (!Object.values(people).includes(who)) return json({}, 401);
+  if (url.pathname === "/rest/v1/rpc/isiteki_new_key") {
+    return json(await db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claim.sub', $1, true)", [who]);
+      await tx.exec("set local role authenticated");
+      return (await tx.query<{ r: unknown }>("select public.isiteki_new_key() as r")).rows[0].r;
+    }));
+  }
   if (url.pathname !== "/rest/v1/rpc/isiteki") return json({}, 404);
   try {
     const answer = await db.transaction(async (tx) => {

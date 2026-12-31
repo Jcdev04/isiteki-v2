@@ -19,7 +19,7 @@ await client.connect(new StreamableHTTPClientTransport(new URL(url), {
 
 
 const { tools } = await client.listTools();
-check(tools.length === 7, `discovers 7 tools (${tools.map((t) => t.name).join(", ")})`);
+check(tools.length === 10, `discovers 10 tools (${tools.map((t) => t.name).join(", ")})`);
 
 // Each call throws if the answer does not match the declared output schema.
 async function run(name, args) {
@@ -34,13 +34,37 @@ async function run(name, args) {
 }
 
 const summary = await run("listar_tareas", { view: "resumen" });
-const added = await run("agregar_tareas", { request_id: randomUUID(), items: [{ title: "Prueba A" }, { title: "Prueba B" }] });
-const [a, b] = added.changed ?? [];
+const added = await run("agregar_tareas", { request_id: randomUUID(), items: [{ title: "Prueba A" }, { title: "Prueba B" }, { title: "Prueba C" }] });
+const [a, b, c] = added.changed ?? [];
 await run("listar_tareas", { view: "candidatas", day: summary.tomorrow });
-await run("planificar_dia", { request_id: randomUUID(), day: summary.tomorrow, expected_today: summary.today, task_ids: [a?.id, b?.id] });
+await run("planificar_dia", { request_id: randomUUID(), day: summary.tomorrow, expected_today: summary.today, task_ids: [a?.id, b?.id, c?.id] });
 await run("organizar_tareas", { request_id: randomUUID(), changes: [{ action: "mover", id: a?.id, start_time: "09:00" }] });
 await run("completar_tarea", { request_id: randomUUID(), id: b?.id });
 await run("ver_racha", {});
+
+// Spec 16: the five conversations.
+const { prompts } = await client.listPrompts();
+check(prompts.length === 5, `offers 5 conversations (${prompts.map((p) => p.title).join(", ")})`);
+for (const p of prompts) {
+  const { messages } = await client.getPrompt({ name: p.name });
+  check(messages.length === 1 && messages[0].content.text.length > 80, `${p.name}: has its words`);
+}
+const good = (r, code) => check(r.ok === true && (!code || r.code === code), `  and it did it (${r.code ?? "read"})`);
+good(await run("guardar_perfil", { request_id: randomUUID(), context: "Primero Tindivo." }), "PROFILE_SAVED");
+check((await run("listar_tareas", {})).context === "Primero Tindivo.", "a new chat begins with the context");
+const started = await run("enfoque", { request_id: randomUUID(), action: "empezar", task_id: a?.id, minutes: 40 });
+good(started, "FOCUS_STARTED");
+const now = await run("listar_tareas", { view: "ahora" });
+check(/^\d\d:\d\d$/.test(now.now) && now.focus_session?.title === "Prueba A", "\"ahora\" says the hour and the open focus");
+good(await run("enfoque", { request_id: randomUUID(), action: "terminar" }), "FOCUS_ENDED");
+const review = await run("listar_tareas", { view: "revision" });
+check(Array.isArray(review.days) && Array.isArray(review.finished) && Array.isArray(review.stuck), "\"revision\" brings the days, what was finished and what is stuck");
+check(Array.isArray((await run("listar_tareas", { view: "dia", day: summary.today, finished: true })).finished), "a day brings what was finished");
+const made = await run("guardar_area", { request_id: randomUUID(), name: "Área de prueba", color: "teal", icon: "book" });
+good(made, "AREA_SAVED");
+const area = made.areas?.find((x) => x.name === "Área de prueba");
+good(await run("guardar_area", { request_id: randomUUID(), id: area?.id, name: "Otra de prueba" }), "AREA_SAVED");
+good(await run("guardar_area", { request_id: randomUUID(), id: area?.id, delete: true }), "AREA_SAVED");
 await run("companero_racha", { action: "invitar" });
 // A business rejection must also pass the schema (isError: true).
 await run("completar_tarea", { request_id: randomUUID(), id: randomUUID() });
