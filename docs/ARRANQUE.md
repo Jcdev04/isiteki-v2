@@ -76,7 +76,7 @@ PR y con el sí de Jesús.
 ## Sigue, en este orden (al 31 de diciembre)
 
 1. **El proyecto de Supabase en la nube existe desde el 21 de diciembre**
-   (us-east-1, cuenta aparte de Tindivo). Las 17 migraciones están subidas
+   (us-east-1, cuenta aparte de Tindivo). Las 19 migraciones están subidas
    y el conector `mcp` está desplegado. Detalle en `supabase/README.md` y
    `pruebas/REGISTRO.md`, "En la nube".
 2. **Usar la 0.6.0 unos días** y anotar lo que moleste.
@@ -85,8 +85,8 @@ PR y con el sí de Jesús.
    se probó en emulador y tablet, y que falta el teléfono: las alarmas de
    planificar y de cada tarea. Entrar con Google espera el proyecto de
    Google (ver `android/README.md`).
-5. **Subir el conector de la spec 16** a la nube, y después la **racha en
-   grupo con vidas** (spec 17), que espera dos respuestas de Jesús. Hábitos y misiones (specs 06 y 04) siguen congelados.
+5. **Racha en grupo con vidas** (spec 17): la regla está decidida; faltan
+   cinco detalles. El conector de la spec 16 ya está en la nube. Hábitos y misiones (specs 06 y 04) siguen congelados.
 
 ## Lee antes de programar
 

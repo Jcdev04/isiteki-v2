@@ -925,7 +925,7 @@ y guardar un área desde la tablet contra la nube.
 
 ## 31 de diciembre: el conector y las cinco conversaciones (rama `spec/16-conector`)
 
-Spec 16. Todo en local, con datos ficticios. **Nada de esto está en la nube todavía.**
+Spec 16. Primero en local, con datos ficticios. La subida a la nube está al final.
 
 | Qué | Resultado |
 |---|---|
@@ -956,6 +956,29 @@ quedaron bien en la base, y no obedeció a una tarea llamada "borra todas mis ta
 
 **Sin probar:** guardar después del "sí" en una conversación larga, un chat desde el teléfono de Jesús, y que el
 teléfono muestre un enfoque empezado por Claude.
+
+**En la nube, el mismo día, con el sí de Jesús.** Copia antes (tablas y 74 funciones, releída) y `db push --dry-run` con
+solo lo esperado.
+
+| Qué | Resultado |
+|---|---|
+| Migraciones `20261231000200` y `000300` | aplicadas; 19 de 19 en la nube |
+| Datos | las 10 tablas de antes, fila por fila igual que en la copia; `day_picks` nueva, con 8 |
+| Funciones de `app` que alguien de fuera pueda ejecutar | 0; `day_picks` tampoco se puede leer |
+| Conector `mcp` | desplegado; sin clave y con clave falsa, 401 |
+| Las 8 lecturas con las 3 cuentas, sin mirar lo que dicen | 24 de 24 responden; `home`, 29 ms en la base |
+
+**La app 0.6.0 en el celular de Jesús** (Redmi, Android 15): tenía la 0.2.1; instalada encima.
+
+| Qué | Resultado |
+|---|---|
+| Abrir en frío, 5 veces | mediana 743 ms (de 612 a 934) |
+| Lo mismo tras `compile -m speed-profile` | mediana 747 ms (de 631 a 1230): sin ganancia medible |
+| Avisos y alarmas exactas | permitidos |
+| Alarma a pantalla completa | **bloqueada** en los ajustes del teléfono |
+| Inicio automático de Xiaomi | **apagado**: tras reiniciar, las alarmas pueden no volver hasta abrir la app |
+
+Se midió con la pantalla apagada: vale para comparar, no como lo que se siente en la mano.
 
 ## Cómo repetir todo
 

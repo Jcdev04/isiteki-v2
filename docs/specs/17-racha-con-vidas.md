@@ -1,57 +1,51 @@
 # Spec 17 · Racha en grupo con vidas
 
-**Estado:** la regla la decidió Jesús el 31 de diciembre de 2026: "que sea como TikTok, 5 vidas por mes
-aproximadamente, restaurar tu racha; si no, se resetea". Faltan sus dos respuestas de la sección 5 para construirla.
+**Estado:** la regla la decidió Jesús el 31 de diciembre de 2026, en dos mensajes. Faltan las respuestas de la
+sección 4 para construirla.
 
 Reemplaza la regla de la [spec 13](13-racha-en-grupo.md) (sección 4: falta permitida y pausa). De la 13 siguen
-valiendo cómo se entra y se sale, el máximo de 5 personas, un grupo por persona y qué ve cada uno.
+valiendo cómo se entra y se sale, un grupo por persona y qué ve cada uno.
 
-## 1. La regla
+## 1. La regla, decidida por Jesús
 
-1. **La noche cuenta si confirman todos** antes de las 11:59 pm, como hoy. La racha sube 1.
-2. **Si falta alguien, la racha se apaga.** No se pierde todavía: conserva su número, en gris.
-3. **Hay 48 horas para recuperarla.** Cualquiera del grupo toca "Recuperar la racha" y se usa **una vida**.
-   Vuelve con el mismo número: la noche que faltó no suma ni resta.
-4. **Son 5 vidas por mes.** El día 1 vuelven a ser 5. Las que sobran no se guardan. No se compran ni se ganan.
-5. **Si pasan las 48 horas o no quedan vidas, vuelve a 0.**
+1. **La racha es entre 2 personas como mínimo.**
+2. **La noche cuenta si confirman todos** antes de las 11:59 pm, como hoy. La racha sube 1.
+3. **El grupo tiene 5 vidas por mes.** Son del grupo, no de cada persona.
+4. **Si alguien no cumple, se quita una vida sola.** Nadie toca nada: de 5 quedan 4, después 3, después 2...
+5. **Cuando se acaban las vidas, la racha se pierde** y vuelve a 0.
 
-TikTok da las mismas 48 horas, y un número limitado de recuperaciones al mes que no publica. El 5 es de Jesús.
-
-| Caso | Resultado |
-|---|---|
-| Racha de 12, falta uno el lunes, alguien la recupera el martes | Sigue en 12. Quedan 4 vidas |
-| Faltan dos personas la misma noche | Es una sola noche: una vida |
-| Se falla lunes y martes, y se recupera el miércoles temprano | Son dos noches: dos vidas |
-| Nadie la recupera en 48 horas | 0. Las vidas no se gastan |
-| Se apaga y ya no quedan vidas | 0 |
-| Falla el 31 y se recupera el 1 | Usa una vida del mes nuevo |
-| La racha es 0 o 1 | No se ofrece recuperar: no vale una vida |
+Se parece a TikTok en que fallar un día no la mata y en que hay un límite por mes. Se diferencia en que no hay
+botón de recuperar ni plazo de 48 horas: la vida se usa sola. Es más simple y nadie la pierde por olvidar un botón.
 
 ## 2. Qué se ve
 
 - **Racha:** el número, una fila por persona con si ya confirmó, y las vidas: "4 de 5 este mes".
-- **Apagada:** el número en gris, "Se apagó. Tienes hasta el miércoles 11:59 pm" y el botón "Recuperar la racha".
-  Antes de usarla pregunta: "¿Usar 1 vida? Quedan 4".
-- **Nunca se dice quién falló.** "Faltó un plan", como hoy. Sí se ve quién la recuperó.
-- **Desde Claude:** `ver_racha` dice si está apagada, hasta cuándo y cuántas vidas quedan. Se recupera con
-  `companero_racha`, acción `recuperar`, después del sí.
+- **La mañana después de una falta:** "Faltó un plan. Quedan 3 vidas."
+- **Con la última vida:** se avisa antes de la noche: "Es la última vida. Confirmen hoy."
+- **Nunca se dice quién falló,** como hoy.
+- **Desde Claude:** `ver_racha` dice cuántas vidas quedan.
 
 ## 3. Qué cambia en la base
 
 - `duos` pasa a ser un grupo con miembros. La pareja de hoy se vuelve un grupo de 2 y **no pierde su racha**.
-- Una tabla guarda cada recuperación: grupo, noche cubierta, quién y cuándo. Las vidas se cuentan de ahí: no hay
-  contador ni proceso nocturno.
+- Las vidas se calculan de las noches ya guardadas. No hay contador ni proceso nocturno que pueda fallar.
 - La hora de cierre es la de quien creó el grupo, para que sea una sola.
-- Los campos que lee la app de hoy se mantienen, para que la 0.6.0 siga funcionando.
+- Los campos que lee la app 0.6.0 se mantienen, para que siga funcionando.
 
-## 4. Orden
+## 4. Lo que falta definir
 
-1. Base y conector, con los casos de arriba como pruebas. 2. App: pantalla Racha y aviso de la noche.
-3. Notificaciones de otra persona ("Dana ya confirmó"): después, porque piden Firebase.
-
-## 5. Lo que decide Jesús
-
-| # | Pregunta | Recomendación |
+| # | Pregunta | Propuesta |
 |---|---|---|
-| 1 | ¿Las 5 vidas son del grupo o de cada persona? | Del grupo. Con 5 por persona, un grupo de 5 tendría 25 y la racha casi nunca se perdería |
-| 2 | ¿Vale también para quien va solo? | Sí, la misma regla: sus propias 5 vidas |
+| 1 | ¿Qué falta la mata, la quinta o la sexta? | La quinta: al quedar en 0 vidas, se pierde |
+| 2 | Si dos personas fallan la misma noche, ¿una vida o dos? | Una: se cuenta la noche, no la persona |
+| 3 | La noche que se salvó con una vida, ¿suma? | No suma ni resta: el número se queda igual |
+| 4 | ¿Cuántas personas como máximo? | 5 |
+| 5 | Quien no tiene grupo, ¿qué ve? | Sus días seguidos, sin vidas, y la invitación a sumar a alguien |
+
+Las vidas vuelven a 5 el día 1 y las que sobran no se guardan. Si la racha se pierde a mitad de mes, la nueva
+empieza con 5.
+
+## 5. Orden
+
+1. Base y conector, con cada caso como prueba. 2. App: pantalla Racha y aviso de la noche.
+3. Notificaciones de otra persona ("Dana ya confirmó"): después, porque piden Firebase.

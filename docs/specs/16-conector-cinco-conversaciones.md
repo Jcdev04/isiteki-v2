@@ -1,6 +1,6 @@
 # Spec 16 · El conector resuelve las cinco conversaciones
 
-**Rama:** `spec/16-conector` · **Estado:** pedida por Jesús el 31 de diciembre de 2026, como lo primero.
+**Rama:** `spec/16-conector` · **Estado:** pedida por Jesús el 31 de diciembre de 2026, como lo primero. En la nube el mismo día. Falta usarla en chats reales.
 
 Lo pidió así: que se priorice el conector, porque Claude "tiene que responder a las preguntas o hacer".
 Las preguntas son las cinco de su nota de Obsidian "Cómo trabajar con la IA". Donde esto y una spec

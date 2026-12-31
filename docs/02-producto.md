@@ -475,9 +475,8 @@ congelaron el 27.)
 - **09 enfoque:** pedida por Jesús el 28 de diciembre. Hecha en la base
   (sesiones de enfoque) y en la app (pantalla de enfoque y modo mesa).
 - **10 web Mac:** propuesta. No se construye hasta el sí de Jesús.
-- **11 carga:** sí de Jesús el 28 de diciembre. Hechos en la app los pasos
-  2, 3 y 5. Faltan el 1 y el 4 (se miden en el teléfono) y tres arreglos de
-  la base.
+- **11 carga:** sí de Jesús el 28 de diciembre. Hechos los pasos 1, 2, 3 y
+  5, y los tres arreglos de la base. Falta el 4.
 - **12 avisos de la racha y mínimo de 3:** en la nube y en la app 0.4.0
   (30 de diciembre). Falta probarla a diario.
 - **13 racha en grupo:** su regla la reemplaza la 17.
@@ -486,9 +485,9 @@ congelaron el 27.)
 - **15 vistas, áreas y gestos:** en la nube y en la app 0.6.0 (31 de
   diciembre). Falta usarla a diario.
 - **16 conector, las cinco conversaciones:** pedida por Jesús el 31 de
-  diciembre, como lo primero. Hecha y probada en local. Falta subirla a la nube.
+  diciembre, como lo primero. En la nube el mismo día. Falta usarla en chats reales.
 - **17 racha en grupo con vidas:** la regla la decidió Jesús el 31 de
-  diciembre. Faltan dos respuestas suyas para construirla.
+  diciembre. Faltan cinco detalles para construirla.
 
 El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
 están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están

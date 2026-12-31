@@ -32,11 +32,11 @@ Jesús.
 
 **Lo que sigue, en orden:**
 
-1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). Hecho y
-   probado en local; falta subirlo a la nube con el sí de Jesús.
+1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). En la
+   nube desde el 31 de diciembre; falta usarlas en chats reales.
 2. Usar la 0.6.0 unos días y anotar lo que moleste.
 3. Unir `develop` a `main` con un PR.
-4. Racha en grupo con vidas ([spec 17](docs/specs/17-racha-con-vidas.md)): faltan dos respuestas de Jesús.
+4. Racha en grupo con vidas ([spec 17](docs/specs/17-racha-con-vidas.md)): la regla está decidida; faltan cinco detalles.
 5. Música, al final.
 
 El diseño está en [`diseno/`](diseno/README.md): 32 pantallas en el estilo
