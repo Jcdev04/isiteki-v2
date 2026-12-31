@@ -492,7 +492,7 @@ congelaron el 27.)
 - **17 racha de dos, con vidas y logros:** decidida por Jesús el 31 de
   diciembre. En la nube el mismo día y en la app desde la 0.7.0.
 - **18 hábitos, la versión pequeña:** propuesta del 31 de diciembre. Reemplaza
-  la 06. Espera el sí de Jesús.
+  la 06. En pausa hasta que Jesús traiga su plan.
 
 El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
 están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están

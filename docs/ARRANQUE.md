@@ -87,7 +87,8 @@ PR y con el sí de Jesús.
    planificar y de cada tarea. Entrar con Google espera el proyecto de
    Google (ver `android/README.md`).
 5. **Racha de dos con vidas y logros** (spec 17): en la nube y en la
-   app desde la 0.7.0. Sigue hábitos (spec 18), que espera el sí de Jesús. El conector de la spec 16 ya está en la nube. Hábitos y misiones (specs 06 y 04) siguen congelados.
+   app desde la 0.7.0. Hábitos (spec 18) está en pausa hasta que
+   Jesús traiga su plan. El conector de la spec 16 ya está en la nube. Hábitos y misiones (specs 06 y 04) siguen congelados.
 
 ## Lee antes de programar
 

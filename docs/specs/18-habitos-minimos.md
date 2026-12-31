@@ -1,6 +1,7 @@
 # Spec 18 · Hábitos, la versión pequeña
 
-**Estado:** propuesta del 31 de diciembre de 2026. No se construye hasta el sí de Jesús.
+**Estado:** en pausa. Es una propuesta del 31 de diciembre de 2026; ese día Jesús dijo que los hábitos se definen después,
+cuando traiga su plan.
 
 Jesús pidió hábitos ese día para cumplir sus metas del año. La [spec 06](06-habitos.md) es de antes, pide mucho más y ya no
 coincide con la app. Esta la reemplaza. Se escribió con las recomendaciones de Fable.

@@ -1,6 +1,6 @@
 # Para qué existe Isiteki
 
-Borrador del 31 de diciembre de 2026. Lo que está entre comillas lo dijo Jesús. Lo marcado como **interpretación** falta
+Borrador del 31 de diciembre de 2026, con las respuestas de Jesús de ese día. Lo que está entre comillas lo dijo Jesús. Lo marcado como **interpretación** falta
 que él lo confirme.
 
 ## Para qué
@@ -31,12 +31,26 @@ importa y poder descansar sin culpa.
 6. **Isiteki se usa más de lo que se construye** (**interpretación**). El primer día Jesús dijo: "tengo varias tareas
    pendientes de mi trabajo, pero prefiero hacer esto contigo".
 
-## Lo que Jesús todavía tiene que decidir
+## Lo que respondió Jesús el 31 de diciembre
 
-1. ¿Qué es "terminarlo": que él y Julio lo usen a diario, o que lo use gente que no conoce?
-2. ¿Qué teléfono tiene Julio, y entra por la app o por Claude? Decide si la versión web corre prisa.
-3. ¿Qué hábitos salen de sus metas, y alguno tiene que sonar?
-4. En la red social, ¿"mejorar" se mide en días planificados, tareas hechas o hábitos cumplidos?
+- **Qué es:** "un sistema de gestión de tareas y de recompensa".
+- **Cuándo está terminado:** cuando él y Julio lo usen siempre, y resuelva el problema también a otras personas, no solo a
+  ellos.
+- **Julio tiene Android:** la versión web no corre prisa.
+- **Hábitos:** todavía no se definen. Está armando su plan aparte y lo trae después.
+- **Cómo se ve si alguien mejora:** no lo sabe todavía y pidió una propuesta.
+
+## Propuesta: cómo ver si estás mejorando
+
+Un solo número: **de lo que elegiste para el día, cuánto terminaste**, comparado contigo mismo la semana pasada. "Esta
+semana terminaste 14 de 21. La pasada, 10 de 21."
+
+- Se compara con uno mismo, nunca con otra persona.
+- Hoy la recompensa es solo por planificar (la racha). Esto premia cumplir.
+- Los datos ya se guardan (`day_picks`, spec 16) y Claude ya los ve en "Revisemos cómo voy".
+- Más adelante es lo único que vería otra persona: el número, nunca las tareas.
+
+Falta el sí de Jesús. No se construye todavía.
 
 ## Cómo saber si sirve (propuesta de Fable, al 30 de enero de 2027)
 

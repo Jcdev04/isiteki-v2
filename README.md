@@ -10,7 +10,7 @@ cuál empezar. Se hace de cero: la versión anterior
 
 | # | Archivo | Qué responde |
 |---|---|---|
-| – | [docs/PROPOSITO.md](docs/PROPOSITO.md) | Para qué existe, para quién y con qué filosofía. Borrador: faltan cuatro respuestas de Jesús |
+| – | [docs/PROPOSITO.md](docs/PROPOSITO.md) | Para qué existe, para quién y con qué filosofía. Borrador, con las respuestas de Jesús |
 | 0 | [docs/00-problema.md](docs/00-problema.md) | Qué le duele a Jesús, en sus palabras |
 | 1 | [docs/01-requisitos.md](docs/01-requisitos.md) | Qué necesita, sin soluciones |
 | 2 | [docs/02-producto.md](docs/02-producto.md) | Qué es el producto y qué queda fuera |
@@ -37,7 +37,7 @@ Jesús.
    nube desde el 31 de diciembre; falta usarlas en chats reales.
 2. Usar la 0.7.1 unos días y anotar lo que moleste.
 3. Unir `develop` a `main` con un PR.
-4. Hábitos, la versión pequeña ([spec 18](docs/specs/18-habitos-minimos.md)): propuesta, espera su sí. Después, la versión web.
+4. Trabajar el plan que Jesús está armando. De ahí salen los hábitos ([spec 18](docs/specs/18-habitos-minimos.md), en pausa). La versión web, después.
 5. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.
 6. Música, al final.
 
