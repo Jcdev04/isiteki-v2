@@ -1,8 +1,7 @@
 # Spec 11 · Tiempos de carga
 
 **Estado:** Jesús dio el sí el 28 de diciembre. Hechos en la app los pasos 2, 3
-y 5 (ver `pruebas/REGISTRO.md`). Faltan el 1 y el 4, que se miden en el teléfono
-con la versión final. Los tres arreglos de la base están hechos
+y 5 (ver `pruebas/REGISTRO.md`). Falta el 4 (probar R8). Los tres arreglos de la base están hechos
 (`20261231000300_faster_home.sql`) y en la nube desde el 31 de diciembre. El paso 1 se
 midió ese día en el celular de Jesús: abre en frío en unos 0,75 s y compilar no lo mejora.
 
