@@ -864,6 +864,30 @@ y funciones en SQL, releída y completa), y `db push --dry-run` con solo lo espe
 **Sin probar:** verla en pantalla en la tablet (estaba bloqueada), que los avisos
 lleguen en ella, y el teléfono del compañero, que sigue con la app anterior.
 
+## 30 de diciembre, noche: la app 0.5.0
+
+Cuenta regresiva, modo mesa y lo acordado por Fable y Codex (spec 14). No toca la base.
+Emulador con Android 15, PIN, datos ficticios y base local.
+
+| Caso | Resultado |
+|---|---|
+| Elegir tiempo, 30 + 5 min | Empieza en 35:00; el aviso fijo dice "Cuenta regresiva" |
+| Modo mesa, vertical y horizontal, a tamaño de teléfono y de tablet | Todo cabe |
+| Apagar y encender con PIN | Sale el enfoque sobre el bloqueo |
+| "Hecha" con el bloqueo puesto | Pide el PIN, y después la marca |
+| Fin de la cuenta | Suena; al tocar calla y no vuelve a llamar |
+| Fin sin que nadie toque | A los 45 s calla y el aviso se queda |
+| "10 min más" | Sigue, sin descanso |
+| Pausado en otro aparato justo antes del final | No queda ningún aviso falso |
+| Alarma de tarea y "atrás" | Calla, y vuelve a los 10 min |
+| Meta cumplida sin plan de mañana | "Preparar mañana" abre el jueves 31 |
+
+Una auditoría aparte (Opus 5.6) no encontró fallos graves. Los 9 que encontró, 4 de ellos
+importantes, están corregidos. Con prueba de la app, sin verlo en pantalla: un segundo aparato
+con la 0.4.0. Solo leídos: el modo mesa al cambiar de cuenta, y "atrás" en el último timbre.
+
+**Sin probar:** batería y luz en la tablet durante horas, el sonido oído de verdad y dos aparatos reales.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

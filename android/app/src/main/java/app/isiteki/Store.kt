@@ -70,6 +70,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         fun arrived(c: android.content.Context, home: JSONObject, asked: Asked) {
             if (Api.get(c).session != asked.session) return
             TaskAlarm.sync(c, home.optJSONArray("alarms").tasks(), home.optString("timezone"), asked.elapsed, asked.session)
+            if (Focusing.load(c) != null && home.has("focus")) Focusing.adopt(c, home.optJSONObject("focus")?.optJSONObject("current"), asked.elapsed)   // paused or ended on the other device
             val open = one
             // Something is being written or loaded: that is newer than this answer.
             if (open != null && (open.reloading || open.changing.isNotEmpty() || open.writes != asked.writes || open.queue.owner != asked.owner)) return

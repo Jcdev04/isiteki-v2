@@ -84,7 +84,8 @@ días. Por eso **solo aparecen al dudar**, y siempre con algo que tocar:
 
 ## Cambios del 30 de diciembre (pedidos por Jesús)
 
-Donde esto y lo de arriba no coincidan, manda esto.
+Donde esto y lo de arriba no coincidan, manda esto. La cuenta regresiva y el
+modo mesa están en la [spec 14](14-cuenta-regresiva-y-mesa.md).
 
 - **Nada viene elegido.** Hoy ya no tiene "Lo primero". "Enfocarme" pregunta en
   qué vas a trabajar; tocar una tarea empieza el tiempo.

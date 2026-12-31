@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
     private fun dayOf(intent: android.content.Intent): String? = intent.getStringExtra(PlanAlarm.EXTRA_DAY)?.let { runCatching { java.time.LocalDate.parse(it).toString() }.getOrNull() }
 
     /** Somebody is there: what was sounding is quiet. Only being on the screen is not enough, they may be across the room. */
-    override fun onUserInteraction() { super.onUserInteraction(); Focusing.hush(this) }
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { Focusing.hush(this); return super.dispatchTouchEvent(e) }
 
     private fun openTask(intent: android.content.Intent) {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) intent.getStringExtra(TaskAlarm.EXTRA_ID)?.let { taskFromAlarm = it }

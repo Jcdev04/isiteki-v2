@@ -111,6 +111,11 @@ fun Focus.toJson(): JSONObject = JSONObject().put("id", id).put("title", title).
         if (ended) put("ended", true)
     }
 
-fun JSONObject.toFocus(): Focus = Focus(getString("id"), str("task_id"), optString("title", "Enfoque"), getLong("started_at"),
+/** A device with an older app gives a countdown a rest of a minute. Here that is already the question of the end. */
+fun JSONObject.toFocus(): Focus = read().let { f ->
+    if (f.timer && f.phase == Phase.Rest && f.endsAt != null) f.copy(phase = Phase.Ready, phaseMin = f.workMin, endsAt = f.endsAt - f.phaseMin * FocusRules.MIN) else f
+}
+
+private fun JSONObject.read(): Focus = Focus(getString("id"), str("task_id"), optString("title", "Enfoque"), getLong("started_at"),
     Phase.entries.first { it.name.lowercase() == getString("phase") }, getInt("round"), getInt("phase_min"), getInt("work_min"), getInt("rest_min"),
     if (isNull("ends_at")) null else getLong("ends_at"), if (isNull("left_sec")) null else getInt("left_sec"), getInt("worked_sec"), getInt("revision"), optBoolean("ended"))

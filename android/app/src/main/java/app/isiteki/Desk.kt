@@ -58,6 +58,7 @@ class DeskActivity : OverLockActivity() {
         }
         touched = SystemClock.elapsedRealtime()
         Focusing.load(this)
+        if (savedInstanceState == null) Focusing.hush(this)   // opened by hand
         setContent {
             WatchLock()
             val f = Focusing.now
@@ -70,10 +71,15 @@ class DeskActivity : OverLockActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); touched = SystemClock.elapsedRealtime(); Focusing.tick(this); Focusing.hush(this) }
+    /** Turned off on this device: an old notice does not bring it back. */
+    override fun onResume() { super.onResume(); if (!Focusing.desk(this)) { finish(); return }; touched = SystemClock.elapsedRealtime(); Focusing.tick(this) }
+    /** From its notice, with this already open. */
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); Focusing.hush(this) }
 
-    /** Any touch: light again, and what was sounding is quiet. */
-    override fun onUserInteraction() { super.onUserInteraction(); touched = SystemClock.elapsedRealtime(); Focusing.hush(this) }
+    /** Any touch: light again, and what was sounding is quiet. Not onUserInteraction: another screen on top counts there too. */
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { there(); return super.dispatchTouchEvent(e) }
+    override fun onKeyDown(code: Int, e: android.view.KeyEvent?): Boolean { there(); return super.onKeyDown(code, e) }
+    private fun there() { touched = SystemClock.elapsedRealtime(); Focusing.hush(this) }
 
     private fun light(value: Float) { window.attributes = window.attributes.apply { screenBrightness = value } }
 

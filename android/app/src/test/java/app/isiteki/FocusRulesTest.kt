@@ -63,6 +63,13 @@ class FocusRulesTest {
         assertEquals(180, FocusRules.timer("a", "t", "Viaje", 0, 600).phaseMin)   // the longest the service takes
         assertEquals(c, c.toJson().toFocus())
     }
+    @Test fun `an older app rests after a countdown, and here it is the same end`() {
+        val over = FocusRules.at(FocusRules.timer("a", "t", "Entrenar", 0, 60), 60 * min)
+        val old = over.copy(phase = Phase.Rest, phaseMin = 1, endsAt = 61 * min)   // as version 0.4.0 leaves it in the service
+        assertEquals(over, old.toJson().toFocus())
+        val rest = FocusRules.at(f, 25 * min)
+        assertEquals(rest, rest.toJson().toFocus())   // a real rest stays a rest
+    }
     @Test fun `no pomodoro is taken for a countdown`() = listOf(25 to 5, 50 to 10, 15 to 3).forEach { (w, r) -> assertEquals(false, FocusRules.start("a", "t", "Demo", 0, w, r).timer) }
     @Test fun `left halfway, it keeps what was worked`() {
         assertEquals(720, FocusRules.finish(f, 12 * min).workedSec)

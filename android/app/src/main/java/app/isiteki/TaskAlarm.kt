@@ -363,6 +363,7 @@ object TaskAlarm {
         remove(c, id); keep(c, all(c).filter { it.id != id })
     }
 
+    fun quiet(c: Context, id: String) = c.getSystemService(NotificationManager::class.java).cancel(id, NOTIFICATION)
     fun silence(c: Context, id: String) = c.getSystemService(NotificationManager::class.java).run { cancel(id, NOTIFICATION); cancel(id, MISSED) }
 
     /** After a restart: every alarm again. One that was due today while the phone was off rings now. */
@@ -611,7 +612,7 @@ class TaskAlarmActivity : OverLockActivity() {
             WatchLock()
             val r = shown ?: return@setContent
             // Back: quiet, and nothing is answered. It asks again later, as when nobody was there.
-            androidx.activity.compose.BackHandler { TaskAlarm.silence(this@TaskAlarmActivity, r.id); finish() }
+            androidx.activity.compose.BackHandler { TaskAlarm.quiet(this@TaskAlarmActivity, r.id); finish() }
             Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Icon(I.alarm, C.streakInk, 44.dp)

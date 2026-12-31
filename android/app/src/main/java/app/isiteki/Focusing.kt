@@ -55,7 +55,7 @@ object Focusing {
 
     /** Standing on the desk, seen over the lock: this device only. */
     fun desk(c: Context) = settings(c).getBoolean("desk", false)
-    fun setDesk(c: Context, on: Boolean) { settings(c).edit().putBoolean("desk", on).commit(); now?.let { show(c, it) } }   // its notice opens the other screen
+    fun setDesk(c: Context, on: Boolean) { settings(c).edit().putBoolean("desk", on).commit(); if (now != null) showAgain(c) }   // its notice opens the other screen
 
     /** The countdown for that activity: the time it already has, the last one it was given, or the last one of all. */
     fun timerFor(c: Context, title: String, duration: Int?): Int = duration?.coerceAtMost(FocusRules.LONGEST)
@@ -96,14 +96,21 @@ object Focusing {
     fun next(c: Context) = change(c, FocusRules::next)
     fun finish(c: Context) = change(c, FocusRules::finish)
 
-    private var ringing = false
-    /** The end of a countdown sounds until somebody is there. The question stays, in silence. */
-    @Synchronized fun hush(c: Context) { if (ringing) now?.takeIf { it.phase == Phase.Ready }?.let { alert(c, it, sound = false) } }
+    /** Which wait was already called for: of this session, and this moment of it. */
+    private fun key(f: Focus) = "${f.id}/${f.revision}"
+
+    /** The end of a countdown calls until somebody is there; then it does not call again. The question stays, in silence. */
+    @Synchronized fun hush(c: Context) {
+        val f = now?.takeIf { it.timer && it.phase == Phase.Ready } ?: return
+        if (prefs(c).getString("called", null) != key(f)) prefs(c).edit().putString("called", key(f)).commit()
+        // Asked to Android: the app may have been closed since it began to sound.
+        if (manager(c).activeNotifications.any { it.id == ALERT && it.notification.flags and android.app.Notification.FLAG_INSISTENT != 0 }) over(c, f, sound = false)
+    }
 
     @Synchronized private fun change(c: Context, how: (Focus, Long) -> Focus) {
         val t = System.currentTimeMillis()
         val f = load(c) ?: return
-        manager(c).cancel(ALERT); ringing = false
+        manager(c).cancel(ALERT)
         set(c, how(FocusRules.at(f, t), t))
     }
 
@@ -112,9 +119,9 @@ object Focusing {
         val t = System.currentTimeMillis()
         val f = load(c) ?: return
         val new = FocusRules.at(f, t)
-        val nudge = new == f && f.phase == Phase.Ready && t >= f.endsAt!! + FocusRules.NUDGE && t < f.endsAt + FocusRules.NUDGE + FocusRules.MIN && prefs(c).getInt("nudged", -1) != f.revision
+        val nudge = new == f && f.phase == Phase.Ready && t >= f.endsAt!! + FocusRules.NUDGE && t < f.endsAt + FocusRules.NUDGE + FocusRules.MIN && prefs(c).getString("called", null) != key(f)
         if (new == f && !nudge) { wake(c, f); return }
-        if (nudge) prefs(c).edit().putInt("nudged", f.revision).commit()
+        if (nudge) prefs(c).edit().putString("called", key(f)).commit()
         if (new != f) set(c, new) else wake(c, f)
         // Found out long after: it is shown, and does not sound for something that passed.
         if (!new.ended && new.phase != Phase.Work) alert(c, new, sound = nudge || t - (if (new.phase == Phase.Rest) new.endsAt!! - new.phaseMin * FocusRules.MIN else new.endsAt!!) < FocusRules.MIN)
@@ -132,7 +139,7 @@ object Focusing {
     }
 
     @Synchronized fun restore(c: Context) { load(c)?.let { show(c, it); tick(c) } }
-    @Synchronized fun clear(c: Context) { leave(c, null); prefs(c).edit().clear().commit(); countUnsent(c) }
+    @Synchronized fun clear(c: Context) { leave(c, null); prefs(c).edit().clear().commit(); settings(c).edit().remove("desk").remove("timer").commit(); countUnsent(c) }   // the next person turns the desk on, or not
 
     private fun set(c: Context, f: Focus) {
         changedAt = SystemClock.elapsedRealtime()
@@ -142,6 +149,7 @@ object Focusing {
 
     private fun leave(c: Context, f: Focus?) {
         now = f
+        if (f?.phase == Phase.Work) manager(c).cancel(ALERT)   // it goes on, or another device paused it before: nothing ended
         prefs(c).edit().putString("owner", Api.get(c).userId).apply { if (f == null) remove("now") else putString("now", f.toJson().toString()) }.commit()
         if (f == null) { manager(c).cancel(FIXED); manager(c).cancel(ALERT); c.getSystemService(AlarmManager::class.java).cancel(broadcast(c, TICK)) } else show(c, f)
     }
@@ -270,7 +278,6 @@ object Focusing {
 
     /** The countdown is over. Like an alarm, up to 45 seconds; then it is said again without sound, by [SHOW]. */
     private fun over(c: Context, f: Focus, sound: Boolean) {
-        ringing = sound
         manager(c).cancel(ALERT)
         val b = builder(c, Tones.channel(c, "enfoque_tiempo", "Fin de la cuenta regresiva", R.raw.tono_faro), "Terminó el tiempo", "¿Quedó hecha?")
             .apply { if (f.taskId != null) addAction(done(c)) }.addAction(0, FocusRules.nextWord(f), broadcast(c, NEXT)).addAction(0, "Terminar", end(c, f))
@@ -279,7 +286,7 @@ object Focusing {
         post(c, ALERT, b, insist = sound)
     }
     /** The notice of the end went away, by itself or by hand: it stays in silence while the session is open. */
-    @Synchronized fun showAgain(c: Context) { val f = load(c) ?: return; if (f.timer && f.phase == Phase.Ready) over(c, f, false) else show(c, f) }
+    @Synchronized fun showAgain(c: Context) { val f = load(c) ?: return; if (f.phase == Phase.Ready) alert(c, f, sound = false) else show(c, f) }
 
     private fun post(c: Context, id: Int, b: NotificationCompat.Builder, insist: Boolean = false) {
         runCatching { manager(c).notify(id, b.build().apply { if (insist) flags = flags or android.app.Notification.FLAG_INSISTENT }) }
