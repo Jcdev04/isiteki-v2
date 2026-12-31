@@ -24,8 +24,7 @@ cuál empezar. Se hace de cero: la versión anterior
 ## Estado
 
 **31 de diciembre de 2026: la app va en la 0.7.2** (Android, en `android/`) y el
-servicio está en `supabase/`. Lo último está en la rama `spec/16-conector`; unirla a `develop` y a `main` espera el sí de
-Jesús.
+servicio está en `supabase/`. Lo último está en `develop`; unirla a `main` espera el sí de Jesús.
 
 - Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
 - Lo último que se hizo: [spec 17](docs/specs/17-racha-con-vidas.md), la racha de dos con vidas y logros.

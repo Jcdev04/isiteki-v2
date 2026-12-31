@@ -32,8 +32,7 @@ una spec o con el código, vale la spec o el código.
   cinco veces (informes 8 a 12). Hoy la app va en la 0.7.2 (`versionCode`
   10). El estado de cada spec está en `02-producto.md`, "Orden de
   construcción".
-- `develop`: lo hecho hasta la app 0.6.0. La spec 16 y la 17 están en
-  `spec/16-conector`. `main` no se
+- `develop`: todo lo hecho hasta la app 0.7.2, con las specs 16 y 17. `main` no se
   ha unido: lo decide Jesús.
 - Rama de esta revisión de documentos: `spec/16-conector`.
 - PR #1 y #2: cerrados, los reemplaza el PR #3 (`develop` → `main`),
