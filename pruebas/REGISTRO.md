@@ -1018,7 +1018,7 @@ menores, uno de ellos visto a la vez en el emulador. Los 8 están corregidos.
 | Con el reloj del teléfono adelantado, Claude decía que empezó un enfoque y seguía el otro | Cierra el otro primero | SQL: falla sin el arreglo |
 | "¡Logro nuevo!" se repetía al planificar al día siguiente | Se dice una vez | SQL: falla sin el arreglo |
 | La hoja de permisos podía tapar el día que abre una alarma, o un enfoque | Se quita sola | Emulador; el primer arreglo no bastó y la prueba lo mostró |
-| Un enfoque empezado por Claude no llegaba al teléfono con la app cerrada | Llega en la consulta de cada 15 minutos | Solo leído |
+| Un enfoque empezado por Claude no llegaba al teléfono con la app cerrada | Llega en la consulta de cada 15 minutos | Emulador, app cerrada: apareció solo a los 14 min 45 s |
 | Sin conexión, las vidas del mes pasado salían como de "este mes" | No se muestran en una copia de otro día | Solo leído |
 | Sin conexión, Perfil podía seguir diciendo que faltaba un permiso | Usa la misma cuenta que la línea amarilla | Solo leído |
 
