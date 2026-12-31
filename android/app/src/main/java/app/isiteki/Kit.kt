@@ -370,7 +370,10 @@ fun SwipeAway(enabled: Boolean, word: String, icon: String, onAway: () -> Boolea
         onDragStarted = { settling?.cancel() },
         onDragStopped = {
             val to = if (enough && onAway()) -width.toFloat() else 0f
-            settling = scope.launch { animate(x, to, animationSpec = tween(180)) { v, _ -> x = v } }
+            settling = scope.launch {
+                animate(x, to, animationSpec = tween(180)) { v, _ -> x = v }
+                if (to < 0f) { kotlinx.coroutines.delay(400); x = 0f }   // still here: it could not be deleted, and it is seen again
+            }
         },
     )) {
         if (moved) Row(Modifier.matchParentSize().background(if (enough) C.danger else C.dangerBg).padding(horizontal = 20.dp), Arrangement.End, Alignment.CenterVertically) {

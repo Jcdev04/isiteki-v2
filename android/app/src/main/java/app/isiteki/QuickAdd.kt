@@ -84,7 +84,14 @@ class Writing(off: Set<String> = emptySet(), choosing: Mark? = null) {
     var picked by mutableStateOf(Picked())
     var off by mutableStateOf(off)
     var choosing by mutableStateOf(choosing)
-    fun clear() { picked = Picked(); off = emptySet(); choosing = null }
+    /** The day that came only with the hour chosen ("Ahora"): it goes away with it. */
+    private var dayOfHour: String? = null
+    fun clear() { picked = Picked(); off = emptySet(); choosing = null; dayOfHour = null }
+
+    /** `day`: the one this hour brings, or null if it brings none. */
+    fun withHour(time: Int, day: String?): Picked = picked.copy(time = time, day = day ?: ownDay()).also { dayOfHour = day }
+    fun withDay(day: String) { picked = picked.copy(day = day); dayOfHour = null }
+    private fun ownDay() = picked.day.takeIf { it == null || it != dayOfHour }
 
     /** Takes away what a button shows: back to text if it came from there. */
     fun remove(kind: Mark, read: List<Quick>) {
@@ -92,8 +99,8 @@ class Writing(off: Set<String> = emptySet(), choosing: Mark? = null) {
         off = off + said
         val gone = if (said.isEmpty()) picked.gone + kind else picked.gone
         picked = when (kind) {
-            Mark.Day -> picked.copy(day = null, gone = gone)
-            Mark.Time -> picked.copy(time = null, gone = gone)
+            Mark.Day -> picked.copy(day = null, gone = gone).also { dayOfHour = null }
+            Mark.Time -> picked.copy(time = null, day = ownDay(), gone = gone).also { dayOfHour = null }
             Mark.Duration -> picked.copy(duration = null, gone = gone)
             Mark.Priority -> picked.copy(priority = null, gone = gone)
             Mark.Area -> picked.copy(areaId = null, gone = gone)
@@ -226,27 +233,31 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
             Mark.Day -> {
                 (0L..6L).forEach { n ->
                     val d = today.plusDays(n).toString()
-                    Option(when (n) { 0L -> "Hoy"; 1L -> "Mañana"; else -> shortDay(d) }, shown.day == d) { pick(w.picked.copy(day = d)) }
+                    Option(when (n) { 0L -> "Hoy"; 1L -> "Mañana"; else -> shortDay(d) }, shown.day == d) { w.withDay(d); w.choosing = null; onPicked() }
                 }
                 Option("Otra fecha", false) {
                     val base = shown.day?.let { LocalDate.parse(it) } ?: today
-                    DatePickerDialog(context, { _, y, m, d -> pick(w.picked.copy(day = LocalDate.of(y, m + 1, d).toString())) }, base.year, base.monthValue - 1, base.dayOfMonth)
+                    DatePickerDialog(context, { _, y, m, d -> w.withDay(LocalDate.of(y, m + 1, d).toString()); w.choosing = null; onPicked() }, base.year, base.monthValue - 1, base.dayOfMonth)
                         .apply { datePicker.minDate = System.currentTimeMillis() - 1000 }.show()
                 }
                 // An hour needs its day: both go.
                 if (shown.day != null) Option("Sin fecha", false) { w.remove(Mark.Time, read); w.remove(Mark.Day, read); w.picked = w.picked.copy(gone = w.picked.gone + Mark.Time + Mark.Day); onPicked() }
             }
             Mark.Time -> {
-                val forToday = shown.day == null || shown.day == today.toString()
-                val ideas = hourIdeas(if (forToday) store.minutesNow() else null, store.tasks.taken(shown.day ?: today.toString(), editing))
-                ideas.forEachIndexed { i, m ->
+                val now = store.minutesNow()
+                // One of a day that passed gets an hour of today, or of tomorrow if it is too late for that.
+                val past = shown.day != null && shown.day < today.toString()
+                val day = if (shown.day == null || past) today.toString() else shown.day
+                val forToday = day == today.toString()
+                fun dayWith(m: Int, soon: Boolean = false) = if (soon || past && m > now) today.toString() else if (past) today.plusDays(1).toString() else null
+                hourIdeas(if (forToday) now else null, store.tasks.taken(day, editing), shown.durationMin ?: 60).forEachIndexed { i, m ->
                     // "Ahora" is today even if it is saved a minute late.
                     val soon = forToday && i == 0
-                    Option((if (soon) "Ahora · " else "") + clockAt(m), shown.startTime?.let { minutes(it) } == m) { pick(w.picked.copy(time = m, day = if (soon) today.toString() else w.picked.day)) }
+                    Option((if (soon) "Ahora · " else "") + clockAt(m), shown.startTime?.let { minutes(it) } == m && !past) { pick(w.withHour(m, dayWith(m, soon))) }
                 }
                 Option("Otra hora", false) {
                     val at = shown.startTime?.let { minutes(it) } ?: ((store.minutesNow() / 60 + 1) % 24 * 60)
-                    TimePickerDialog(context, { _, h, m -> pick(w.picked.copy(time = h * 60 + m)) }, at / 60, at % 60, false).show()
+                    TimePickerDialog(context, { _, h, m -> pick(w.withHour(h * 60 + m, dayWith(h * 60 + m))) }, at / 60, at % 60, false).show()
                 }
             }
             Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(w.picked.copy(duration = m)) } }

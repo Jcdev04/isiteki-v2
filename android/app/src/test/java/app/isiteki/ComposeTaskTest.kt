@@ -55,6 +55,20 @@ class ComposeTaskTest {
         assertEquals(emptySet<String>(), allOff("Pan", today, emptyList()))
     }
 
+    @Test fun `the day that came with the hour goes away with it`() {
+        val w = Writing()
+        w.picked = w.withHour(725, "2026-12-27")
+        w.remove(Mark.Time, emptyList())
+        assertNull(w.picked.day)
+        w.picked = w.withHour(725, "2026-12-27")
+        w.picked = w.withHour(540, null)
+        assertEquals(540 to null, w.picked.time to w.picked.day)
+        w.picked = w.withHour(725, "2026-12-27")
+        w.withDay("2026-12-27")   // now it was chosen
+        w.remove(Mark.Time, emptyList())
+        assertEquals("2026-12-27", w.picked.day)
+    }
+
     @Test fun `the rest`() {
         val t = c("Leer 15:00 p2", Picked(priority = 1, areaId = "w"))
         assertEquals(NewTask("Leer", "2026-12-27", "15:00", null, 1, "w"), t)

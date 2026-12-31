@@ -25,17 +25,17 @@ private val partsOfDay = listOf(listOf(9, 10, 8, 11), listOf(12, 13), listOf(15,
 
 /**
  * The hours worth offering, few and free. Today (`now`: its minutes): in a
- * moment, the next two, and two later on. Another day (null): one for each
- * part of it. None goes past midnight.
+ * moment, the next two, and one later on. Another day (null): one for each
+ * part of it. None goes past midnight. Free is that the whole `length` fits.
  */
-fun hourIdeas(now: Int?, taken: List<IntRange>): List<Int> {
-    fun free(m: Int) = taken.none { m in it }
+fun hourIdeas(now: Int?, taken: List<IntRange>, length: Int = 60): List<Int> {
+    fun free(m: Int) = taken.none { m <= it.last && it.first < m + length }
     fun later(than: Int) = partsOfDay.mapNotNull { part -> part.map { it * 60 }.firstOrNull { it > than && free(it) } }
     if (now == null) return later(-1)
     val soon = (now / 5 + 1) * 5
     val half = (now + 15 + 29) / 30 * 30
     val next = (listOf(half) + (half / 60 + 1..23).map { it * 60 }).filter { free(it) }.take(2)
-    return (listOf(soon) + next + later((next.lastOrNull() ?: soon) + 120).take(2)).filter { it < 24 * 60 }.distinct()
+    return (listOf(soon) + next + later((next.lastOrNull() ?: soon) + 120).take(1)).filter { it < 24 * 60 }.distinct()
 }
 
 /** How many done make a good day. Only the person's own: the streak does not look at it. */

@@ -108,8 +108,8 @@ class ListsTest {
 
     @Test fun `the hours offered for today begin now`() {
         assertEquals(listOf("17:15", "17:30", "18:00", "21:00"), hours(17 * 60 + 12))
-        assertEquals(listOf("8:15", "8:30", "9:00", "12:00", "15:00"), hours(8 * 60 + 12))
-        assertEquals(listOf("8:20", "8:30", "9:00", "12:00", "15:00"), hours(8 * 60 + 15))
+        assertEquals(listOf("8:15", "8:30", "9:00", "12:00"), hours(8 * 60 + 12))
+        assertEquals(listOf("8:20", "8:30", "9:00", "12:00"), hours(8 * 60 + 15))
         assertEquals(listOf("22:45", "23:00"), hours(22 * 60 + 40))
         assertEquals(listOf("23:55"), hours(23 * 60 + 50))
         assertEquals(emptyList<String>(), hours(23 * 60 + 57))   // nothing past midnight
@@ -119,6 +119,8 @@ class ListsTest {
         assertEquals(listOf("17:15", "19:00", "20:00"), hours(17 * 60 + 12, 17 * 60 + 30 until 19 * 60))
         assertEquals(listOf("9:00", "12:00", "15:00", "19:00"), hours(null))
         assertEquals(listOf("11:00", "12:00", "16:00", "19:00"), hours(null, 8 * 60 until 11 * 60, 15 * 60 until 16 * 60))
+        assertEquals(listOf("8:00", "12:00", "15:00", "19:00"), hours(null, 9 * 60 + 30 until 10 * 60 + 30))   // from 9 to 10 does not fit either
+        assertEquals(listOf(11 * 60, 12 * 60, 15 * 60, 19 * 60), hourIdeas(null, listOf(9 * 60 + 30 until 10 * 60 + 30), 120))
     }
 
     @Test fun `an hour is over when its stretch ends, not when it begins`() {

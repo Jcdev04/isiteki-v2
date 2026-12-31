@@ -239,7 +239,7 @@ fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
 fun Notice(store: Store, modifier: Modifier = Modifier) {
     val text = store.notice ?: return
     LaunchedEffect(text, store.undo) {   // the same words with another "Deshacer" are a new notice
-        delay(5000)
+        delay(if (store.undo != null) 5000L else 5000L + 40 * (text.length - 80).coerceAtLeast(0))   // a long reason stays longer
         store.notice = null
         store.undo = null
     }
@@ -249,7 +249,7 @@ fun Notice(store: Store, modifier: Modifier = Modifier) {
     ) {
         Text(text, Modifier.weight(1f).padding(vertical = 14.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = T.second, color = androidx.compose.ui.graphics.Color.White,
             // With "Deshacer" the title may be long, and it is just what was touched. A reason is read whole.
-            maxLines = if (store.undo != null) 1 else 6, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            maxLines = if (store.undo != null) 1 else 10, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         val undo = store.undo
         if (undo != null) {
             Quiet("Deshacer", androidx.compose.ui.graphics.Color.White) { store.notice = null; store.undo = null; undo() }

@@ -730,6 +730,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     /** Swept to the left: the row is seen leaving, and then it is the same as deleting it. */
     fun sweep(task: Task) {
+        if (task.id in swept) return
         swept = swept + task.id
         viewModelScope.launch { kotlinx.coroutines.delay(300); delete(task); swept = swept - task.id }
     }
