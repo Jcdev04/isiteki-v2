@@ -22,7 +22,7 @@ enum class Nudge(val label: String, val start: Int) {
 }
 
 /** What the service says at that moment, and nothing else decides. */
-data class Evening(val confirmed: Boolean, val hasPartner: Boolean, val partnerConfirmed: Boolean, val noted: Int, val least: Int, val streak: Int)
+data class Evening(val confirmed: Boolean, val hasPartner: Boolean, val partnerConfirmed: Boolean, val noted: Int, val least: Int, val streak: Int, val lastLife: Boolean = false)
 
 /** What each notice says, and when it keeps quiet. Nothing here touches Android: it has its own tests (NudgeRulesTest). */
 object NudgeRules {
@@ -42,7 +42,7 @@ object NudgeRules {
             }
             val what = if (missing == 0) "Solo falta dejarlo listo." else if (e.noted == 0) "Escoge ${e.least} y queda listo." else "Escógela${if (missing == 1) "" else "s"} del Inbox o escribe algo nuevo."
             // A streak of nothing is not something to take care of.
-            Words(title, what + if (e.streak > 0) " Van ${if (e.streak == 1) "1 día" else "${e.streak} días"} de racha." else "")
+            Words(title, what + if (e.streak > 0) " Van ${if (e.streak == 1) "1 día" else "${e.streak} días"} de racha." + (if (e.lastLife) " Es la última vida." else "") else "")
         }
     }
 
@@ -115,7 +115,8 @@ object Nudges {
         val streak = summary.optJSONObject("streak")
         return Evening(plan.getJSONObject("confirmation").getBoolean("confirmed"),
             streak?.optBoolean("has_partner") == true, streak?.optJSONObject("partner")?.optBoolean("tomorrow_confirmed") == true,
-            plan.optInt("noted_count") + (plan.optJSONArray("chosen")?.length() ?: 0), summary.optInt("plan_min", 2), streak?.optInt("streak") ?: 0)
+            plan.optInt("noted_count") + (plan.optJSONArray("chosen")?.length() ?: 0), summary.optInt("plan_min", 2), streak?.optInt("streak") ?: 0,
+            lastLife = streak?.optInt("lives", -1) == 1)
     }
 
     /** Not if that person left meanwhile. */

@@ -90,6 +90,14 @@ class ListsTest {
         assertEquals("Planificaron el último día", plannedDays(1, 1, true))
     }
 
+    @Test fun `lives, last night and achievements in words`() {
+        assertEquals(listOf("5 de 5 vidas este mes", "2 de 5 vidas este mes", "Última vida de este mes"), listOf(5, 2, 1).map { livesText(it, 5) })
+        assertEquals("Anoche faltó un plan y se usó una vida. La racha sigue.", nightText("salvada"))
+        assertEquals("Se acabaron las vidas. Hoy empieza otra racha.", nightText("perdida"))
+        assertEquals(null, nightText(null))
+        assertEquals(listOf("3 días", "3 y 7 días", "3, 7 y 14 días"), listOf(listOf(3), listOf(3, 7), listOf(3, 7, 14)).map { reachedDays(it) })
+    }
+
     @Test fun `marking and unmarking the same one counts nothing`() {
         val none = emptyMap<String, Boolean>()
         assertEquals(mapOf("a" to true), none.toggled("a", true))

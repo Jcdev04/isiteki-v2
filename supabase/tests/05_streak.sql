@@ -102,7 +102,7 @@ select is((app.run(tests.ana(), 'summary', '{}')) -> 'streak' ->> 'streak', '1',
 select tests.at('2026-12-22 22:00:00');
 select ok((app.run(tests.ana(), 'plan_day', '{"request_id":"r-23","day":"2026-12-23","expected_today":"2026-12-22","rest":true}')) ->> 'message' like '%falta que confirme Beto%', 'the first one is told who is missing');
 select is(pg_temp.streak(tests.ana()), 1, 'while the day is open the previous streak is shown');
-select is((app.run(tests.ana(), 'streak', '{}')) ->> 'message', 'Racha: 1 día. Tú ya cumpliste mañana. Beto todavía no.',
+select is((app.run(tests.ana(), 'streak', '{}')) ->> 'message', 'Racha: 1 día. Tú ya cumpliste mañana. Beto todavía no. Quedan 5 vidas este mes.',
   'the message says how it goes');
 
 -- Beto saw "tomorrow = the 23rd" at 11:59 pm and says yes after midnight:
@@ -120,24 +120,24 @@ select ok((app.run(tests.ana(), 'plan_day', '{"request_id":"r-23","day":"2026-12
 select tests.at('2026-12-23 00:00:00');
 select is((tests.w(tests.beto(), 'plan_day', jsonb_build_object('day','2026-12-23','task_ids',(select jsonb_build_array(z) from bt)))) ->> 'code',
   'DAY_PLANNED', 'planning the same day still works');
-select is(pg_temp.streak(tests.ana()), 0, 'confirming at 12:00:00 am does not count: back to 0 for both');
-select is((app.run(tests.ana(), 'streak', '{}')) -> 'days' -> 1, '{"day":"2026-12-23","name":"miércoles 23","status":"reiniciada","me":null,"partner":null}'::jsonb,
-  'a reset day never says who was missing');
+select is(pg_temp.streak(tests.ana()), 1, 'confirming at 12:00:00 am does not count: it stays, and costs a life (spec 17)');
+select is((app.run(tests.ana(), 'streak', '{}')) -> 'days' -> 1, '{"day":"2026-12-23","name":"miércoles 23","status":"salvada","me":null,"partner":null}'::jsonb,
+  'a missed day never says who was missing');
 
--- They start again; later changes do not remove a confirmation.
+-- They go on; later changes do not remove a confirmation.
 select tests.at('2026-12-23 20:00:00');
 select pg_temp.rest(tests.ana(), '2026-12-24');
 select pg_temp.rest(tests.beto(), '2026-12-24');
-select is(pg_temp.streak(tests.beto()), 1, 'a new streak starts');
+select is(pg_temp.streak(tests.beto()), 2, 'the streak goes on');
 select tests.at('2026-12-24 11:00:00');
 select tests.w(tests.beto(), 'organize', jsonb_build_object('changes', jsonb_build_array(
   jsonb_build_object('action','eliminar','id',(select x from bt)))));
-select is(pg_temp.streak(tests.beto()), 1, 'deleting tasks afterwards keeps the streak');
+select is(pg_temp.streak(tests.beto()), 2, 'deleting tasks afterwards keeps the streak');
 select is(jsonb_array_length((app.run(tests.ana(), 'streak', '{}')) -> 'days'), 4, 'days before the pair are not listed');
 
 -- ------------------------------------------------------------------ leaving
 select is((tests.w(tests.beto(), 'leave_duo', '{}')) ->> 'message',
-  'Saliste de la racha con Ana. Se terminó la racha de 1 día. Puedes invitar a otra persona.', 'leaving says what ends');
+  'Saliste de la racha con Ana. Se terminó la racha de 2 días. Puedes invitar a otra persona.', 'leaving says what ends');
 select is(pg_temp.streak(tests.ana()), 0, 'leaving ends the streak for both');
 select is((app.run(tests.ana(), 'streak', '{}')) ->> 'message',
   'Beto salió de la racha. Vas 0 días planificando. Todavía no tienes compañero.', 'the other one is told');

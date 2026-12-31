@@ -22,21 +22,21 @@ cuál empezar. Se hace de cero: la versión anterior
 
 ## Estado
 
-**31 de diciembre de 2026: la app va en la 0.6.0** (Android, en `android/`) y el
+**31 de diciembre de 2026: la app va en la 0.7.0** (Android, en `android/`) y el
 servicio está en `supabase/`. Todo está en `develop`; `main` espera el sí de
 Jesús.
 
 - Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
-- Lo último que se hizo: [spec 15](docs/specs/15-vistas-areas-y-gestos.md).
+- Lo último que se hizo: [spec 17](docs/specs/17-racha-con-vidas.md), la racha de dos con vidas y logros.
 - Qué se probó y qué no: [pruebas/REGISTRO.md](pruebas/REGISTRO.md).
 
 **Lo que sigue, en orden:**
 
 1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). En la
    nube desde el 31 de diciembre; falta usarlas en chats reales.
-2. Usar la 0.6.0 unos días y anotar lo que moleste.
+2. Usar la 0.7.0 unos días y anotar lo que moleste.
 3. Unir `develop` a `main` con un PR.
-4. Racha en grupo con vidas ([spec 17](docs/specs/17-racha-con-vidas.md)): la regla está decidida; faltan cinco detalles.
+4. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.
 5. Música, al final.
 
 El diseño está en [`diseno/`](diseno/README.md): 32 pantallas en el estilo

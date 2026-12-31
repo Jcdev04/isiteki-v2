@@ -980,6 +980,21 @@ solo lo esperado.
 
 Se midió con la pantalla apagada: vale para comparar, no como lo que se siente en la mano.
 
+## 31 de diciembre de 2026 · Racha de dos con vidas y logros
+
+Spec 17, app 0.7.0. Todo en local, con datos ficticios. **Nada de esto está en la nube todavía.**
+
+| Qué | Resultado |
+|---|---|
+| Pruebas SQL | 470 de 470, en 22 archivos. Nuevo: `22_streak_lives.sql`. En `05_streak.sql` cambiaron las que decían que una falta reinicia |
+| Pruebas de la app | 134 de 134 |
+| Cliente oficial de MCP | todo bien |
+| Tiempo de la racha en la base (`bench.ts`) | con un año de datos tarda lo mismo que sin ellos |
+| Emulador, Android 15, pareja inventada | bien: noche salvada con 2 vidas, última vida, racha perdida y sin compañero |
+| App 0.7.0 (versionCode 8) | misma firma que la 0.6.0, apunta a la nube |
+
+**Sin probar:** el aviso de la última vida llegando a un teléfono, y la app 0.7.0 contra la nube.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

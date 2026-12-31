@@ -173,7 +173,8 @@ Tindivo.
    cuando hay horas. (R5)
 8. **La racha se cumple si Jesús y Julio confirmaron su día de mañana
    hasta las 11:59 pm, inclusive.** A las 12:00 am se acaba el plazo. Si
-   uno falla, los dos vuelven a cero. Ninguno ve las tareas del otro. (R2)
+   falta un plan se usa una de las 5 vidas del mes; a la quinta falta los
+   dos vuelven a cero (spec 17). Ninguno ve las tareas del otro. (R2)
    - **Descanso.** En vez de elegir tareas puedo confirmar "Mañana
      descanso". Cuenta para la racha si lo declaro antes del límite. Mis
      tareas anotadas se quedan donde están. Un día vacío nunca se toma
@@ -336,8 +337,9 @@ hoy; desde ahí se edita o se deja de repetir.
 Donde la racha tiene importancia. El número grande, quién ya confirmó su
 plan de mañana y a qué hora, quién falta, y los últimos siete días. Nunca
 muestra tareas. Si yo ya confirmé y Julio no: "Tu plan está listo. Falta
-Julio." En un día perdido dice solo "Se reinició: faltó un plan", sin
-señalar a nadie.
+Julio." También las vidas que quedan este mes y los logros (spec 17). Tras una
+falta dice solo "Anoche faltó un plan y se usó una vida", sin señalar a
+nadie.
 
 No hay aviso push cuando el otro cumple: necesita Firebase y queda para
 después. Por ahora queda registrado aquí, y la alarma de planificar dice
@@ -424,7 +426,8 @@ dibujadas en [`../diseno/`](../diseno/README.md).
   cubierto**; es lo primero a discutir tras la primera semana de uso.
   (Nota del 31 de diciembre: la spec 09 "enfoque" se pidió el 28 de
   diciembre y ya tiene parte construida: ver "Orden de construcción".)
-- Personaje, niveles o más gamificación que la racha.
+- Personaje, niveles o más gamificación que la racha, sus vidas y sus
+  logros (spec 17).
 - Modo oscuro.
 - Más de un compañero de racha a la vez, o grupos de tres o más.
 - Que el servicio mande la invitación por correo. El código lo comparte
@@ -479,15 +482,15 @@ congelaron el 27.)
   5, y los tres arreglos de la base. Falta el 4.
 - **12 avisos de la racha y mínimo de 3:** en la nube y en la app 0.4.0
   (30 de diciembre). Falta probarla a diario.
-- **13 racha en grupo:** su regla la reemplaza la 17.
+- **13 racha en grupo:** para después. Por ahora es solo entre dos.
 - **14 cuenta regresiva y mesa:** hecha en la app 0.5.0 (30 de diciembre).
   Falta usarla a diario en la tablet.
 - **15 vistas, áreas y gestos:** en la nube y en la app 0.6.0 (31 de
   diciembre). Falta usarla a diario.
 - **16 conector, las cinco conversaciones:** pedida por Jesús el 31 de
   diciembre, como lo primero. En la nube el mismo día. Falta usarla en chats reales.
-- **17 racha en grupo con vidas:** la regla la decidió Jesús el 31 de
-  diciembre. Faltan cinco detalles para construirla.
+- **17 racha de dos, con vidas y logros:** decidida por Jesús el 31 de
+  diciembre. Hecha en local y en la app 0.7.0. Falta subirla a la nube.
 
 El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
 están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están

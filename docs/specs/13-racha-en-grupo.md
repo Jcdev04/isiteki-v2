@@ -1,6 +1,6 @@
 # Spec 13 · Racha en grupo
 
-**Desde el 31 de diciembre la regla es la de la [spec 17](17-racha-con-vidas.md), con vidas.** De aquí siguen valiendo cómo se entra y se sale, el máximo de 5 y qué ve cada persona.
+**Decisión de Jesús, 31 de diciembre: por ahora la racha es solo entre dos, con vidas ([spec 17](17-racha-con-vidas.md)).** El grupo queda para después.
 
 **Estado anterior: backlog, sin aprobar.** No se construye nada. Es una propuesta del 30 de diciembre de 2026 para que Jesús la evalúe después. Hoy la racha sigue siendo entre dos personas ([spec 02](02-racha.md)). Pantallas de prototipo: [`diseno/prototipos/racha-en-grupo.html`](../../diseno/prototipos/racha-en-grupo.html).
 

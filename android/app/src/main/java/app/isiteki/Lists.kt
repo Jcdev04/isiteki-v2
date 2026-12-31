@@ -110,6 +110,19 @@ fun plannedDays(done: Int, total: Int, together: Boolean): String = when {
     else -> (if (together) "Planificaron " else "Planificaste ") + if (done == total) (if (total == 1) "el último día" else "los últimos $total días") else "$done de los últimos $total días"
 }
 
+/** The lives of the pair (spec 17). The service counts them; this only says them. */
+fun livesText(lives: Int, max: Int) = if (lives == 1) "Última vida de este mes" else "$lives de $max vidas este mes"
+
+/** What to say of last night, if a plan was missing. Never whose. */
+fun nightText(night: String?): String? = when (night) {
+    "salvada" -> "Anoche faltó un plan y se usó una vida. La racha sigue."
+    "perdida" -> "Se acabaron las vidas. Hoy empieza otra racha."
+    else -> null
+}
+
+/** "3, 7 y 14 días". */
+fun reachedDays(days: List<Int>) = (if (days.size < 2) days.joinToString() else days.dropLast(1).joinToString() + " y " + days.last()) + " días"
+
 /** Without a date. The last one written goes first: that is the one just thought of. */
 fun List<Task>.inbox() = filter { !it.done && it.day == null }.asReversed().sortedBy { it.priority }
 

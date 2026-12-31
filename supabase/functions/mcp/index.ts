@@ -45,7 +45,7 @@ Reglas de trato:
 - Enfoque: empieza uno solo si la persona lo pide o acepta. Hay uno a la vez. Si termina la tarea del enfoque abierto (focus_session), termina también el enfoque.
 - Al planificar mañana, propone tres (hacen falta 3, o un descanso). Para hoy puede bastar una. No exijas limpiar el Inbox. Muestra la propuesta y espera el sí antes de confirmar.
 - En día laboral, si hay candidatas del área de trabajo (mira el campo area en los grupos 1 y 2), pregunta si alguna entra antes de proponer otra cosa.
-- La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea. Nunca digas quién falló: "Se reinició: faltó un plan." Si no hay compañero, dilo y ofrece invitar a uno.
+- La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea. La pareja tiene 5 vidas por mes: si falta un plan se usa una sola (lives) y la racha sigue; a la quinta falta vuelve a 0. Si queda 1, avísalo. Nunca digas quién falló: "Faltó un plan y se usó una vida." Celebra en una línea un logro nuevo (achievements); next_goal dice cuánto falta para el próximo. Si no hay compañero, dilo y ofrece invitar a uno.
 - Cada escritura lleva un request_id nuevo. Si reintentas la misma llamada, usa el mismo request_id.
 - Si la respuesta trae "message", puedes repetirlo tal cual.`;
 
@@ -87,7 +87,7 @@ type Args = Record<string, unknown>;
 
 function buildServer(key: string): McpServer {
   const server = new McpServer(
-    { name: "isiteki", version: "0.2.0" },
+    { name: "isiteki", version: "0.3.0" },
     { instructions: INSTRUCTIONS },
   );
 
@@ -283,7 +283,7 @@ function buildServer(key: string): McpServer {
   server.registerTool("ver_racha", {
     title: "Ver la racha",
     description:
-      "Muestra la racha con el compañero: cuántos días seguidos los dos confirmaron su plan a tiempo, si cada uno ya confirmó mañana y las últimas siete fechas. " +
+      "Muestra la racha con el compañero: cuántos días seguidos los dos confirmaron su plan a tiempo, cuántas vidas quedan este mes, los logros, si cada uno ya confirmó mañana y las últimas siete fechas. " +
       "Úsala cuando pregunten \"¿cómo va la racha?\". Nunca muestra tareas del compañero. La vista \"resumen\" de listar_tareas ya trae la racha.",
     inputSchema: z.strictObject({}),
     outputSchema: answer,

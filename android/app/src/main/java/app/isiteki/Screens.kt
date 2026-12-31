@@ -456,6 +456,17 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                         Text(if (has) "Sube cuando los dos confirman el plan de mañana." else "Con un compañero, sube cuando los dos confirman.",
                             style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = C.streakInk)
                     }
+                    val lives = s.optInt("lives", -1)   // someone alone has none
+                    if (lives >= 0) {
+                        val max = s.optInt("lives_max", 5)
+                        Gap(16.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            repeat(max) { i -> Icon(I.heart, C.streakInk.copy(alpha = if (i < lives) 1f else 0.25f), 22.dp); GapW(4.dp) }
+                            GapW(6.dp)
+                            Text(livesText(lives, max), style = T.row.copy(fontSize = 15.sp), color = C.streakInk)
+                        }
+                    }
+                    if (!old) nightText(s.str("night"))?.let { Gap(12.dp); Text(it, style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = C.streakInk) }
                 }
             }
             if (store.streakStale) {
@@ -485,6 +496,21 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                 EdgeButton("Tengo un código", icon = I.ticket, edge = false) { withCode = true }
             }
 
+            val goal = s.optJSONObject("next_goal")
+            val reached = s.optJSONArray("achievements").objects().map { it.getInt("days") }
+            if (goal != null || reached.isNotEmpty()) {
+                Gap(8.dp)
+                Label("Logros")
+                Card {
+                    if (goal != null) GoalRow(I.flag, C.ink, "Próximo: ${goal.getInt("days")} días" + if (has) " juntos" else " seguidos",
+                        goal.getInt("left").let { if (it == 1) "Falta 1 día" else "Faltan $it días" })
+                    if (reached.isNotEmpty()) {
+                        if (goal != null) Divider()
+                        GoalRow(I.check, C.done, (if (has) "Ya lograron " else "Ya lograste ") + reachedDays(reached), "Mejor racha: ${s.optInt("best")} días")
+                    }
+                }
+            }
+
             val days = s.optJSONArray("days").objects().filter { it.getString("status") != "pendiente" }
             if (days.isNotEmpty()) {
                 // Only the ones that were: a day without a plan is not thrown at anyone.
@@ -506,6 +532,14 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
     }
     if (inviting) InviteSheet(store) { inviting = false }
     if (withCode) CodeSheet(store) { withCode = false }
+}
+
+@Composable
+private fun GoalRow(icon: String, color: Color, title: String, detail: String) {
+    Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, color, 24.dp); GapW(14.dp)
+        Column { Text(title, style = T.row); Text(detail, style = T.second) }
+    }
 }
 
 @Composable

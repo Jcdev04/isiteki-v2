@@ -42,7 +42,7 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 | `habits` | **No construida** (spec 06, congelada). Lo que sigue describe el diseño: título, área, ícono opcional, qué días se repite (`days`), hora opcional (`start_time`), duración (`duration_min`), orden, desde qué día existe (`starts_on`) y desde cuándo dejó de repetirse (`ended_on`). Hasta 6 activos |
 | `habit_checks` | **No construida** (spec 06). Diseño: una fila por hábito y fecha en que pasó algo. Puede ser una fecha futura. Guarda `done` (hecho), `skipped` (saltado), `start_time` (otra hora, solo ese día) y `no_time` (ese día va sin hora **porque la persona lo pidió**; un cruce con una tarea no se guarda aquí) |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día: a qué hora exacta se confirmó (`confirmed_at`) y si fue un descanso (`rest`) |
-| `duos` | Una pareja de racha: dos personas cualesquiera, desde qué día (`starts_on`) y hasta cuándo (`ended_on`). Una persona tiene como máximo una sin terminar |
+| `duos` | Una pareja de racha: dos personas cualesquiera, desde qué día (`starts_on`), hasta cuándo (`ended_on`) y desde qué día valen las vidas (`lives_from`, spec 17). Una persona tiene como máximo una sin terminar |
 | `duo_invites` | Invitaciones a ser compañero: quién invitó, la huella del código, cuándo vence (7 días), quién aceptó y si se anuló |
 | `duo_invite_attempts` | Intentos de aceptar una invitación. Hasta 5 por persona en una hora |
 | `mcp_tokens` | Claves del conector: solo su huella (SHA-256), de quién es y cuándo se revocó |
@@ -595,7 +595,7 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
   En especial: dos pedidos a la vez sobre el mismo plan (gana uno solo; el
   segundo ve lo guardado por el primero), varios cambios juntos, deshacer
   con el plan lleno y el cruce de medianoche. Corrida del 31 de diciembre
-  de 2026: 377 pruebas SQL en 20 archivos, todas bien (`pruebas/REGISTRO.md`).
+  de 2026: 470 pruebas SQL en 22 archivos, todas bien (`pruebas/REGISTRO.md`).
 - **Dónde corren las pruebas SQL.** Si la computadora que programa tiene
   Docker, en la base local de Supabase. Si no, con `pg_prove` y pgTAP
   contra la base del proyecto: cada prueba usa personas ficticias y
@@ -609,7 +609,7 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
   cruzadas de privacidad con dos cuentas ficticias, y las frases reales
   de Jesús.
 - **App:** pruebas unitarias en `android/app/src/test/`. La corrida del 31
-  de diciembre de 2026 dio 132, todas bien (`pruebas/REGISTRO.md`). Lo que
+  de diciembre de 2026 dio 134, todas bien (`pruebas/REGISTRO.md`). Lo que
   esas pruebas no cubren se prueba en el teléfono de Jesús.
 
 ## Riesgos y cosas por resolver

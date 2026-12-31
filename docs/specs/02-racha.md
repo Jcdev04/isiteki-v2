@@ -1,5 +1,8 @@
 # Spec 02 · Racha con un compañero
 
+**Desde el 31 de diciembre de 2026 una falta ya no reinicia: usa una de 5 vidas al mes. Manda la
+[spec 17](17-racha-con-vidas.md).** Lo demás de aquí sigue igual.
+
 **Rama:** `spec/02-racha` · **Día 2** · **Cubre:** R2 y parte de R9
 
 Cambió el 19 de diciembre de 2026. Antes la racha era fija entre Jesús y

@@ -24,6 +24,12 @@ class NudgeRulesTest {
         assertFalse("racha" in NudgeRules.words(Nudge.First, pending.copy(streak = 0))!!.text)
     }
 
+    @Test fun `the last life is said, only with a streak to lose`() {
+        assertTrue(NudgeRules.words(Nudge.Second, pending.copy(lastLife = true))!!.text.endsWith("Van 5 días de racha. Es la última vida."))
+        assertFalse("vida" in NudgeRules.words(Nudge.Second, pending)!!.text)
+        assertFalse("vida" in NudgeRules.words(Nudge.Second, pending.copy(streak = 0, lastLife = true))!!.text)
+    }
+
     @Test fun `confirmed, nothing asks for the plan`() {
         assertNull(title(Nudge.First, pending.copy(confirmed = true)))
         assertNull(title(Nudge.Second, pending.copy(confirmed = true)))
