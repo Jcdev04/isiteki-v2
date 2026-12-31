@@ -75,10 +75,12 @@ private fun AreaSheet(store: Store, area: Area?, onClose: () -> Unit) {
     var icon by remember { mutableStateOf(area?.icon ?: ICONS.map { it.first }.let { all -> all.firstOrNull { i -> store.areas.none { it.icon == i } } ?: all[0] }) }
     var why by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    fun done(problem: String?) { saving = false; if (problem == null) onClose() else why = problem }   // what was written stays if it could not be
     if (asking && area != null) {
         val n = store.tasks.count { !it.done && it.areaId == area.id }
         Confirm("¿Eliminar \"${area.name}\"?", (if (n == 0) "Ninguna tarea pendiente la usa." else if (n == 1) "1 tarea pendiente queda sin área." else "$n tareas pendientes quedan sin área.") + " No se borra ninguna tarea.",
-            "Eliminar área", danger = true, onClose = { asking = false }) { store.deleteArea(area); onClose() }
+            "Eliminar área", danger = true, onClose = { asking = false }) { asking = false; saving = true; store.deleteArea(area, ::done) }
         return
     }
     Sheet(if (area == null) "Nueva área" else "Editar área", onClose = onClose) {
@@ -105,10 +107,10 @@ private fun AreaSheet(store: Store, area: Area?, onClose: () -> Unit) {
             }
         }
         Gap(20.dp)
-        MainButton("Guardar", icon = I.check) {
+        MainButton(if (saving) "Guardando…" else "Guardar", enabled = !saving, icon = I.check) {
             why = areaNameProblem(name, store.areas, area?.id)
-            if (why == null) { store.saveArea(area?.id, name.trim(), color, icon); onClose() }
+            if (why == null) { saving = true; store.saveArea(area?.id, name.trim(), color, icon, ::done) }
         }
-        if (area != null) Quiet("Eliminar área", C.danger, Modifier.fillMaxWidth()) { asking = true }
+        if (area != null) Quiet("Eliminar área", C.danger, Modifier.fillMaxWidth()) { if (!saving) asking = true }
     }
 }

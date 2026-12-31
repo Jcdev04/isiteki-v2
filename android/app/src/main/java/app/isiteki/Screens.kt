@@ -380,7 +380,7 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
         Header(dayName(day).replaceFirstChar { it.uppercase() }, if (isToday) "Hoy" else if (isTomorrow) "Mañana" else null, onBack)
         Box(Modifier.weight(1f)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 16.dp)) {
-            if (tasks.isNotEmpty()) TaskCard(store, tasks) { sheet = it }
+            if (tasks.isNotEmpty()) TaskCard(store, tasks, day = past) { sheet = it }
             else Text(if (past) "Nada quedó pendiente." else "Libre. Nada anotado para este día.", Modifier.padding(start = 4.dp, top = 8.dp), style = T.second)
             DoneTasks(store, store.doneOf(day))
             if (!past) {

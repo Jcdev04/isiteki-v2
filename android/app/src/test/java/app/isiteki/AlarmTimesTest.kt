@@ -16,7 +16,7 @@ class AlarmTimesTest {
     @Test fun `the last day of the year rolls over`() =
         assertEquals(LocalDateTime.of(2027, 1, 1, 21, 30), AlarmTimes.next(LocalDateTime.of(2026, 12, 31, 22, 0), 21, 30))
 
-    @Test fun `not answered rings again in 30 minutes`() = assertEquals(at(22, 0), AlarmTimes.repeat(at(21, 30)))
+    @Test fun `asked for later, it rings again in 30 minutes`() = assertEquals(at(22, 0), AlarmTimes.repeat(at(21, 30)))
     @Test fun `the last repeat is exactly at 11 30 pm`() = assertEquals(at(23, 30), AlarmTimes.repeat(at(23, 0)))
     @Test fun `no repeat past 11 30 pm`() = assertNull(AlarmTimes.repeat(at(23, 1)))
     @Test fun `no repeat across midnight`() = assertNull(AlarmTimes.repeat(at(23, 45)))

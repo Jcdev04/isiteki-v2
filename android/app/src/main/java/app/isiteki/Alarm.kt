@@ -52,7 +52,7 @@ object AlarmTimes {
         return if (today.isAfter(now)) today else today.plusDays(1)
     }
 
-    /** It was not answered: again in 30 minutes, unless that passes the last call or the day. Seconds do not count. */
+    /** "Recordarme en 30 minutos": when that is, unless that passes the last call or the day. Seconds do not count. */
     fun repeat(now: LocalDateTime): LocalDateTime? {
         val again = now.truncatedTo(ChronoUnit.MINUTES).plusMinutes(30)
         return if (again.toLocalDate() == now.toLocalDate() && !again.toLocalTime().isAfter(lastCall)) again else null
@@ -216,7 +216,11 @@ object PlanAlarm {
         return null
     }
 
-    /** Rings, and leaves the next one set: again in 30 minutes, for this same date. Not if that person left meanwhile. */
+    /**
+     * Rings once. It comes back in 30 minutes only if the person asks for it:
+     * by itself it went on until 11:30 pm, and it felt out of nowhere (Jesús,
+     * December 30, 2026). Not if that person left meanwhile.
+     */
     fun ring(c: Context, session: Int, day: String, partnerLine: String?, streakLine: String?) = synchronized(this) {
         if (Api.get(c).session != session) return@synchronized
         val open = PendingIntent.getActivity(c, 1,
@@ -234,19 +238,27 @@ object PlanAlarm {
             .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Planificar ahora", PendingIntent.getActivity(c, 2, Intent(c, MainActivity::class.java)
                 .putExtra(EXTRA_DAY, day).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
-            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "En 30 min", PendingIntent.getBroadcast(c, 3, Intent(c, PlanLaterReceiver::class.java),
-                PendingIntent.FLAG_IMMUTABLE)).build())
+            .apply {
+                if (AlarmTimes.canSnooze(LocalDateTime.now())) addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "En 30 min", PendingIntent.getBroadcast(c, 3,
+                    Intent(c, PlanLaterReceiver::class.java).putExtra(EXTRA_DAY, day), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)).build())
+            }
             .setTimeoutAfter(45_000L)                   // like a call: it rings 45 seconds
             .build()
         n.flags = n.flags or Notification.FLAG_INSISTENT   // keeps sounding until answered
         runCatching { c.getSystemService(NotificationManager::class.java).notify(NOTIFICATION, n) }
-        scheduleRepeat(c, day)
+        cancelRepeat(c)   // the one that just rang, if it was one
+    }
+
+    /** Asked for: quiet now, and again in 30 minutes for this same date. */
+    fun later(c: Context, day: String?) = synchronized(this) {
+        c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
+        if (day != null && Api.get(c).signedIn) scheduleRepeat(c, day)
     }
 }
 
-/** "En 30 min" on the notice: only quiet, the next ring is already set. */
+/** "En 30 min" on the notice. */
 class PlanLaterReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = context.getSystemService(NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
+    override fun onReceive(context: Context, intent: Intent) = PlanAlarm.later(context.applicationContext, intent.getStringExtra(PlanAlarm.EXTRA_DAY))
 }
 
 /** The alarm fires: ask the service first; ring only if tomorrow is still not confirmed. */
@@ -373,7 +385,7 @@ class AlarmActivity : OverLockActivity() {
                     }
                 }
                 MainButton("Planificar ahora", icon = I.sunrise) {
-                    silence()   // the repeat stays set until it is really confirmed: anyone may touch this over the lock
+                    silence()
                     startActivity(Intent(this@AlarmActivity, MainActivity::class.java).putExtra(PlanAlarm.EXTRA_DAY, day)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                     finish()
@@ -381,7 +393,7 @@ class AlarmActivity : OverLockActivity() {
                 if (AlarmTimes.canSnooze(now)) {
                     Gap(8.dp)
                     Quiet("Recordarme en 30 minutos", C.streakInk, Modifier.fillMaxWidth()) {
-                        silence()   // the next ring is already set
+                        PlanAlarm.later(this@AlarmActivity, day)
                         finish()
                     }
                 }

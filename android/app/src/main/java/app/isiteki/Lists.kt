@@ -37,10 +37,10 @@ fun List<Task>.blocks(): List<Block> {
     return out
 }
 
-/** The hours drawn: from the first thing still to do, or from now if that is before, to 11 pm; to midnight if something goes on. */
-fun hoursDrawn(blocks: List<Block>, now: Int): IntRange {
-    val last = (maxOf(23 * 60, blocks.maxOfOrNull { it.to } ?: 0, now + 1) + 59) / 60
-    return minOf(blocks.minOfOrNull { it.from } ?: now, now) / 60..minOf(last, 24)
+/** The hours drawn: from the first thing still to do, or from now if that is before (null: it is not that day), to 11 pm; to midnight if something goes on. */
+fun hoursDrawn(blocks: List<Block>, now: Int?): IntRange {
+    val last = (maxOf(23 * 60, blocks.maxOfOrNull { it.to } ?: 0, (now ?: 0) + 1) + 59) / 60
+    return (blocks.map { it.from } + listOfNotNull(now)).min() / 60..minOf(last, 24)
 }
 
 /** An hour with nothing in it is drawn this small, so the next thing is not three screens below. */

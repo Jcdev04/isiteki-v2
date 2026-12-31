@@ -167,9 +167,9 @@ Tindivo.
      descanso". Cuenta para la racha si lo declaro antes del límite. Mis
      tareas anotadas se quedan donde están. Un día vacío nunca se toma
      como descanso: hay que decirlo. Sin cuotas ni permisos. (R9)
-9. **Las alarmas son alarmas de verdad.** Suena hasta 3 minutos; si no
-   respondo, vuelve a sonar. Hay una diaria para planificar, que solo suena
-   si todavía no planifiqué. Una tarea con hora puede sonar a esa hora si
+9. **Las alarmas son alarmas de verdad.** La de una tarea vuelve si no
+   respondo. Hay una diaria para planificar, que solo suena si todavía no
+   planifiqué, y una sola vez: vuelve si lo pido. Una tarea con hora puede sonar a esa hora si
    lo pido. (R2)
 10. **Cuando termino todo lo que elegí, la app lo dice:** "Listo por hoy".
     Hace falta al menos una elegida hecha y ninguna elegida pendiente. Si

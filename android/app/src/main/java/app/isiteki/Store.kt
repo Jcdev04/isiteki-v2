@@ -641,6 +641,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
                 // One the service cannot even read must not stop the rest: apart, to be corrected or discarded.
                 JSONObject().put("ok", false).put("message", "El servicio no pudo guardarla. Corrígela o descártala.")
             }
+            if (r.optString("code") == "NOT_FOUND" && mine.withoutArea(id)) continue   // in a capture, only the area can be missing
             writes++
             // First its place in the list, then out of the line: it is never missing from the screen.
             if (r.optBoolean("ok")) {
@@ -864,15 +865,23 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     private fun JSONObject.areas() = optJSONArray("areas").objects().map { Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon")) }
 
-    /** `id` null: a new one. What the service answers is what is seen. */
-    fun saveArea(id: String?, name: String, color: String, icon: String) = area(JSONObject().put("name", name).put("color", color).put("icon", icon).apply { if (id != null) put("id", id) })
-    fun deleteArea(area: Area) = area(JSONObject().put("id", area.id).put("delete", true))
-    private fun area(args: JSONObject) = run {
-        writing.withLock { write("save_area", args) }?.let { r ->
-            if (r.optBoolean("ok")) areas = r.areas()
-            notice = r.optString("message")
-            reloadAfterWrite()
-        }
+    /** `id` null: a new one. `then` gets why it could not be, or null: the sheet covers the notices, so it says it itself. */
+    fun saveArea(id: String?, name: String, color: String, icon: String, then: (String?) -> Unit) = area(then, JSONObject().put("name", name).put("color", color).put("icon", icon).apply { if (id != null) put("id", id) })
+    fun deleteArea(area: Area, then: (String?) -> Unit) = area(then, JSONObject().put("id", area.id).put("delete", true))
+    private fun area(then: (String?) -> Unit, args: JSONObject) = run(quiet = true) {
+        var why: String? = "Algo falló. Prueba otra vez."
+        val r = try {
+            writing.withLock { write("save_area", args) }.also { r ->
+                why = when {
+                    r == null -> notice   // no answer came: it already says what to do
+                    r.optBoolean("ok") -> null
+                    r.optString("message").startsWith("No existe la operación") -> "Todavía no se puede: falta actualizar el servicio."
+                    else -> r.optString("message")
+                }
+                if (r != null && why == null) { areas = r.areas(); notice = r.optString("message") }
+            }
+        } catch (e: Offline) { why = "Sin conexión. Eso necesita conexión."; throw e } finally { then(why) }
+        if (r != null) reloadAfterWrite()
     }
 
     fun saveAntivision(text: String) = run { write("save_profile", JSONObject().put("antivision", text))?.let { notice = if (it.optBoolean("ok")) "Guardada. Saldrá cuando estés por rendirte." else saying(it); reloadAfterWrite() } }

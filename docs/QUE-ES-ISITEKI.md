@@ -1,0 +1,154 @@
+# Qué es Isiteki
+
+Este documento es para personas y agentes de otro proyecto que no conocen
+la app. Explica la idea, para quién sirve y qué metas no se deben romper.
+No explica pantallas ni botones.
+
+Fuentes: el dueño de la app, `docs/02-producto.md` y las specs. Donde un
+documento y el código no coinciden, aquí manda el código (versión 0.6.0).
+
+## 1. Qué es
+
+Isiteki es una app de Android para una persona que tiene muchas cosas en la
+cabeza y no sabe por cuál empezar. Sirve para soltar todo lo que se le
+ocurre, elegir pocas cosas para el día y hacerlas sin perderse.
+
+Lo que la hace distinta: la inteligencia la pone Claude, no la app. La app
+es rápida para capturar y ver el día. Claude, por medio de un conector, es
+la forma principal de ordenar y planear.
+
+## 2. Qué problema resuelve y para quién
+
+**El problema.** Hay muchas tareas en la cabeza y no se anotan. No se sabe
+por cuál empezar, cuesta ponerles fecha, y reordenar todo cada vez que algo
+cambia da pereza. Un aviso normal se ignora; una alarma y un compromiso con
+otra persona sí mueven.
+
+**Para quién sirve:**
+- Personas con muchas tareas y proyectos a la vez.
+- Personas que se trancan al elegir por dónde empezar.
+- Personas que prefieren una lista corta de "lo de hoy" y no una agenda
+  llena.
+- Personas que se motivan con un compromiso con otra persona.
+- Personas que quieren hablar con una IA para ordenar su día.
+
+**Para quién no sirve (hoy):**
+- Quien necesita tareas que se repiten solas (no existen).
+- Quien quiere seguir hábitos (no existen).
+- Quien quiere compartir tareas con otros o trabajar en equipo.
+- Quien usa iPhone, computador o web (solo hay app de Android; la web y la
+  Mac están en specs sin construir).
+- Quien quiere que la app se conecte con Google Calendar (fuera por ahora).
+
+## 3. Cómo funciona: el ciclo del día
+
+1. **Anotar rápido.** Algo se ocurre y se escribe. La misma frase puede
+   decir el día, la hora o la prioridad ("comprar pan mañana 3pm"). Lo que
+   no tiene día espera en el Inbox. Nada de eso es obligatorio.
+2. **Ordenar.** Cada noche o cuando haga falta, se decide qué va a un día.
+   Cualquier día puede tener tareas anotadas.
+3. **Hacer con enfoque.** La persona escoge una tarea y trabaja solo en
+   esa. La app no escoge por ella. La meta del día es terminar 3, y se
+   puede hacer más.
+4. **Planear mañana en la noche.** Se confirma el plan de mañana, con al
+   menos 3 tareas. Si el
+   dueño y su compañero confirman antes de las 11:59 pm, cuenta para la
+   racha. Se puede decir "mañana descanso" y también cuenta.
+
+El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
+
+## 4. Las piezas
+
+- **Tareas.** Una cosa por hacer. Se marcan como hechas con un toque.
+  *Por qué:* es la unidad simple de todo lo demás.
+- **Inbox.** Lo que se soltó y aún no tiene día. Desde ahí se manda a hoy,
+  mañana u otro día, o a "Para después" si no es para ahora.
+  *Por qué:* capturar no debe obligar a decidir.
+- **Áreas.** Categorías de la vida, con color. Se crean, editan y eliminan
+  hasta 6. *Por qué:* el dueño se confundía de qué tarea era de cada parte
+  de su vida.
+- **Prioridad.** Un número de 1 (lo más importante) a 4 (lo normal). Hoy
+  se ve en la app con un color. *Por qué:* ayuda a elegir lo primero.
+- **Hora y alarma.** Una tarea puede tener hora y duración, y sonar a esa
+  hora. La hora es opcional. Si dos tareas se cruzan, la app avisa y deja
+  decidir.
+  *Por qué:* las alarmas le funcionan al dueño mejor que los avisos.
+- **Vistas de Hoy.** Hoy se puede ver por prioridad, por hora o como
+  calendario. Lo que no tiene hora va arriba, en "Sin hora". *Por qué:* el
+  dueño le gusta lo visual, pero sin abrumarse.
+- **Meta diaria de 3.** Tres círculos que se llenan al terminar tareas. *Por qué:* una meta chica y clara en vez de una lista infinita.
+- **Enfoque.** Se elige una tarea y se trabaja con bloques de 25 minutos y
+  descanso de 5 (se puede cambiar), o con una cuenta regresiva. Se queda
+  visible en el teléfono. *Por qué:* el dueño pidió ayuda para concentrarse
+  y para no sentirse culpable de descansar.
+- **Racha entre dos personas.** Cada uno confirma su plan de mañana. La
+  racha sigue si los dos cumplen; si uno falla, vuelve a cero. Ninguno ve
+  las tareas del otro. *Por qué:* el compromiso social empuja, sin mirar
+  la vida del otro.
+- **Recordatorios.** Avisos a las 6 pm, 8 pm y 9 pm si falta planear, y una
+  alarma diaria para planear mañana que suena solo si aún no se planeó.
+  *Por qué:* el plan de mañana es lo que sostiene la racha.
+- **Historial.** Lo que se terminó cada día y el tiempo de enfoque. *Por
+  qué:* ver lo avanzado da ganas de seguir.
+- **Claude como asistente.** Por el conector, Claude puede ver y cambiar
+  las tareas, organizar, planear el día y ver la racha. Propone y espera el
+  sí antes de confirmar un plan o borrar algo. *Por qué:* el dueño quiere
+  soltar todo y que alguien lo ordene.
+
+## 5. Lo que NO tiene hoy
+
+- **No hay hábitos.** No existe la pestaña ni el código. Están descritos en
+  `docs/specs/06-habitos.md` y sin construir.
+- **No hay tareas que se repiten.** Está fuera por ahora
+  (`docs/02-producto.md`, lista "Fuera por ahora"). En el código no hay
+  nada que cree tareas repetidas.
+- **No hay misiones** (fechas fijas con pasos previos). Están en
+  `docs/specs/04-misiones-semana.md`, sin construir.
+- **No hay vista de mes.**
+- **No hay racha en grupo**, ni compartir tareas, ni notificaciones push
+  del compañero.
+- **No hay modo oscuro, ni música**, ni IA dentro de la app (la IA está en
+  Claude).
+
+## 6. Metas que se mantienen firmes
+
+Ninguna mejora debe romper estas reglas. Vienen de `AGENTS.md` y de
+`docs/02-producto.md`:
+
+1. **Fácil de usar le gana a cantidad de funciones.**
+2. **Nada es obligatorio.** Una tarea sin hora o un día sin nada deben
+   funcionar igual.
+3. **El camino central sigue siendo corto:** soltar, elegir, confirmar, en
+   menos de un minuto.
+4. **Lo que la app puede cambiar también se debe poder cambiar hablando con
+   Claude.** (Falta para editar áreas.) Lo que depende del teléfono (alarmas, sesión, sin conexión)
+   se queda en el teléfono.
+5. **Claude propone; el dueño confirma.** Nada se confirma, se mueve o se
+   borra sin su sí.
+6. **Una cosa a la vez.** El enfoque es siempre sobre una sola tarea, que
+   escoge la persona.
+7. **La racha premia planear, no castiga.** No se dice quién falló.
+8. **Nada entra si no responde a un dolor real** del dueño.
+
+## 7. Pendiente o en ideas (no construido)
+
+- **Hábitos** (spec 06): tareas que se repiten cada día o días elegidos.
+  Estaban en el plan, pero no están en el código.
+- **Misiones** (spec 04): fechas fijas con pasos antes. No construidas.
+- **Racha en grupo** (spec 13): backlog, sin aprobar. Hoy solo es entre dos.
+- **Música y otras cosas de concentración** (spec 09): quedaron fuera.
+- **Web y Mac** (spec 10), **iPhone**, **Google Calendar**, **modo oscuro**:
+  fuera por ahora.
+
+## 8. Preguntas abiertas para quien quiera aportar
+
+1. ¿Dónde se traba una persona nueva al anotar su primera tarea?
+2. ¿La prioridad de 1 a 4 ayuda a elegir o solo agrega una cosa más que
+   mirar?
+3. ¿Qué vista de Hoy (prioridad, hora o calendario) sirve más en la
+   práctica, y qué le falta a cada una?
+4. Sin hábitos ni tareas repetidas, ¿qué se pierde? ¿Cómo se podrían
+   sugerir sin volver la app una agenda pesada?
+5. ¿La racha da ganas de planear, o se siente como presión? ¿Qué cambiaría?
+6. Eliminar deslizando con "Deshacer": ¿alguien lo hace sin querer?
+   ¿Hace falta otra forma de borrar?

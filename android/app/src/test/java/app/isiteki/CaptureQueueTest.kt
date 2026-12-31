@@ -107,6 +107,18 @@ class CaptureQueueTest {
         assertEquals(listOf(Rejected("1", "muy largo", "2026-12-20", "El título es muy largo.")), q.rejected())
     }
 
+    @Test fun `one whose area was deleted goes on without it, in its place`() {
+        val phone = Memory(); val q = CaptureQueue(phone, "ana")
+        val a = capture("a", "Uno").apply { getJSONArray("items").getJSONObject(0).put("area_id", "x").put("priority", 2) }
+        q.addAll(listOf(a, capture("b", "Dos")))
+        assertEquals(true, q.withoutArea("a"))
+        assertEquals(listOf("a", "b"), ids(q))
+        val item = q.waiting()[0].getJSONArray("items").getJSONObject(0)
+        assertEquals(true, item.isNull("area_id")); assertEquals(2, item.getInt("priority"))
+        assertEquals(false, q.withoutArea("a"))   // refused again, it is for something else
+        assertEquals(false, q.withoutArea("b"))
+    }
+
     @Test fun `only an error about the capture itself takes it out of the line`() {
         listOf(400, 409, 413, 422).forEach { assertTrue("$it", refusesCapture(it)) }
         // The session, the permissions, a missing function or a busy service: the capture is fine and waits.

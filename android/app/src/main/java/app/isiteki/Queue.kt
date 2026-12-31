@@ -80,6 +80,13 @@ class CaptureQueue(private val slot: Slot, val owner: String) {
     /** The service saved this one. Only this one leaves, found by its request id. */
     @Synchronized fun sent(requestId: String): Boolean = read().let { write(it.waiting.filter { w -> w.id() != requestId }, it.rejected) }
 
+    /** Its area was deleted meanwhile: the task goes on without it. Same request id: the refusal is not remembered. False: it had none. */
+    @Synchronized fun withoutArea(requestId: String): Boolean {
+        val now = read()
+        if (now.waiting.none { it.id() == requestId && !it.getJSONArray("items").getJSONObject(0).isNull("area_id") }) return false
+        return write(now.waiting.map { w -> if (w.id() != requestId) w else JSONObject(w.toString()).apply { getJSONArray("items").getJSONObject(0).remove("area_id") } }, now.rejected)
+    }
+
     /** The service said no. It leaves the line, so the next ones go on, and is kept with the reason. */
     @Synchronized fun reject(requestId: String, reason: String): Boolean {
         val now = read()

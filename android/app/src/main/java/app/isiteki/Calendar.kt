@@ -27,6 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,13 +40,13 @@ import androidx.compose.ui.unit.sp
 // Hoy drawn by hours. Where each thing goes is decided in Lists.kt, with its tests.
 
 private val HOUR = 96.dp   // half an hour is 48: what a finger needs
-private val SCALE = 52.dp   // the names of the hours, on the left
+private val NAMES = 52.dp   // the names of the hours, on the left
 private fun hourName(h: Int) = "${(h + 11) % 12 + 1} ${if (h % 24 < 12) "am" else "pm"}"
 
 /** Three ways to see Hoy. One control, one thing remembered: what is chosen is always read. */
 @Composable
 fun ViewChoice(store: Store) = Row(horizontalArrangement = rowArrangement) {
-    DayView.entries.forEach { v -> Chip(v.label, selected = v == store.view, modifier = Modifier.weight(1f), color = C.card, pad = 4.dp) { store.look(v) } }
+    DayView.entries.forEach { v -> Chip(v.label, selected = v == store.view, modifier = Modifier.weight(v.label.length + 4f).semantics { selected = v == store.view; role = Role.RadioButton }, color = C.card, pad = 4.dp) { store.look(v) } }
 }
 
 /** What has no hour, then the day by hours. The rows on top are the same as in the list, with everything they can do. */
@@ -69,20 +73,22 @@ private fun Folded(title: String, open: Boolean, content: @Composable () -> Unit
 
 @Composable
 private fun Hours(store: Store, tasks: List<Task>, onOpen: (Task) -> Unit) {
-    val now = store.minute
+    val now = store.minute.takeIf { store.oldCopyDay == null }   // an old copy is of another day: there is no "now" in it
     val blocks = remember(tasks) { tasks.blocks() }
     val hours = hoursDrawn(blocks, now)
     val end = maxOf(hours.last * 60, blocks.maxOf { it.to })
-    fun y(min: Int) = HOUR * blocks.down(hours.first, min)
+    val big = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)   // big letters need room
+    val names = NAMES * big
+    fun y(min: Int) = HOUR * big * blocks.down(hours.first, min)
     Card {
         Box(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 14.dp, end = 10.dp).height(y(end) + 8.dp)) {
             hours.forEach { h ->
-                Row(Modifier.offset(y = y(h * 60) - 9.dp).height(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(hourName(h), Modifier.width(SCALE).padding(end = 8.dp), style = T.small.copy(fontSize = 12.sp), textAlign = TextAlign.End, maxLines = 1)
+                Row(Modifier.offset(y = y(h * 60) - 9.dp * big).height(18.dp * big), verticalAlignment = Alignment.CenterVertically) {
+                    Text(hourName(h), Modifier.width(names).padding(end = 8.dp), style = T.small.copy(fontSize = 12.sp), textAlign = TextAlign.End, maxLines = 1)
                     Box(Modifier.weight(1f).height(1.dp).background(C.line))
                 }
             }
-            BoxWithConstraints(Modifier.padding(start = SCALE + 4.dp).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.padding(start = names + 4.dp).fillMaxWidth()) {
                 val all = maxWidth
                 blocks.forEach { b ->
                     val each = all / b.lanes
@@ -90,7 +96,7 @@ private fun Hours(store: Store, tasks: List<Task>, onOpen: (Task) -> Unit) {
                 }
             }
             // Now: a mark beside the hours. It never crosses the words of a task.
-            Row(Modifier.offset(x = SCALE - 8.dp, y = y(now) - 5.dp).named("Ahora"), verticalAlignment = Alignment.CenterVertically) {
+            if (now != null) Row(Modifier.offset(x = names - 8.dp, y = y(now) - 5.dp).named("Ahora"), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(C.danger))
                 Box(Modifier.width(6.dp).height(2.dp).background(C.danger))
             }
@@ -114,7 +120,7 @@ private fun TaskBlock(store: Store, b: Block, modifier: Modifier, onOpen: (Task)
     val narrow = b.lanes > 2
     val title = T.row.copy(fontSize = 15.sp, lineHeight = 20.sp)
     val touch = Modifier.tap(onHold = { if (task.waiting) store.sayUnsent() else hold = true }) { if (task.waiting) store.sayUnsent() else onOpen(task) }
-        .named("${task.title}, de ${clock(time)} a $until" + if (late) ". Su hora ya pasó" else "")
+        .named("${task.title}, de ${clock(time)} a $until" + (if (task.priority < 4) ". Prioridad ${task.priority}" else "") + if (late) ". Su hora ya pasó" else "")
     val check: @Composable () -> Unit = {
         Checkbox(task.priority, task.done, (if (task.done) "Devolver a pendientes: " else "Marcar como hecha: ") + task.title) {
             if (task.waiting) store.sayUnsent() else { if (!task.done) haptic.performHapticFeedback(HapticFeedbackType.Confirm); store.complete(task, !task.done) }

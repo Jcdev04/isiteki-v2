@@ -146,7 +146,6 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     LaunchedEffect(dayFromAlarm) {
         if (dayFromAlarm != null) {
             context.getSystemService(android.app.NotificationManager::class.java).cancel(PlanAlarm.NOTIFICATION)
-            // The repeat stays: it asks first, and only rings if tomorrow is still not confirmed.
             openDay(dayFromAlarm); onAlarmDayOpened()
         }
     }

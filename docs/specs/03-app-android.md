@@ -389,7 +389,9 @@ Hay dos casos y no son lo mismo:
 - La alarma recuerda **qué fecha** tocaba planificar. Si se ignora y cruza
   la medianoche, sigue abriendo esa fecha, que ahora es hoy: la racha ya se
   perdió, pero el día todavía se puede ordenar.
-- Suena hasta 3 minutos. Sin respuesta, vuelve a sonar a los 30.
+- Suena 45 segundos, una sola vez. Vuelve a los 30 minutos **solo si se toca
+  "Recordarme en 30 minutos"**. Antes volvía sola hasta las 11:30 pm; a
+  Jesús le llegó "de la nada" y se cambió el 31 de diciembre de 2026.
 - Sobrevive a reiniciar el teléfono.
 - Sin conexión, usa lo último que dijo el servicio: la fecha, la zona y si
   ya estaba confirmado. Con la sesión cerrada no suena.

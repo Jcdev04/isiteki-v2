@@ -204,6 +204,8 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
     val today = store.clockToday
     var areas by remember { mutableStateOf(false) }
     if (areas) AreasSheet(store) { areas = false }
+    // The one chosen for this task may have just been deleted: saving with it would be refused.
+    androidx.compose.runtime.LaunchedEffect(store.areas) { if (store.savedAt > 0 && w.picked.areaId != null && store.areaById(w.picked.areaId) == null) w.picked = w.picked.copy(areaId = null) }
     fun pick(p: Picked) { w.picked = p; w.choosing = null; onPicked() }
     FlowRow(modifier.fillMaxWidth(), horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {   // all in sight: nothing hidden to a side
         if (w.choosing != null) QuickButton(I.back, "", false, C.ink, null, "Volver") { w.choosing = null }

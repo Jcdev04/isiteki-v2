@@ -168,6 +168,7 @@ class ListsTest {
         assertEquals(0..23, hours(5, at("a", "09:00")))
         assertEquals(20..24, hours(20 * 60, at("a", "23:45", 15)))
         assertEquals(23..24, hours(23 * 60 + 30, at("a", "23:40", 15)))
+        assertEquals(15..23, hoursDrawn(listOf(at("a", "15:00")).blocks(), null))   // a copy of another day has no "now"
     }
 
     @Test fun `an empty hour is drawn small, and one with something is not`() {
