@@ -76,8 +76,7 @@ PR y con el sí de Jesús.
 ## Sigue, en este orden (al 31 de diciembre)
 
 1. **El proyecto de Supabase en la nube existe desde el 21 de diciembre**
-   (us-east-1, cuenta aparte de Tindivo). Están subidas 20 de las 21 migraciones
-   (falta `20261231000500_audit_fixes.sql`, que espera el sí de Jesús)
+   (us-east-1, cuenta aparte de Tindivo). Las 21 migraciones están subidas
    y el conector `mcp` está desplegado. Detalle en `supabase/README.md` y
    `pruebas/REGISTRO.md`, "En la nube".
 2. **Usar la 0.7.2 unos días** y anotar lo que moleste.

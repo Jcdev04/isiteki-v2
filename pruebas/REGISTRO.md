@@ -1022,8 +1022,12 @@ menores, uno de ellos visto a la vez en el emulador. Los 8 están corregidos.
 | Sin conexión, las vidas del mes pasado salían como de "este mes" | No se muestran en una copia de otro día | Solo leído |
 | Sin conexión, Perfil podía seguir diciendo que faltaba un permiso | Usa la misma cuenta que la línea amarilla | Solo leído |
 
-Pruebas SQL: 474 de 474, en 22 archivos. App: 135 de 135. La migración `20261231000500_audit_fixes.sql` está **solo en
-local**: subirla a la nube espera el sí de Jesús. La app 0.7.2 funciona igual con la base de antes.
+Pruebas SQL: 474 de 474, en 22 archivos. App: 135 de 135. La app 0.7.2 funciona igual con la base de antes.
+
+**En la nube, el mismo día, con el sí de Jesús.** Copia antes y ensayo. Migración `20261231000500` aplicada (21 de 21), las
+11 tablas fila por fila igual que en la copia, las 3 funciones iguales a las del archivo, 0 funciones abiertas, 24 de 24
+lecturas bien, conector sin clave 401.
+**Sin probar:** la app 0.7.2 en un teléfono real y contra la nube.
 
 ## Cómo repetir todo
 

@@ -616,8 +616,7 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 
 1. **Dónde vive el servicio.** Supabase. **Resuelto el 21 de diciembre:** el
    proyecto de la nube existe (us-east-1, plan gratis, en una cuenta de
-   Supabase aparte de la de Tindivo). Están subidas 20 de las 21 migraciones (falta
-   `20261231000500_audit_fixes.sql`, que espera el sí de Jesús) y
+   Supabase aparte de la de Tindivo). Están subidas las 21 migraciones y
    desplegado el conector `mcp` (`pruebas/REGISTRO.md`, "En la nube"). Los
    datos de uso real van a la nube. **Ojo:** la base de Docker es de
    pruebas; no se reinicia si tiene datos de uso.
