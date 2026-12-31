@@ -84,8 +84,8 @@ select is(tests.total('later', '{"text":"banco"}'), '0', 'and Para después');
 select is(tests.total('candidates', '{"text":"parque","day":"2026-12-22"}'), '1', 'and the candidates');
 select is((app.run(tests.ana(), 'inbox', '{"cursor":"abc"}')) ->> 'code', 'INVALID_INPUT', 'a bad cursor is a clear answer');
 select is((tests.w(tests.ana(), 'plan_day', '{"day":"2026-12-22","rest":true,"task_ids":"x"}')) ->> 'code', 'INVALID_INPUT', 'so is a list that is not a list');
-select tests.change(jsonb_build_object('action','eliminar','id',(select id from public.tasks where title = 'Banco del parque')));
-select tests.change(jsonb_build_object('action','eliminar','id',(select id from public.tasks where title = 'Comprar pan')));
+select tests.change(jsonb_build_object('action','eliminar','id',(select id from public.tasks where user_id = tests.ana() and title = 'Banco del parque')));
+select tests.change(jsonb_build_object('action','eliminar','id',(select id from public.tasks where user_id = tests.ana() and title = 'Comprar pan')));
 select is((app.run(tests.ana(), 'deleted', '{}')) -> 'items' -> 0 ->> 'title', 'Comprar pan', 'the last deleted comes first, also if it is older');
 
 -- ---------------------------------------------------------------- accounts

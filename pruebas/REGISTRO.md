@@ -888,6 +888,32 @@ con la 0.4.0. Solo leídos: el modo mesa al cambiar de cuenta, y "atrás" en el 
 
 **Sin probar:** batería y luz en la tablet durante horas, el sonido oído de verdad y dos aparatos reales.
 
+## 31 de diciembre, madrugada: la app 0.6.0
+
+Vistas de Hoy, áreas, gestos y la alarma que sonaba de más (spec 15). Emulador con Android 15,
+datos ficticios y base local. 377 pruebas de SQL y 131 de la app, todas pasan.
+
+| Caso | Resultado |
+|---|---|
+| Prioridad, Hora y Calendario desde un solo ícono | Cambia y se recuerda |
+| Tres tareas cruzadas, una de 15 min y una de 11:30 pm | Lado a lado, se leen y se tocan |
+| Letra del sistema a 1,5 y tamaño de tablet | Lista, calendario y encabezado caben |
+| Deslizar a la izquierda | Elimina; "Deshacer" la devuelve; un roce no hace nada |
+| Deslizar a la derecha | Pregunta cuánto tiempo |
+| Crear, cambiar y eliminar un área | Bien; las tareas quedan sin área |
+| Eliminar el área elegida con una tarea a medio escribir | Lo escrito sigue y se guarda sin área |
+| Crear un área sin conexión | Lo dice, no pierde lo escrito, y guarda al volver |
+| Alarma de planificar sin responder | Suena una vez; no queda otra puesta para esa noche |
+| "En 30 min" en el aviso | Queda puesta para 30 minutos después |
+
+**La alarma de las 11:30 pm** que oyó Jesús era la de planificar, en su tablet con la 0.5.0:
+el registro del aparato muestra 10:30, 11:00 y 11:30. Se repetía sola por regla, no por un fallo.
+
+**Medido en la tablet con la 0.5.0:** el cuadro típico tarda 14 ms y 7,6 % se atrasa; lo más
+lento es abrir la app. Batería: casi nada en 10 horas.
+
+**Sin probar:** el sonido oído de verdad, dos aparatos reales a la vez y el modo mesa durante horas.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

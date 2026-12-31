@@ -1,6 +1,7 @@
 package app.isiteki
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,12 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,9 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,11 +44,23 @@ private val HOUR = 96.dp   // half an hour is 48: what a finger needs
 private val NAMES = 52.dp   // the names of the hours, on the left
 private fun hourName(h: Int) = "${(h + 11) % 12 + 1} ${if (h % 24 < 12) "am" else "pm"}"
 
-/** Three ways to see Hoy. One control, one thing remembered: what is chosen is always read. */
+/** Three ways to see Hoy behind one icon, which is the one of the way chosen. */
 @Composable
-fun ViewChoice(store: Store) = Row(horizontalArrangement = rowArrangement) {
-    DayView.entries.forEach { v -> Chip(v.label, selected = v == store.view, modifier = Modifier.weight(v.label.length + 4f).semantics { selected = v == store.view; role = Role.RadioButton }, color = C.card, pad = 4.dp) { store.look(v) } }
+fun ViewButton(store: Store) = Box {
+    var open by remember { mutableStateOf(false) }
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { open = true }.named("Ver Hoy por: ${store.view.label}"), contentAlignment = Alignment.Center) { Icon(icon(store.view), C.soft, 24.dp) }
+    DropdownMenu(open, { open = false }, shape = RoundedCornerShape(20.dp), containerColor = C.card) {
+        DayView.entries.forEach { v ->
+            val on = v == store.view
+            Row(Modifier.width(190.dp).heightIn(min = 52.dp).selectable(on, role = Role.RadioButton) { open = false; store.look(v) }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon(v), if (on) C.ink else C.soft, 22.dp); GapW(14.dp)
+                Text(v.label, Modifier.weight(1f), style = T.row, color = if (on) C.ink else C.soft)
+                if (on) Icon(I.check, C.ink, 20.dp)
+            }
+        }
+    }
 }
+private fun icon(v: DayView) = when (v) { DayView.Priority -> I.flag; DayView.Hour -> I.clock; DayView.Calendar -> I.calendar }
 
 /** What has no hour, then the day by hours. The rows on top are the same as in the list, with everything they can do. */
 @Composable

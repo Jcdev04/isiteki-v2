@@ -151,6 +151,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
         Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { longDate(it) }) {
+            if (store.shown.ofDay(today).isNotEmpty()) { ViewButton(store); GapW(4.dp) }
             // Off while the plan of tomorrow is missing, soft while the partner's is, and lit when both are there.
             val s = store.streak
             val alone = s?.optBoolean("has_partner") != true
@@ -178,7 +179,6 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
         Screen {
             // With a copy of another day there is no "today" to count.
             if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, slim = calendar, onHistory, onPlan) { choosing = true }; Gap() }
-            if (now.isNotEmpty()) { ViewChoice(store); Gap() }
             if (calendar) CalendarView(store, now, late) { sheet = it }
             else if (now.isNotEmpty()) TaskCard(store, now) { sheet = it }
             else if (late.isEmpty() && done == 0) Card(big = true) {

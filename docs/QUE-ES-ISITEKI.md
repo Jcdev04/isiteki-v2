@@ -50,10 +50,9 @@ otra persona sí mueven.
 3. **Hacer con enfoque.** La persona escoge una tarea y trabaja solo en
    esa. La app no escoge por ella. La meta del día es terminar 3, y se
    puede hacer más.
-4. **Planear mañana en la noche.** Se confirma el plan de mañana, con al
-   menos 3 tareas. Si el
-   dueño y su compañero confirman antes de las 11:59 pm, cuenta para la
-   racha. Se puede decir "mañana descanso" y también cuenta.
+4. **Planear mañana en la noche.** Se confirma el plan de mañana, con 3
+   tareas. Si el dueño y su compañero confirman antes de las 11:59 pm,
+   cuenta para la racha. "Mañana descanso" también cuenta.
 
 El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 
@@ -85,8 +84,8 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
   racha sigue si los dos cumplen; si uno falla, vuelve a cero. Ninguno ve
   las tareas del otro. *Por qué:* el compromiso social empuja, sin mirar
   la vida del otro.
-- **Recordatorios.** Avisos a las 6 pm, 8 pm y 9 pm si falta planear, y una
-  alarma diaria para planear mañana que suena solo si aún no se planeó.
+- **Recordatorios.** Avisos suaves a las 6 y 8 pm si falta planear, y a las 9 pm si
+  solo falta el compañero. Aparte, una alarma diaria para planear mañana que suena solo si aún no se planeó.
   *Por qué:* el plan de mañana es lo que sostiene la racha.
 - **Historial.** Lo que se terminó cada día y el tiempo de enfoque. *Por
   qué:* ver lo avanzado da ganas de seguir.

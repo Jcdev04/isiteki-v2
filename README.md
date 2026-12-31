@@ -22,8 +22,21 @@ cuál empezar. Se hace de cero: la versión anterior
 
 ## Estado
 
-Solo hay documentos. No hay código de la app todavía: se empieza cuando
-Jesús apruebe las specs.
+**31 de diciembre de 2026: la app va en la 0.6.0** (Android, en `android/`) y el
+servicio está en `supabase/`. Todo está en `develop`; `main` espera el sí de
+Jesús.
+
+- Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
+- Lo último que se hizo: [spec 15](docs/specs/15-vistas-areas-y-gestos.md).
+- Qué se probó y qué no: [pruebas/REGISTRO.md](pruebas/REGISTRO.md).
+
+**Lo que sigue, en orden:**
+
+1. Pasar a la nube las dos migraciones que faltan (spec 15), con copia y el sí de Jesús.
+2. Usar la 0.6.0 unos días y anotar lo que moleste.
+3. Unir `develop` a `main` con un PR.
+4. Racha en grupo ([spec 13](docs/specs/13-racha-en-grupo.md)): faltan decisiones de Jesús.
+5. Música, al final.
 
 El diseño está en [`diseno/`](diseno/README.md): 32 pantallas en el estilo
 que eligió Jesús, "Tarjetas suaves", dibujadas en un lienzo de Claude

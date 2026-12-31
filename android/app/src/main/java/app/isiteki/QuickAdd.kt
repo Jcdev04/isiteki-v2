@@ -266,7 +266,7 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
             }
             Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(w.picked.copy(duration = m)) } }
             Mark.Priority -> (1..4).forEach { n -> Option(if (n == 4) "P4 · Normal" else "P$n", shown.priority == n, priorityColor(n)) { pick(w.picked.copy(priority = n)) } }
-            Mark.Area -> store.areas.forEach { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text) { pick(w.picked.copy(areaId = a.id)) } }.also { Option("Editar áreas", false, C.soft) { areas = true } }
+            Mark.Area -> store.areas.forEach { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text) { pick(w.picked.copy(areaId = a.id)) } }.also { if (store.areas.isEmpty()) Option("Crear un área", false, C.soft) { areas = true } }   // to change them: Perfil, one single place
         }
     }
 }
