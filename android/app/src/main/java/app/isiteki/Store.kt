@@ -25,7 +25,7 @@ private fun waitingTask(args: JSONObject): Task {
     val item = args.getJSONArray("items").getJSONObject(0)
     val day = item.str("day")
     return Task(TaskAlarmRules.WAITING + args.getString("request_id"), item.getString("title"), null, item.str("area_id"), if (day == null) "inbox" else "day", day, item.str("start_time"),
-        if (item.has("duration_min")) item.getInt("duration_min") else null, null, false, rings = item.has("start_time"), priority = item.optInt("priority", 4), waiting = true)
+        if (item.has("duration_min")) item.getInt("duration_min") else null, null, false, rings = item.has("start_time") && item.optBoolean("rings", true), priority = item.optInt("priority", 4), waiting = true)
 }
 
 /** What only this phone knows yet, read without opening the app: the alarms count on it. */
@@ -145,6 +145,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     // The day it was, in the service's zone, when what is on screen was loaded.
     private var loadedOn by mutableStateOf("")
     private var clockLooks by mutableStateOf(0)
+    /** The minutes of the day, for the screens to look again as they pass. */
+    private var minute by mutableStateOf(0)
     /** True while what is on screen is the kept copy, not an answer from the service in this opening. */
     var fromCopy by mutableStateOf(false); private set
 
@@ -184,6 +186,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     }
     /** Just ticked: its row is still leaving the screen. */
     var leaving by mutableStateOf(setOf<String>()); private set
+    /** Just swept to the left: its row folds, and then it is deleted. */
+    var swept by mutableStateOf(setOf<String>()); private set
     /** The same list for what is still to do, with the rows that are leaving in their place. */
     val shown: List<Task> by derivedStateOf { if (leaving.isEmpty()) tasks else tasks.map { if (it.id in leaving) it.copy(done = false) else it } }
     private var ticks by mutableStateOf(mapOf<String, Boolean>())
@@ -306,7 +310,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
         queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null; finished = null
-        completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); focusToday = 0; focusByTask = emptyMap(); antivision = ""
+        completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); swept = emptySet(); focusToday = 0; focusByTask = emptyMap(); antivision = ""
         tomorrowConfirmed = false; tomorrowRest = false; deleted = null; areas = emptyList()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; captureSaid = null; undo = null; streakStale = false
     }
@@ -315,7 +319,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     /** `afterWrite`: the change is already on screen, so if this fails nothing else is said. */
     fun refresh(afterWrite: Boolean = false) {
-        clockLooks++
+        clockLooks++; minute = minutesNow()
         if (reloading) { reloadAgain = true; return }
         reloading = true
         run(quiet = true) {
@@ -357,7 +361,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         val week = home.getJSONObject("week").toWeek()
         today = home.getString("today")
         tomorrow = home.getString("tomorrow")
-        timezone = home.optString("timezone")
+        timezone = home.optString("timezone"); minute = minutesNow()
         val confirmation = summary.getJSONObject("tomorrow_plan").getJSONObject("confirmation")
         tomorrowConfirmed = confirmation.getBoolean("confirmed")
         tomorrowRest = confirmation.optBoolean("rest")
@@ -396,9 +400,12 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     }
 
     /** Midnight passed with the app open: what is on screen is of yesterday now. */
-    fun checkDay() { if (oldCopyDay != null && !loading) refresh() }
+    fun checkDay() { minute = minutesNow(); if (oldCopyDay != null && !loading) refresh() }
 
     private fun dayNow(zoneName: String) = dayAt(java.time.Instant.now(), zoneName)
+
+    /** The hour of this one is over. A copy of another day says nothing of now, and what is being done is not late. */
+    fun isLate(t: Task): Boolean = oldCopyDay == null && Focusing.now?.taskId != t.id && t.hourOver(today, minute)
 
     /** Minutes of the day now, by the service's zone: today's free hours start from here. */
     fun minutesNow(): Int {
@@ -541,7 +548,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     private fun captureArgs(item: JSONObject) =
         JSONObject().put("items", JSONArray().put(item)).put("request_id", java.util.UUID.randomUUID().toString())
 
-    private fun NewTask.item() = JSONObject().put("title", title).apply {
+    private fun NewTask.item(rings: Boolean = true) = JSONObject().put("title", title).apply {
+        if (startTime != null && !rings) put("rings", false)   // with an hour it rings, unless it is said
         if (day != null) put("day", day)
         if (startTime != null) put("start_time", startTime)
         if (durationMin != null) put("duration_min", durationMin)
@@ -650,8 +658,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     }
 
     /** A rejected capture, written again. The new one enters and the old one leaves in one single write. */
-    fun fixRejected(r: Rejected, title: String): Boolean =
-        queued(queue.fix(r.id, captureArgs(JSONObject(r.item.toString()).put("title", title))), r.day)
+    fun fixRejected(r: Rejected, new: NewTask, rings: Boolean): Boolean = queued(queue.fix(r.id, captureArgs(new.item(rings))), new.day)
     fun dropRejected(r: Rejected) { queue.drop(r.id); showQueue() }
 
     /** Said and undoable from the first moment: "Deshacer" waits its turn behind the change itself. */
@@ -719,6 +726,12 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     fun delete(task: Task) {
         act("organize", changes(listOf(change("eliminar", task))), { all -> all.filter { it.id != task.id } })
         said("Eliminada: ${task.title}") { recover(task) }
+    }
+
+    /** Swept to the left: the row is seen leaving, and then it is the same as deleting it. */
+    fun sweep(task: Task) {
+        swept = swept + task.id
+        viewModelScope.launch { kotlinx.coroutines.delay(300); delete(task); swept = swept - task.id }
     }
 
     fun recover(task: Task) = act("organize", changes(listOf(change("recuperar", task))), { it.put(task.copy(deleted = false)).filter { t -> !t.done || t.day == today } }) {

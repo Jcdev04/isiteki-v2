@@ -88,10 +88,11 @@ fun copyText(context: Context, text: String, store: Store) {
 /**
  * One task, whole: the same line and the same buttons as when it was written,
  * and one single "Guardar". What the title already said is only text; what is
- * written now is read ("mañana 3pm").
+ * written now is read ("mañana 3pm"). `wrong`: it is one the service did not
+ * accept, to be corrected whole and sent again.
  */
 @Composable
-fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
+fun TaskSheet(store: Store, task: Task, wrong: Rejected? = null, onClose: () -> Unit) {
     val today = store.clockToday
     val areas = store.areas.map { it.id to it.name }
     var text by remember { mutableStateOf(task.title) }
@@ -102,6 +103,7 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
     val read = remember(line, w.off, today, areas) { parseQuick(line, today, areas, w.off) }
     val new = compose(read, w.picked, null, today, store.minutesNow(), from = task)
     Sheet(null, onClose = onClose) {
+        if (wrong != null) { Warning(wrong.reason); Gap() }
         BasicTextField(
             value = text, onValueChange = { text = it.take(260) }, textStyle = T.row.copy(fontSize = 18.sp, lineHeight = 24.sp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -109,7 +111,7 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.bg).padding(16.dp).named("Texto de la tarea"),
         )
         Gap()
-        TaskButtons(store, w, listOf(read), new)
+        TaskButtons(store, w, listOf(read), new, editing = task.id)
         val time = new.startTime
         if (time != null) {
             Gap()
@@ -129,8 +131,11 @@ fun TaskSheet(store: Store, task: Task, onClose: () -> Unit) {
         }
         Gap(20.dp)
         MainButton("Guardar", enabled = new.title.isNotBlank() && new.title.length <= 200, icon = I.check,
-            whyOff = { store.notice = if (new.title.isBlank()) "La tarea necesita un texto." else "Una tarea lleva hasta 200 letras." }) { store.edit(task, new, rings); onClose() }
-        Row {
+            whyOff = { store.notice = if (new.title.isBlank()) "La tarea necesita un texto." else "Una tarea lleva hasta 200 letras." }) {
+            if (wrong == null) { store.edit(task, new, rings); onClose() } else if (store.fixRejected(wrong, new, rings)) onClose()
+        }
+        if (wrong != null) Quiet("Descartar", C.danger, Modifier.fillMaxWidth()) { store.dropRejected(wrong); onClose() }
+        else Row {
             val context = LocalContext.current
             if (Focusing.now?.taskId != task.id) Quiet("Enfocarme", C.ink, Modifier.weight(1f)) { Focusing.start(context, task.id, task.title); onClose(); Focusing.open() }
             Quiet("Eliminar", C.danger, Modifier.weight(1f)) { store.delete(task); onClose() }
@@ -165,7 +170,7 @@ fun durationText(min: Int): String = when {
     else -> "${min / 60} h ${min % 60}"
 }
 
-/** A task held down: the usual, in one more touch. */
+/** The three dots of a task, or the task held down: the usual, in one more touch. */
 @Composable
 fun HoldSheet(store: Store, task: Task, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -179,6 +184,7 @@ fun HoldSheet(store: Store, task: Task, onClose: () -> Unit) {
             SettingRow(icon, "Pasar a ${dayLabel(day, today).lowercase()}") { store.toDay(listOf(task), day); onClose() }
         }
         if (task.day != null) SettingRow(I.inbox, "Dejar sin fecha") { store.toDay(listOf(task), null); onClose() }
+        SettingRow(I.trash, "Eliminar", color = C.danger) { store.delete(task); onClose() }
     }
 }
 

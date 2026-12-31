@@ -21,6 +21,10 @@ interface Slot {
 data class Rejected(val id: String, val title: String, val day: String?, val reason: String) {
     /** All that was written (hour, priority...), so correcting the text loses nothing. */
     var item: JSONObject = JSONObject(); internal set
+
+    /** As it was written, to correct it whole. An area that is no longer there is left out: it would be refused again, and nothing on screen would say why. */
+    fun asTask(areas: List<Area>) = Task(id, title, null, item.str("area_id")?.takeIf { a -> areas.any { it.id == a } }, if (day == null) "inbox" else "day", day, item.str("start_time"),
+        if (item.isNull("duration_min")) null else item.optInt("duration_min"), null, false, rings = !item.isNull("start_time") && item.optBoolean("rings", true), priority = item.optInt("priority", 4))
 }
 
 /**

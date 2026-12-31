@@ -178,6 +178,21 @@ class CaptureQueueTest {
         assertEquals("15:00", q.rejected().single().item.getString("start_time"))
         assertEquals(1, q.rejected().single().item.getInt("priority"))
     }
+
+    @Test fun `a rejected one is corrected whole, without an area that is gone`() {
+        val q = CaptureQueue(Memory(), "ana")
+        val args = capture("1", "uno", "2026-12-28")
+        args.getJSONArray("items").getJSONObject(0).put("start_time", "15:00").put("duration_min", 40).put("priority", 2).put("area_id", "a1").put("rings", false)
+        q.add(args)
+        q.reject("1", "no")
+        val area = Area("a1", "Trabajo", "blue", "briefcase")
+        val t = q.rejected().single().asTask(listOf(area))
+        assertEquals(listOf<Any?>("uno", "2026-12-28", "15:00", 40, 2, "a1", false), listOf(t.title, t.day, t.startTime, t.durationMin, t.priority, t.areaId, t.rings))
+        assertEquals(null, q.rejected().single().asTask(emptyList()).areaId)
+        q.add(capture("2", "suelta")); q.reject("2", "no")
+        val bare = q.rejected().last().asTask(listOf(area))
+        assertEquals(listOf<Any?>("inbox", null, null, null, 4, null, false), listOf(bare.place, bare.day, bare.startTime, bare.durationMin, bare.priority, bare.areaId, bare.rings))
+    }
 }
 
 private fun CaptureQueue.add(args: org.json.JSONObject) = addAll(listOf(args))

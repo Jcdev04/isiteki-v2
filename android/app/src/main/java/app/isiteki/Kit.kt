@@ -1,5 +1,7 @@
 package app.isiteki
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -8,6 +10,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,11 +30,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -37,6 +50,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 // Colors, type and pieces from docs/04-diseno.md and diseno/capturas. Nothing here decides anything.
@@ -140,6 +158,7 @@ object I {
     const val heart = "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572"
     const val home = "M5 12h-2l9 -9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"
     const val trash = "M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"
+    const val dots = "M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
     const val book = "M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"
 
     fun area(icon: String?) = when (icon) {
@@ -320,6 +339,45 @@ fun Warning(text: String, icon: String? = null, content: @Composable ColumnScope
             Text(text, style = T.second, color = C.dangerInk, fontWeight = FontWeight.SemiBold)
             content()
         }
+    }
+}
+
+/** How far to the left a row has to go to be deleted. A part of a narrow screen; never a long trip on a tablet. */
+fun awayAt(width: Float, most: Float): Float = minOf(width * 0.4f, most)
+
+/**
+ * A row that leaves to the left. Behind it, what will happen; it turns strong
+ * when letting go is enough. Only how far it went counts: a quick graze while
+ * scrolling comes back. `onAway` false: it could not go, and it comes back too.
+ */
+@Composable
+fun SwipeAway(enabled: Boolean, word: String, icon: String, onAway: () -> Boolean, content: @Composable () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val most = with(LocalDensity.current) { 160.dp.toPx() }
+    var x by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableIntStateOf(0) }
+    var settling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val moved by remember { derivedStateOf { x < 0f } }
+    val enough by remember(most) { derivedStateOf { width > 0 && -x >= awayAt(width.toFloat(), most) } }
+    Box(Modifier.onSizeChanged { width = it.width }.clipToBounds().draggable(
+        rememberDraggableState { d ->
+            val before = enough
+            x = (x + d).coerceIn(-width.toFloat(), 0f)
+            if (enough && !before) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+        },
+        Orientation.Horizontal, enabled = enabled,
+        onDragStarted = { settling?.cancel() },
+        onDragStopped = {
+            val to = if (enough && onAway()) -width.toFloat() else 0f
+            settling = scope.launch { animate(x, to, animationSpec = tween(180)) { v, _ -> x = v } }
+        },
+    )) {
+        if (moved) Row(Modifier.matchParentSize().background(if (enough) C.danger else C.dangerBg).padding(horizontal = 20.dp), Arrangement.End, Alignment.CenterVertically) {
+            val ink = if (enough) Color.White else C.dangerInk
+            Text(word, style = T.second, fontWeight = FontWeight.Bold, color = ink); GapW(); Icon(icon, ink, 22.dp)
+        }
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.background(C.card)) { content() }
     }
 }
 

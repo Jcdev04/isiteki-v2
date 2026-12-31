@@ -13,6 +13,31 @@ fun List<Task>.ofDay(day: String) = filter { !it.done && it.day == day }.sortedW
 fun List<Task>.doneOf(day: String) = filter { it.done && it.day == day }
 fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && it.day < today }.sortedWith(compareBy<Task>({ it.priority }, { it.day }).then(taskOrder))
 
+/** Its hour is over and it is still to do. While its stretch lasts it is not late: whoever is in the meeting is doing it. `now`: minutes of today. */
+fun Task.hourOver(today: String, now: Int): Boolean = !done && startTime != null && day != null &&
+    (day < today || day == today && now >= minutes(startTime) + (durationMin ?: 60))
+
+/** The stretches of a day already taken, in minutes. `except`: the task being changed does not get in its own way. */
+fun List<Task>.taken(day: String, except: String? = null): List<IntRange> =
+    filter { !it.done && it.day == day && it.id != except && it.startTime != null }.map { t -> minutes(t.startTime!!).let { it until it + (t.durationMin ?: 60) } }
+
+private val partsOfDay = listOf(listOf(9, 10, 8, 11), listOf(12, 13), listOf(15, 16, 14, 17), listOf(19, 20, 18, 21))
+
+/**
+ * The hours worth offering, few and free. Today (`now`: its minutes): in a
+ * moment, the next two, and two later on. Another day (null): one for each
+ * part of it. None goes past midnight.
+ */
+fun hourIdeas(now: Int?, taken: List<IntRange>): List<Int> {
+    fun free(m: Int) = taken.none { m in it }
+    fun later(than: Int) = partsOfDay.mapNotNull { part -> part.map { it * 60 }.firstOrNull { it > than && free(it) } }
+    if (now == null) return later(-1)
+    val soon = (now / 5 + 1) * 5
+    val half = (now + 15 + 29) / 30 * 30
+    val next = (listOf(half) + (half / 60 + 1..23).map { it * 60 }).filter { free(it) }.take(2)
+    return (listOf(soon) + next + later((next.lastOrNull() ?: soon) + 120).take(2)).filter { it < 24 * 60 }.distinct()
+}
+
 /** How many done make a good day. Only the person's own: the streak does not look at it. */
 const val GOAL = 3
 

@@ -54,14 +54,17 @@ fun Screen(content: @Composable ColumnScope.() -> Unit) =
 
 /**
  * One task, the same on every screen: its circle, its text, and under it what
- * is known of it. Touching the text opens it whole. `day`: say the date too.
+ * is known of it. Touching the text opens it whole; the three dots (or holding
+ * it down) open the usual, and to the left it is deleted. `day`: say the date too.
  */
 @Composable
 fun TaskRow(store: Store, task: Task, day: Boolean = false, big: Boolean = false, onOpen: (Task) -> Unit) {
     val leaving = task.id in store.leaving
-    // Ticked: it is seen done for a moment, and then the row folds.
-    androidx.compose.animation.AnimatedVisibility(!leaving, enter = androidx.compose.animation.EnterTransition.None,
-        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(220, 260)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180, 240))) {
+    val swept = task.id in store.swept
+    // Ticked: it is seen done for a moment, and then the row folds. Swept away: it folds as it goes.
+    val wait = if (swept) 80 else 260
+    androidx.compose.animation.AnimatedVisibility(!leaving && !swept, enter = androidx.compose.animation.EnterTransition.None,
+        exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(220, wait)) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(180, wait))) {
         TaskLine(store, if (leaving) task.copy(done = true) else task, day, big, onOpen)
     }
 }
@@ -70,14 +73,17 @@ fun TaskRow(store: Store, task: Task, day: Boolean = false, big: Boolean = false
 private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpen: (Task) -> Unit) {
     val haptic = LocalHapticFeedback.current
     var hold by remember { mutableStateOf(false) }
-    Row(Modifier.padding(start = 6.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        fun unsent() { store.notice = if (store.offline) "Todavía no se envía. Podrás cambiarla al volver la conexión." else "Se está guardando. Prueba en un segundo." }
+    fun unsent() { store.notice = if (store.offline) "Todavía no se envía. Podrás cambiarla al volver la conexión." else "Se está guardando. Prueba en un segundo." }
+    fun options() { if (task.waiting) unsent() else hold = true }
+    SwipeAway(!task.done, "Eliminar", I.trash, { if (task.waiting) { unsent(); false } else { store.sweep(task); true } }) {
+    Row(Modifier.padding(start = 6.dp, end = if (task.done) 16.dp else 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(task.priority, task.done, (if (task.done) "Devolver a pendientes: " else "Marcar como hecha: ") + task.title) {
             if (task.waiting) unsent() else { if (!task.done) haptic.performHapticFeedback(HapticFeedbackType.Confirm); store.complete(task, !task.done) }
         }
-        Column(Modifier.weight(1f).tap(onHold = { if (task.waiting) unsent() else if (!task.done) hold = true }) { if (task.waiting) unsent() else if (!task.done) onOpen(task) }.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)) {
+        Column(Modifier.weight(1f).tap(onHold = { if (!task.done) options() }) { if (task.waiting) unsent() else if (!task.done) onOpen(task) }.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)) {
             Text(task.title, style = if (big) T.inner.copy(fontSize = 22.sp, lineHeight = 28.sp) else T.row, color = if (task.done) C.soft else C.ink, textDecoration = if (task.done) TextDecoration.LineThrough else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val area = store.areaOf(task)
+            val late = store.isLate(task)
             val facts = listOfNotNull(
                 if (task.waiting && store.offline) "Por enviar" else null,
                 if (day) task.day?.let { dayLabel(it, store.clockToday) } else null,
@@ -86,7 +92,11 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
                 store.workedOn(task.id).takeIf { it >= 1 }?.let { "llevas ${durationText(it)}" },
             ).joinToString(" · ")
             if (!task.done && (facts.isNotEmpty() || area != null)) FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                if (facts.isNotEmpty()) Text(facts, style = T.small)
+                // Only the hour in red: the task is still as good as it was.
+                if (facts.isNotEmpty()) Text(androidx.compose.ui.text.buildAnnotatedString {
+                    append(facts)
+                    if (late) task.startTime?.let { clock(it) }?.let { h -> facts.indexOf(h).takeIf { it >= 0 }?.let { addStyle(androidx.compose.ui.text.SpanStyle(C.danger, fontWeight = FontWeight.Bold), it, it + h.length) } }
+                }, if (late) Modifier.named("$facts. Su hora ya pasó") else Modifier, style = T.small)
                 if (task.rings) { GapW(4.dp); Icon(I.alarm, C.soft, 16.dp, Modifier.named("Con alarma")) }
                 if (area != null) {
                     if (facts.isNotEmpty()) Text(" · ", style = T.small)
@@ -96,6 +106,8 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
             }
         }
         if (task.priority < 4 && !task.done) { GapW(8.dp); Text("P${task.priority}", Modifier.named("Prioridad ${task.priority}"), style = T.small, color = priorityColor(task.priority), fontWeight = FontWeight.Bold) }
+        if (!task.done) Box(Modifier.size(width = 44.dp, height = 48.dp).clip(CircleShape).named("Opciones: " + task.title).clickable { options() }, contentAlignment = Alignment.Center) { Icon(I.dots, C.soft, 20.dp) }
+    }
     }
     if (hold) HoldSheet(store, task) { hold = false }
 }
@@ -246,7 +258,7 @@ fun InboxScreen(store: Store) {
         }
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
-    fixing?.let { r -> RenameSheet(r.title, "Corregir", onClose = { fixing = null }) { if (store.fixRejected(r, it)) fixing = null } }
+    fixing?.let { r -> TaskSheet(store, r.asTask(store.areas), wrong = r) { fixing = null } }
 }
 
 // --------------------------------------------------------------- Semana
@@ -321,7 +333,7 @@ private fun WeekDay(store: Store, day: LocalDate, today: LocalDate, done: Int?, 
                 Row {
                     Dot(tone(store.areaOf(t)?.color).strong, Modifier.padding(top = 7.dp)); GapW(8.dp)
                     Text(t.title, Modifier.weight(1f), style = T.row.copy(fontSize = 15.sp, lineHeight = 21.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (t.startTime != null) { GapW(8.dp); Text(clock(t.startTime), style = T.second) }
+                    if (t.startTime != null) { GapW(8.dp); Text(clock(t.startTime), if (store.isLate(t)) Modifier.named("${clock(t.startTime)}, ya pasó") else Modifier, style = T.second, color = if (store.isLate(t)) C.danger else C.soft) }
                 }
             }
             val more = listOfNotNull(

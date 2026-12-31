@@ -192,7 +192,7 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
 
 /** Fecha · Hora · Duración · Prioridad · Área: the same five where a task is written and where it is edited. */
 @Composable
-fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, modifier: Modifier = Modifier, onPicked: () -> Unit = {}) {
+fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, modifier: Modifier = Modifier, editing: String? = null, onPicked: () -> Unit = {}) {
     val context = LocalContext.current
     val today = store.clockToday
     fun pick(p: Picked) { w.picked = p; w.choosing = null; onPicked() }
@@ -237,11 +237,17 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
                 if (shown.day != null) Option("Sin fecha", false) { w.remove(Mark.Time, read); w.remove(Mark.Day, read); w.picked = w.picked.copy(gone = w.picked.gone + Mark.Time + Mark.Day); onPicked() }
             }
             Mark.Time -> {
-                Option("Elegir hora", false) {
+                val forToday = shown.day == null || shown.day == today.toString()
+                val ideas = hourIdeas(if (forToday) store.minutesNow() else null, store.tasks.taken(shown.day ?: today.toString(), editing))
+                ideas.forEachIndexed { i, m ->
+                    // "Ahora" is today even if it is saved a minute late.
+                    val soon = forToday && i == 0
+                    Option((if (soon) "Ahora · " else "") + clockAt(m), shown.startTime?.let { minutes(it) } == m) { pick(w.picked.copy(time = m, day = if (soon) today.toString() else w.picked.day)) }
+                }
+                Option("Otra hora", false) {
                     val at = shown.startTime?.let { minutes(it) } ?: ((store.minutesNow() / 60 + 1) % 24 * 60)
                     TimePickerDialog(context, { _, h, m -> pick(w.picked.copy(time = h * 60 + m)) }, at / 60, at % 60, false).show()
                 }
-                listOf(8, 9, 10, 12, 15, 18, 20).forEach { h -> Option(clockAt(h * 60), shown.startTime == "%02d:00".format(h)) { pick(w.picked.copy(time = h * 60)) } }
             }
             Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(w.picked.copy(duration = m)) } }
             Mark.Priority -> (1..4).forEach { n -> Option(if (n == 4) "P4 · Normal" else "P$n", shown.priority == n, priorityColor(n)) { pick(w.picked.copy(priority = n)) } }

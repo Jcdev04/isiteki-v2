@@ -98,4 +98,43 @@ class ListsTest {
         assertEquals(mapOf("a" to false), none.toggled("a", false))
         assertEquals(none, none.toggled("a", false).toggled("a", true))
     }
+
+    @Test fun `a row is deleted after a part of a phone, and never a long trip on a tablet`() {
+        assertEquals(120f, awayAt(300f, 160f))
+        assertEquals(160f, awayAt(900f, 160f))
+    }
+
+    private fun hours(now: Int?, vararg taken: IntRange) = hourIdeas(now, taken.toList()).map { "%d:%02d".format(it / 60, it % 60) }
+
+    @Test fun `the hours offered for today begin now`() {
+        assertEquals(listOf("17:15", "17:30", "18:00", "21:00"), hours(17 * 60 + 12))
+        assertEquals(listOf("8:15", "8:30", "9:00", "12:00", "15:00"), hours(8 * 60 + 12))
+        assertEquals(listOf("8:20", "8:30", "9:00", "12:00", "15:00"), hours(8 * 60 + 15))
+        assertEquals(listOf("22:45", "23:00"), hours(22 * 60 + 40))
+        assertEquals(listOf("23:55"), hours(23 * 60 + 50))
+        assertEquals(emptyList<String>(), hours(23 * 60 + 57))   // nothing past midnight
+    }
+
+    @Test fun `what is taken is not offered`() {
+        assertEquals(listOf("17:15", "19:00", "20:00"), hours(17 * 60 + 12, 17 * 60 + 30 until 19 * 60))
+        assertEquals(listOf("9:00", "12:00", "15:00", "19:00"), hours(null))
+        assertEquals(listOf("11:00", "12:00", "16:00", "19:00"), hours(null, 8 * 60 until 11 * 60, 15 * 60 until 16 * 60))
+    }
+
+    @Test fun `an hour is over when its stretch ends, not when it begins`() {
+        val t = Task("a", "Reunión", null, null, "day", "2026-12-30", "15:00", 90, null, false)
+        assertEquals(listOf(false, false, true), listOf(14 * 60, 16 * 60, 16 * 60 + 30).map { t.hourOver("2026-12-30", it) })
+        assertEquals(true, t.copy(durationMin = null).hourOver("2026-12-30", 16 * 60))
+        assertEquals(true, t.hourOver("2026-12-31", 0))
+        assertEquals(false, t.hourOver("2026-12-29", 23 * 60))
+        assertEquals(false, t.copy(done = true).hourOver("2026-12-31", 0))
+        assertEquals(false, t.copy(startTime = null).hourOver("2026-12-31", 0))
+    }
+
+    @Test fun `the task being changed does not get in its own way`() {
+        val t = Task("a", "Reunión", null, null, "day", "2026-12-30", "15:00", 90, null, false)
+        assertEquals(listOf(900 until 990), listOf(t).taken("2026-12-30"))
+        assertEquals(emptyList<IntRange>(), listOf(t).taken("2026-12-30", "a"))
+        assertEquals(emptyList<IntRange>(), listOf(t, t.copy(id = "b", done = true)).taken("2026-12-31"))
+    }
 }
