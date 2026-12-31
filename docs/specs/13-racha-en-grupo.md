@@ -1,6 +1,8 @@
 # Spec 13 · Racha en grupo
 
-**Estado: backlog, sin aprobar.** No se construye nada. Es una propuesta del 30 de diciembre de 2026 para que Jesús la evalúe después. Hoy la racha sigue siendo entre dos personas ([spec 02](02-racha.md)). Pantallas de prototipo: [`diseno/prototipos/racha-en-grupo.html`](../../diseno/prototipos/racha-en-grupo.html).
+**Desde el 31 de diciembre la regla es la de la [spec 17](17-racha-con-vidas.md), con vidas.** De aquí siguen valiendo cómo se entra y se sale, el máximo de 5 y qué ve cada persona.
+
+**Estado anterior: backlog, sin aprobar.** No se construye nada. Es una propuesta del 30 de diciembre de 2026 para que Jesús la evalúe después. Hoy la racha sigue siendo entre dos personas ([spec 02](02-racha.md)). Pantallas de prototipo: [`diseno/prototipos/racha-en-grupo.html`](../../diseno/prototipos/racha-en-grupo.html).
 
 **En corto:** la pareja puede crecer a un grupo de hasta 5, con un solo número, la misma regla de cada noche y la misma privacidad. Con 3 o más, el grupo aguanta una falta por noche. Los avisos, el hábito compartido y lo "social" son etapas posteriores, cada una con su propio sí.
 

@@ -1,6 +1,8 @@
 # 2. El producto
 
-Versión 5 (2026-12-19). Incluye lo que Jesús decidió al ver el diseño: hora
+Versión 5 (2026-12-19), con cambios hasta el 31 de diciembre de 2026. Lo
+que cambió después va marcado en su sección y en la tabla de decisiones;
+no se borró ninguna decisión. Incluye lo que Jesús decidió al ver el diseño: hora
 en las tareas, hábitos, Hoy por horas, editar áreas y un perfil. Y lo que
 cambió con la cuarta auditoría de Codex: reglas más completas para las
 horas, hábitos más simples, descanso, y qué pasa sin conexión. Las
@@ -58,7 +60,7 @@ se construye primero y con más cuidado que nada (ver "Conector MCP" en
 | **Anotada** | Una tarea puesta en un día, cualquiera: hoy, el jueves, el 15 |
 | **Elegida** | Una de las hasta 3 tareas anotadas que confirmo como mi plan de ese día. La primera es **lo primero** |
 | **Hora** | A qué hora va una tarea anotada, y cuánto dura. Es opcional |
-| **Para después** | Lo que no es para ahora y no tiene día. Antes se llamaba "Después" |
+| **Para después** | Lo que no es para ahora y no tiene día. Antes se llamaba "Después". Desde el 28 de diciembre (spec 08) la app ya no lo ofrece: lo que haya se ve en el Inbox |
 | **Misión** | Algo con fecha fija que no se mueve, con las tareas que hay que hacer antes |
 | **Hábito** | Una tarea programada que se repite sola los días que toca. No entra en el plan de 3 |
 | **Descanso** | Decir "mañana descanso" en vez de elegir tareas. Cuenta para la racha |
@@ -67,6 +69,10 @@ se construye primero y con más cuidado que nada (ver "Conector MCP" en
 No hay prioridades, etiquetas ni subproyectos.
 
 ## Misiones
+
+> **Congelada desde el 27 de diciembre (spec 04) y no construida.** No hay
+> misiones en la base ni en la app. Solo se hizo la pestaña Semana (28 de
+> diciembre). Lo de abajo es la idea, no lo que hoy existe.
 
 Una misión es **una fecha que no se mueve** y lo que hay que hacer antes.
 
@@ -93,6 +99,10 @@ Una misión es **una fecha que no se mueve** y lo que hay que hacer antes.
   pasos sin amontonarlos el último día. También se puede crear en la app.
 
 ## Hábitos
+
+> **Congelado desde el 27 de diciembre (spec 06) y no construido.** No hay
+> hábitos en la base ni en la app, ni pestaña Hábitos. Lo de abajo es la
+> idea, no lo que hoy existe.
 
 Un hábito es **una tarea programada que se repite** (palabras de Jesús):
 tomar agua al despertar, caminar 20 minutos, revisar los números de
@@ -143,7 +153,8 @@ Tindivo.
    una tarea hecha y el plan ya tiene 3 pendientes, vuelve como anotada de
    hoy: "Tarea recuperada. Tu plan sigue completo." (R1, R6)
 4. **Confirmar el plan es elegir y confirmar.** Para **mañana** hacen
-   falta mínimo 2: es lo que cuenta para la racha. Para **hoy** basta 1:
+   falta mínimo 3, o un descanso (desde el 30 de diciembre, spec 12): es lo
+   que cuenta para la racha. Para **hoy** basta 1:
    confirmar hoy solo ordena el día y no cambia la racha. Si ya había
    anotado cosas para ese día, salen primero y ya marcadas: confirmar es
    un toque. Después de confirmar puedo meter, sacar o reemplazar elegidas
@@ -179,7 +190,8 @@ Tindivo.
     - Solo tiene hora una tarea anotada en un día. Si vuelve al Inbox o va
       a Para después, la pierde.
     - Al poner hora se elige cuánto dura: 30 minutos, 1 hora (lo que viene
-      marcado), 2 horas u otra, siempre de media hora en media hora. La
+      marcado), 2 horas u otra. Desde el 27 de diciembre (spec 08), de 15 en
+      15 minutos. La
       duración dibuja el bloque en la vista por horas y dice qué rato
       queda ocupado. Un rato no puede pasar de medianoche: "Elige una
       duración que termine hoy."
@@ -193,13 +205,13 @@ Tindivo.
       mover: 'El jueves a las 3:00 pm ya tienes "Reunión".' y da tres
       salidas: "Cambiar hora", "Mover sin hora" y "Cancelar". **Nunca se
       quita una hora ni se apaga una alarma sin que yo lo elija.**
-    - **Una cosa a la vez: dos tareas no pueden ocupar el mismo rato.** Lo
-      pidió Jesús ("una de las reglas es no hacer multitasking"). Si elijo
-      una hora ocupada, la app dice qué hay ahí —'"Avanzar login de
-      Tindivo" ocupa de 11:00 am a 12:00 pm.'— y no deja guardar hasta
-      resolverlo. No mueve nada por su cuenta. Dos tareas pegadas sí
-      valen: una termina a las 11:00 y la otra empieza a las 11:00. Las
-      tareas hechas no ocupan.
+    - **Una cosa a la vez, con aviso (cambiado el 27 de diciembre, spec 08).**
+      Antes, dos tareas no podían ocupar el mismo rato (lo pidió Jesús: "una
+      de las reglas es no hacer multitasking"). Ahora se guardan y la app
+      avisa. Si elijo una hora ocupada, la app dice qué hay ahí —'"Avanzar
+      login de Tindivo" ocupa de 11:00 am a 12:00 pm.'— y guarda. No mueve
+      nada por su cuenta. Dos tareas pegadas valen: una termina a las 11:00
+      y la otra empieza a las 11:00. Las tareas hechas no ocupan.
     - **El aviso trae la salida.** Si estorba una tarea, "Ver esa tarea"
       abre su hoja y ahí se le puede quitar la hora. Así una reunión que
       se alarga no obliga a reordenar el día entero.
@@ -231,7 +243,9 @@ Tindivo.
 
 **Hoy · Inbox · Semana · Hábitos · Racha**, con ícono y palabra. Hábitos se
 queda como pestaña "por ahora" (decisión de Jesús, 2026-12-19); se revisa
-después de la primera semana de uso. El perfil no es pestaña: se abre desde
+después de la primera semana de uso. **Estado al 31 de diciembre:** la app
+tiene cuatro pestañas: Hoy, Inbox, Semana y Racha. Hábitos no existe (spec
+06 congelada). El perfil no es pestaña: se abre desde
 el círculo con la inicial, arriba a la derecha en Hoy.
 
 ### Hoy
@@ -309,6 +323,8 @@ Para revisar y para planificar más lejos. (R10, R11, R12)
 No hay vista de mes: para ver más lejos se pasa de semana.
 
 ### Hábitos
+
+> **Congelada (spec 06), no construida.** Lo de abajo es la idea.
 
 La lista de mis hábitos. Cada uno con su nombre, cuándo se repite ("Todos
 los días · 4:00 pm") y su círculo para marcarlo hoy. Nada más. Arriba,
@@ -406,6 +422,8 @@ dibujadas en [`../diseno/`](../diseno/README.md).
 - Tareas hijas fuera de una misión.
 - Deep focus, temporizador o pomodoro. **Es el dolor que queda menos
   cubierto**; es lo primero a discutir tras la primera semana de uso.
+  (Nota del 31 de diciembre: la spec 09 "enfoque" se pidió el 28 de
+  diciembre y ya tiene parte construida: ver "Orden de construcción".)
 - Personaje, niveles o más gamificación que la racha.
 - Modo oscuro.
 - Más de un compañero de racha a la vez, o grupos de tres o más.
@@ -431,22 +449,46 @@ listo se aplaza. Lo que importa es otra cosa: **desde el día 4 la app ya
 sirve para el camino central** y Jesús la usa a diario mientras se
 construye lo demás.
 
-| Día | Spec | Qué se puede probar al final |
-|---|---|---|
-| 1 | [01](specs/01-servicio-mcp.md) | Jesús suelta, anota en cualquier fecha (con hora si la dice) y confirma mañana desde Claude |
-| 2 | [02](specs/02-racha.md) | Jesús invita a un compañero con un código. Los dos confirman y ven la racha |
-| 3 | [03](specs/03-app-android.md) parte A | App: entrar, capturar, Hoy en lista, completar, Inbox con la hoja ¿Cuándo? y Para después |
-| 4 | [03](specs/03-app-android.md) parte B | App: planificar un día, descanso, plan lleno, pestaña Racha, alarma de planificar, perfil básico |
-| | | **Desde aquí Jesús la usa todos los días** |
-| 5 | [04](specs/04-misiones-semana.md) | Misiones desde Claude y en la app. Pestaña Semana |
-| 6 | [06](specs/06-habitos.md) | Hábitos: definirlos, verlos en Hoy, marcarlos |
-| 7 | [07](specs/07-horas-areas.md) | Hoy por horas. Crear, cambiar y eliminar áreas |
-| 8 | [05](specs/05-contexto-alarmas.md) | Contexto para Claude y que una tarea suene a su hora |
-| 9 | — | Arreglos con lo que salió del uso real. Ninguna función nueva |
+| Día | Spec | Qué se puede probar al final | Estado al 31 de diciembre |
+|---|---|---|---|
+| 1 | [01](specs/01-servicio-mcp.md) | Jesús suelta, anota en cualquier fecha (con hora si la dice) y confirma mañana desde Claude | **Hecha.** En la nube desde el 21 de diciembre; Claude se conectó esa misma madrugada |
+| 2 | [02](specs/02-racha.md) | Jesús invita a un compañero con un código. Los dos confirman y ven la racha | **Hecha** (racha de dos, por invitación). Prueba diaria: pendiente |
+| 3 | [03](specs/03-app-android.md) parte A | App: entrar, capturar, Hoy en lista, completar, Inbox con la hoja ¿Cuándo? y Para después | **Hecha en la app.** Falta probar en un teléfono real |
+| 4 | [03](specs/03-app-android.md) parte B | App: planificar un día, descanso, plan lleno, pestaña Racha, alarma de planificar, perfil básico | **Hecha en la app.** Falta probar en un teléfono real |
+| | | **Desde aquí Jesús la usa todos los días** | |
+| 5 | [04](specs/04-misiones-semana.md) | Misiones desde Claude y en la app. Pestaña Semana | **Parcial.** Solo la pestaña Semana (28 de diciembre). Misiones: congeladas, no construidas |
+| 6 | [06](specs/06-habitos.md) | Hábitos: definirlos, verlos en Hoy, marcarlos | **Congelada** desde el 27 de diciembre. No construida |
+| 7 | [07](specs/07-horas-areas.md) | Hoy por horas. Crear, cambiar y eliminar áreas | **Parcial.** Solo las áreas (spec 15, 31 de diciembre). Hoy por horas: congelado |
+| 8 | [05](specs/05-contexto-alarmas.md) | Contexto para Claude y que una tarea suene a su hora | **Hecha:** la alarma de cada tarea. El contexto para Claude llegó con la spec 16. Falta probar en un teléfono real |
+| 9 | — | Arreglos con lo que salió del uso real. Ninguna función nueva | **En curso.** Las specs 08 a 15 están abajo |
 
 Si algo se atrasa, se corren la spec 05 y después la 07, en ese orden. Las
 specs 01 a 04 no se recortan. Eso incluye crear una misión sencilla desde
-la app.
+la app. (Esta regla es del 19 de diciembre; las specs 04, 06 y 07 se
+congelaron el 27.)
+
+**Specs 08 a 17, estado al 31 de diciembre de 2026** (según cada spec y
+`pruebas/REGISTRO.md`):
+
+- **08 lista simple:** aprobada el 27 de diciembre. Hecha en la base y en la
+  app (prioridad, una sola lista, semana).
+- **09 enfoque:** pedida por Jesús el 28 de diciembre. Hecha en la base
+  (sesiones de enfoque) y en la app (pantalla de enfoque y modo mesa).
+- **10 web Mac:** propuesta. No se construye hasta el sí de Jesús.
+- **11 carga:** sí de Jesús el 28 de diciembre. Hechos en la app los pasos
+  2, 3 y 5. Faltan el 1 y el 4 (se miden en el teléfono) y tres arreglos de
+  la base.
+- **12 avisos de la racha y mínimo de 3:** en la nube y en la app 0.4.0
+  (30 de diciembre). Falta probarla a diario.
+- **13 racha en grupo:** su regla la reemplaza la 17.
+- **14 cuenta regresiva y mesa:** hecha en la app 0.5.0 (30 de diciembre).
+  Falta usarla a diario en la tablet.
+- **15 vistas, áreas y gestos:** en la nube y en la app 0.6.0 (31 de
+  diciembre). Falta usarla a diario.
+- **16 conector, las cinco conversaciones:** pedida por Jesús el 31 de
+  diciembre, como lo primero. Hecha y probada en local. Falta subirla a la nube.
+- **17 racha en grupo con vidas:** la regla la decidió Jesús el 31 de
+  diciembre. Faltan dos respuestas suyas para construirla.
 
 El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
 están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están
@@ -457,7 +499,8 @@ escritas en las specs, con su motivo, y Jesús las cambia cuando quiera.
 idea es que podamos tener listo el proyecto este finde para organizarme".
 Lo que sale este fin de semana es lo que ya está programado: la spec 01,
 usada desde Claude en el teléfono. La app viene después. Lo único que
-falta para eso es crear el proyecto de Supabase en la nube (decisión 5).
+falta para eso era crear el proyecto de Supabase en la nube (decisión 5),
+y ya está hecho desde el 21 de diciembre.
 
 Antes de programar la app hay que tener listo el entorno de Android.
 
@@ -470,7 +513,9 @@ Codex según la documentación que revisó; Claude no lo comprobó.
    a la prueba del código por correo: ya no hace falta un servicio de
    correo.
 2. **La clave del conector.** Que el conector acepte la clave `isk_…` y la
-   compruebe antes de tocar cualquier dato.
+   compruebe antes de tocar cualquier dato. **Hecha el 21 de diciembre:**
+   sin clave o con clave falsa responde 401, y desde Claude responde
+   (`pruebas/REGISTRO.md`).
 3. **La alarma en el teléfono real:** bloqueado, desbloqueado, con el
    permiso rechazado, después de reiniciar, sin internet, habiendo
    confirmado antes desde Claude y cerca de medianoche.
@@ -487,7 +532,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 2 | ¿Hora límite de la racha? | **Decidido: 11:59 pm de la noche anterior** |
 | 3 | ¿Hay días de descanso? | Decidió Claude: sí, "mañana descanso" cuenta como cumplido. Por qué: Jesús quiere poder descansar sin culpa y sin perder la racha. Tras la auditoría de Codex quedó escrito cómo: se declara en Planificar mañana, hasta las 11:59 pm; un día vacío nunca cuenta como descanso; sin cuotas |
 | 4 | ¿El compañero usa su propia cuenta de Claude? | Decidió Claude: sí, una gratis y separada. Por qué: cada uno ve solo lo suyo. Vale para Julio y para cualquier compañero |
-| 5 | ¿Dónde vive el servicio? | **Supabase.** Ya no se espera la cuenta de Julio. **Decidido por Jesús (2026-12-19): por ahora solo en Docker, en su PC** ("solo seguir con docker por ahora. luego crearé otro proyecto de supabase"). El proyecto en la nube lo crea él después. Hasta entonces no se puede usar desde el teléfono; sí desde Claude en la misma PC |
+| 5 | ¿Dónde vive el servicio? | **Supabase.** Ya no se espera la cuenta de Julio. **Decidido por Jesús (2026-12-19): por ahora solo en Docker, en su PC** ("solo seguir con docker por ahora. luego crearé otro proyecto de supabase"). El proyecto en la nube lo crea él después. **Creado el 21 de diciembre** (us-east-1, cuenta aparte de Tindivo). Lo de arriba sobre Docker es del 19 de diciembre |
 | 6 | ¿Cuánta recompensa en la primera versión? | Decidió Claude: la mínima (animación corta del check, vibración y "Listo por hoy"). Por qué: Jesús la pidió "dopamínica" y cuesta poco. Sin sonidos propios |
 | 7 | ¿Nombre del objeto con fecha fija? | **Decidido: Misión** |
 | 8 | ¿Cómo se ve? | **Decidido: "Tarjetas suaves" con barra de abajo plana** |
@@ -499,7 +544,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 14 | ¿Poner hora hace sonar una alarma? | **Decidido por Jesús (2026-12-22): sí.** Viene prendida al poner la hora, en la app y desde Claude, y se apaga con un toque. Por qué: sin aviso, la app no le decía qué hacer. Antes Claude había decidido que no, para que no sonara demasiado; si pasa, se revisa |
 | 15 | ¿Lo primero es lo que elegí o lo de la hora más temprana? | Decidió Claude: lo que elegí. Por qué: una reunión a las 8 am no es lo más importante del día solo por ser temprano |
 | 16 | Si muevo de día una tarea con hora | Decidió Claude tras la auditoría de Codex: conserva la hora. Si allá está ocupada, la app pregunta: "Cambiar hora", "Mover sin hora" o "Cancelar". Por qué: antes llegaba sin hora con un aviso; si no lo leías, perdías una llamada con alarma |
-| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
+| 17 | Si dos tareas coinciden | **Decidido por Jesús (2026-12-19): no se permite. Cambiado el 27 de diciembre (spec 08): se guardan y la app avisa.** Una cosa a la vez. La app avisa y pide otra hora. **Los hábitos con hora también ocupan su rato** (decidido por Jesús). Decidió Claude: el hábito tiene duración como una tarea, media hora por defecto. Decidió Claude tras la auditoría de Codex: el aviso trae la salida ("Ver esa tarea"), dos tareas pegadas valen, un rato no pasa de medianoche y las horas sugeridas son siempre ratos libres. Por qué: una reunión que se alarga no debe obligar a rearmar el día |
 | 18 | ¿Los hábitos cuentan para el plan, la racha o la semana? | Decidió Claude: no. Son como tareas en el tiempo (hora, duración, se acomodan hoy), pero no entran en el plan de 3. Por qué: no se eligen cada noche; llenarían los tres lugares. Tras la auditoría de Codex: sí cuentan para saber qué horas están ocupadas, y Semana lo dice ("3 hábitos con hora") |
 | 19 | ¿Cuántos hábitos y áreas? | Decidió Claude: 6 y 6. Por qué: obliga a elegir. (Antes decía que seis hábitos cabían en una fila de Hoy. Codex lo midió y no caben con el título: con 5 o 6, el título va arriba y los círculos debajo) |
 | 20 | ¿Claude pone horas y crea hábitos? | Decidió Claude: pone hora solo si Jesús la dice. Por qué: una hora inventada es una promesa que Jesús no hizo. **Los hábitos sí los crea y los marca desde Claude** (cambió con la decisión 32; antes solo los leía). Para los pasos de una misión puede proponer fechas, pero muestra el reparto y espera el sí |
@@ -507,7 +552,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 22 | ¿Cada hábito elige su ícono? | Decidió Claude: sí, opcional. Si no, usa el de su área |
 | 23 | ¿Un hábito es otra cosa o es una tarea? | **Decidido por Jesús (2026-12-19): es una tarea programada que se repite.** El de hoy se puede mover de hora o saltar, solo por hoy |
 | 24 | ¿La pestaña Hábitos muestra los siete días de cada hábito? | Decidió Claude tras la auditoría de Codex: no, en la primera versión. Por qué: son hasta 42 marcas con varios significados de color, y obliga a rehacer el pasado cada vez que se edita un hábito |
-| 25 | ¿Cuántas tareas hacen falta para confirmar hoy? | Decidió Claude tras la auditoría de Codex: una. El mínimo de dos es solo para mañana. Por qué: confirmar hoy no cambia la racha, y exigir dos deja bloqueado a quien solo quiere empezar |
+| 25 | ¿Cuántas tareas hacen falta para confirmar hoy? | Decidió Claude tras la auditoría de Codex: una. El mínimo de tres (30 de diciembre, spec 12) es solo para mañana. Por qué: confirmar hoy no cambia la racha, y exigir dos deja bloqueado a quien solo quiere empezar |
 | 26 | ¿Cómo se llega a las acciones de una tarea? | Decidió Claude tras la auditoría de Codex: tocando su título. Mantener presionado queda como atajo. Por qué: lo que está escondido detrás de un gesto no se encuentra |
 | 27 | ¿Se elimina deslizando? | **Cambiado por Jesús el 30 de diciembre de 2026: sí, a la izquierda (spec 15).** Antes, decidió Claude tras la auditoría de Codex: no. Solo desde el menú, con "Deshacer". Por qué: dos formas de borrar y ninguna con vuelta atrás segura |
 | 28 | Si una tarea choca con un hábito, o un hábito nuevo con tareas ya anotadas | Decidió Claude tras la auditoría de Codex: el hábito queda sin hora ese día y sigue apareciendo. Un hábito ya no se rechaza entero por una cita suelta. Por qué: una cita de un día no puede volverse un problema de todos los días. Desde la decisión 31 ya ni siquiera hay que elegirlo: pasa solo, con aviso |

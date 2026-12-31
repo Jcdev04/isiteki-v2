@@ -89,16 +89,15 @@ tiene datos reales, con los datos de conexión fuera del repositorio. Cada archi
   ni `db reset --linked` contra un proyecto real.
 - `config.toml` deja prendido el proveedor de correo para esas cuentas.
   **Nunca** se corre `supabase config push` con este archivo tal cual.
-  Cuando exista el proyecto real, se agrega un bloque `[remotes.<nombre>]`
-  con su `project_id` y `auth.email.enable_signup = false`, y la entrada
-  es solo con Google.
+  En la nube no se usa un bloque `[remotes.<nombre>]`: la configuración se
+  hizo con la API de Supabase (ver "El proyecto en la nube" abajo).
 - La app real no trae la entrada con cuentas de prueba: ese código vive en
   `android/app/src/debug/` y no se compila en la versión de publicación.
 
 ### Paso obligatorio antes de subir a la nube
 
-Hoy esto depende de que alguien lea este aviso. El día que exista el
-proyecto, antes de subir nada:
+Estos cuatro pasos ya se hicieron con el proyecto de la nube (ver abajo).
+Para cualquier proyecto nuevo, antes de subir nada:
 
 1. Poner la configuración de la nube aparte (`[remotes.<nombre>]`), con el
    correo y contraseña apagados. Solo Google.
@@ -121,7 +120,9 @@ hicieron así:
    apagados, anónimas y teléfono apagados. Por eso no hay bloque
    `[remotes]` en `config.toml`, y **`supabase config push` sigue
    prohibido**.
-2. `supabase db push` subió las cuatro migraciones, sin `seed.sql`.
+2. `supabase db push` subió las migraciones, sin `seed.sql`. Al 31 de
+   diciembre de 2026 están en la nube las 17 que hay en `migrations/`
+   (`pruebas/REGISTRO.md`, "En la nube").
 3. y 4. Comprobado y anotado en `pruebas/REGISTRO.md` ("En la nube").
 
 El token de acceso de Supabase vive fuera del repositorio, en

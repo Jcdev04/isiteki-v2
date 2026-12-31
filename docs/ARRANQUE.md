@@ -1,7 +1,8 @@
 # Arranque: dónde está todo y qué sigue
 
-Estado al 19 de diciembre de 2026, en la noche. Lo mantiene la sesión de
-diseño. Si algo aquí no coincide con una spec, vale la spec.
+Estado al 31 de diciembre de 2026. Las secciones "Lo que pidió Jesús" y
+"Quién hace qué" son del 19 y 20 de diciembre. Si algo aquí no coincide con
+una spec o con el código, vale la spec o el código.
 
 ## Lo que pidió Jesús, en orden
 
@@ -27,16 +28,15 @@ diseño. Si algo aquí no coincide con una spec, vale la spec.
   arreglos de la revisión de Codex.
 - `spec/02-racha`: sale de la anterior. Tiene la spec 02 **y** los cuatro
   arreglos de la spec 01.
-- `spec/03-app`: sale de `spec/02-racha`. La app Android, empezada el 19 de
-  diciembre en la noche porque Jesús pidió seguir programando todo en
-  local. Es la rama al día. Codex la revisó cinco veces (informes 8 a
-  12); la última recomendó empezar a usarla con una sola cuenta. Según la
-  PC: Hoy, Inbox, Para después, Un día, Racha, Perfil, cola sin
-  conexión, abrir sin internet, confirmar con mala conexión y alarma de
-  planificar, probadas en emulador y tablet contra Docker. Falta: horas
-  sugeridas y aviso de hora ocupada en ¿Cuándo?, "Deshacer" del reemplazo,
-  y probar en el teléfono de Jesús la alarma y entrar con Google.
-- PR #1 (`spec/02-racha` → `main`): abierto, esperando que Jesús lo una.
+- `spec/03-app`: sale de `spec/02-racha`. La app Android. Codex la revisó
+  cinco veces (informes 8 a 12). Hoy la app va en la 0.6.0 (`versionCode`
+  7). El estado de cada spec está en `02-producto.md`, "Orden de
+  construcción".
+- `develop`: donde está todo lo hecho (la app va en 0.6.0). `main` no se
+  ha unido: lo decide Jesús.
+- Rama de esta revisión de documentos: `spec/16-conector`.
+- PR #1 y #2: cerrados, los reemplaza el PR #3 (`develop` → `main`),
+  abierto y esperando el sí de Jesús.
 - Copias: en la Mac de Jesús (documentos) y en su PC (código).
 
 Para clonarlo:
@@ -73,22 +73,20 @@ PR y con el sí de Jesús.
   urgentes están hechos, según la PC. Nadie revisó el código de la spec
   02.
 
-## Sigue, en este orden
+## Sigue, en este orden (al 31 de diciembre)
 
-1. **Jesús une el PR #1** (conector y racha) a `main`. Después la PC abre
-   el de `spec/03-app`.
-2. **El proyecto de Supabase en la nube lo crea Jesús.** Dijo: "solo
-   seguir con docker por ahora. luego crearé otro proyecto de supabase".
-   Hasta entonces no hay prueba desde el teléfono ni desde Claude. No se
-   crea nada sin él. Al crearlo: los cuatro pasos de `supabase/README.md`
-   (solo Google, sin cuentas ficticias) y la regla 6 de `REGLAS.md`.
-3. **La prueba real:** Jesús, desde Claude en su teléfono, dice "ya
-   terminé lo del banco, mueve lo de Víctor para mañana y dime qué hago
-   ahora". Y en su teléfono: la alarma y entrar con Google.
-4. Lo que quedó de la app: horas sugeridas y hora ocupada en ¿Cuándo?,
-   "Deshacer" del reemplazo, y lo de "otra cuenta en el mismo teléfono"
-   antes de que alguien más la use (informe 12).
-5. Después, la spec 04 (semana y misiones).
+1. **El proyecto de Supabase en la nube existe desde el 21 de diciembre**
+   (us-east-1, cuenta aparte de Tindivo). Las 17 migraciones están subidas
+   y el conector `mcp` está desplegado. Detalle en `supabase/README.md` y
+   `pruebas/REGISTRO.md`, "En la nube".
+2. **Usar la 0.6.0 unos días** y anotar lo que moleste.
+3. **Unir `develop` a `main`** con un PR, con el sí de Jesús.
+4. **Probar en un teléfono real.** `pruebas/REGISTRO.md` dice que la app
+   se probó en emulador y tablet, y que falta el teléfono: las alarmas de
+   planificar y de cada tarea. Entrar con Google espera el proyecto de
+   Google (ver `android/README.md`).
+5. **Subir el conector de la spec 16** a la nube, y después la **racha en
+   grupo con vidas** (spec 17), que espera dos respuestas de Jesús. Hábitos y misiones (specs 06 y 04) siguen congelados.
 
 ## Lee antes de programar
 

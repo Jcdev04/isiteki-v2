@@ -1,6 +1,8 @@
 # 3. Arquitectura
 
-Versión 5 (2026-12-19). Incluye las auditorías de Codex (ver
+Versión 5 (2026-12-19), revisada el 31 de diciembre de 2026 contra
+`supabase/migrations/` y `supabase/functions/mcp/index.ts`. Lo que cambió
+desde entonces va marcado donde cambia. Incluye las auditorías de Codex (ver
 `AUDITORIA.md`), Misiones, tareas anotadas en cualquier fecha y lo que
 Jesús pidió al ver el diseño: hora en las tareas, hábitos y áreas que se
 pueden cambiar. La cuarta auditoría completó las reglas de las horas, del
@@ -31,15 +33,18 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 
 | Tabla | Qué guarda |
 |---|---|
-| `profiles` | Una fila por persona: nombre, zona horaria, texto de contexto |
+| `profiles` | Una fila por persona: nombre, zona horaria, texto de contexto (hasta 4 000 caracteres) y la frase "antivision" de la pantalla de enfoque (hasta 240) |
 | `areas` | Áreas de cada persona: nombre, color, ícono, orden y `is_work` (si es el área de trabajo). Hasta 6 |
 | `tasks` | Las tareas |
-| `missions` | Las misiones: título, fecha fija, área y cuándo se cumplió |
-| `habits` | Los hábitos: título, área, ícono opcional, qué días se repite (`days`), hora opcional (`start_time`), duración (`duration_min`), orden, desde qué día existe (`starts_on`) y desde cuándo dejó de repetirse (`ended_on`). Hasta 6 activos |
-| `habit_checks` | Una fila por hábito y fecha en que pasó algo. Puede ser una fecha futura. Guarda `done` (hecho), `skipped` (saltado), `start_time` (otra hora, solo ese día) y `no_time` (ese día va sin hora **porque la persona lo pidió**; un cruce con una tarea no se guarda aquí) |
+| `day_picks` | Qué tareas se eligieron para cada día, para comparar con lo que se hizo (spec 16) |
+| `focus_sessions` | Sesiones de enfoque (spec 09): una abierta a la vez por persona, en qué parte va y cuándo termina. La ven todos los aparatos de la persona |
+| `missions` | **No construida** (spec 04, congelada desde el 27 de diciembre). No existe en las migraciones |
+| `habits` | **No construida** (spec 06, congelada). Lo que sigue describe el diseño: título, área, ícono opcional, qué días se repite (`days`), hora opcional (`start_time`), duración (`duration_min`), orden, desde qué día existe (`starts_on`) y desde cuándo dejó de repetirse (`ended_on`). Hasta 6 activos |
+| `habit_checks` | **No construida** (spec 06). Diseño: una fila por hábito y fecha en que pasó algo. Puede ser una fecha futura. Guarda `done` (hecho), `skipped` (saltado), `start_time` (otra hora, solo ese día) y `no_time` (ese día va sin hora **porque la persona lo pidió**; un cruce con una tarea no se guarda aquí) |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día: a qué hora exacta se confirmó (`confirmed_at`) y si fue un descanso (`rest`) |
 | `duos` | Una pareja de racha: dos personas cualesquiera, desde qué día (`starts_on`) y hasta cuándo (`ended_on`). Una persona tiene como máximo una sin terminar |
-| `duo_invites` | Invitaciones a ser compañero: quién invitó, la huella del código, cuándo vence, quién aceptó y si se anuló |
+| `duo_invites` | Invitaciones a ser compañero: quién invitó, la huella del código, cuándo vence (7 días), quién aceptó y si se anuló |
+| `duo_invite_attempts` | Intentos de aceptar una invitación. Hasta 5 por persona en una hora |
 | `mcp_tokens` | Claves del conector: solo su huella (SHA-256), de quién es y cuándo se revocó |
 | `requests` | Cada escritura ya atendida: persona, `request_id`, huella de lo que pidió y la respuesta que se dio. Sirve para que repetir una llamada no la ejecute dos veces. Se limpia sola a los 7 días |
 
@@ -48,13 +53,14 @@ Campos de una tarea:
 | Campo | Significado |
 |---|---|
 | `title` | El texto, tal como se soltó |
+| `priority` | De 1 (lo más importante) a 4 (lo normal). Por defecto 4. Desde el 27 de diciembre (spec 08) |
 | `area_id` | Área, puede estar vacía |
 | `place` | `inbox`, `day` o `later` |
 | `day` | Fecha en que está anotada, cuando `place = day`. Cualquier fecha |
 | `position` | Vacío si solo está anotada. 1, 2 o 3 si es una elegida del plan |
 | `last_position` | La posición que tenía cuando fue elegida. Sirve para devolverla a su lugar al deshacer o recuperar |
 | `start_time` | Hora del día a la que va, opcional. Solo cuando `place = day` |
-| `duration_min` | Cuánto dura, en minutos. Solo si hay `start_time`. Por defecto 60 |
+| `duration_min` | Cuánto dura, en minutos, de 15 en 15 (desde el 27 de diciembre; antes de 30 en 30). Con `start_time`, por defecto 60. Sin hora es opcional |
 | `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto sí (decisión 14) |
 | `mission_id` | Misión de la que es un paso, opcional |
 | `completed_at` | Cuándo se hizo |
@@ -97,9 +103,10 @@ una persona lea o cambie filas de otra (RLS).
 
 Es una sola regla, escrita una sola vez en el servicio.
 
-- **Dos tareas pendientes del mismo día no pueden ocupar el mismo rato.**
-  El rato va de `start_time` a `start_time` + `duration_min`.
-  `duration_min` es múltiplo de 30, mínimo 30. La hora se guarda con
+- **Desde el 27 de diciembre (spec 08), dos tareas pendientes del mismo día
+  pueden ocupar el mismo rato: se guardan y la respuesta avisa.** Antes se
+  rechazaba. El rato va de `start_time` a `start_time` + `duration_min`.
+  `duration_min` es múltiplo de 15, mínimo 15. La hora se guarda con
   minutos, sin segundos.
 - **Pegadas sí, cruzadas no.** Una que termina a las 11:00 y otra que
   empieza a las 11:00 se aceptan. Un cruce de un minuto se rechaza.
@@ -107,22 +114,20 @@ Es una sola regla, escrita una sola vez en el servicio.
   11:30 pm a 12:30 am se rechaza: "Elige una duración que termine hoy."
   La cuenta se hace con fecha más hora, no con la hora sola.
 - **Lo comprueba el servicio, no solo la app,** para que valga también
-  para Claude. Si choca con otra tarea pendiente, rechaza el cambio y
-  devuelve qué tarea lo ocupa, desde qué hora y hasta qué hora. Nadie
-  reacomoda nada.
-- **Comprobar y guardar es una sola operación protegida.** Si la app y
-  Claude piden la misma hora al mismo tiempo, una gana y la otra recibe el
-  aviso. Nunca quedan las dos guardadas. Cómo se garantiza (propuesta de
-  Codex, quinta auditoría):
+  para Claude. Si choca con otra tarea pendiente, guarda el cambio y la
+  respuesta (`warnings`) dice qué tarea lo ocupa, desde qué hora y hasta
+  qué hora. Nadie reacomoda nada.
+- **Guardar y comprobar van en una sola operación protegida.** Cómo se
+  garantiza (propuesta de Codex, quinta auditoría; el punto 2 cambió el 27
+  de diciembre):
   1. Toda escritura que toca el plan o las horas bloquea primero la fila
      de `profiles` de esa persona (`SELECT … FOR UPDATE`). Después lee,
      comprueba y guarda. Son dos personas: esperar unos milisegundos es
      más simple que bloquear por tarea y por fecha.
-  2. Además la base lo impide sola, con una restricción de exclusión
-     sobre las tareas con hora, pendientes y sin eliminar (rango `[)`,
-     para que dos pegadas valgan). Es diferida y se comprueba antes de
-     responder (`SET CONSTRAINTS … IMMEDIATE`), para poder dar un rechazo
-     que se entienda.
+  2. Desde el 27 de diciembre la base **ya no** impide que dos tareas con
+     hora se crucen: se quitó la restricción `tasks_no_overlap`. Lo que sí
+     impide sola es que dos elegidas ocupen la misma posición del mismo día
+     (`tasks_unique_position`).
   Si una llamada con varios cambios falla, se deshace entera.
 - **En una llamada con varios cambios se revisa el resultado final de
   todos juntos.** Intercambiar las horas de dos tareas en una sola llamada
@@ -139,7 +144,7 @@ Es una sola regla, escrita una sola vez en el servicio.
 
   | Qué se cruza | Qué pasa |
   |---|---|
-  | Tarea con tarea pendiente | Se rechaza |
+  | Tarea con tarea pendiente | Se guarda y se avisa (spec 08) |
   | Tarea con hábito pendiente | Se guarda la tarea y se avisa |
   | Hábito nuevo o cambiado con una tarea | Se guarda el hábito y se avisa |
   | Dos hábitos, en un día que comparten | Se rechaza |
@@ -150,14 +155,19 @@ Es una sola regla, escrita una sola vez en el servicio.
   hecha, desmarcar un hábito, recuperar un hábito saltado, confirmar un
   plan, y crear o cambiar pasos de una misión.
 - **Mover de día una tarea con hora:** si el rato está ocupado en el día
-  nuevo, el servicio rechaza y dice qué estorba. No la mueve sin hora por
-  su cuenta. Quien llama decide: otra hora, mover sin hora o no mover.
+  nuevo, el servicio guarda el cambio y la respuesta dice qué estorba (desde
+  el 27 de diciembre; antes rechazaba). No la mueve sin hora por su cuenta.
+  Quien llama decide: otra hora, mover sin hora o no mover.
   **Nunca se borra una hora ni se apaga `rings` sin que la persona lo
   elija.**
 - **Deshacer una tarea hecha** (`complete(id, false)`): si su rato ya lo
   ocupa otra cosa, vuelve sin hora y la respuesta lo dice.
 
 ### Hábitos
+
+> **Congelado desde el 27 de diciembre (spec 06) y no construido.** No hay
+> tablas de hábitos en `supabase/migrations/` ni herramientas para ellos en
+> el conector. Lo de esta sección es el diseño para cuando se descongele.
 
 - `habits.days` guarda los días de la semana en que toca (de lunes a
   domingo). "Todos los días" son los siete.
@@ -210,12 +220,18 @@ Es una sola regla, escrita una sola vez en el servicio.
 
 ## Funciones (las reglas)
 
+Las funciones de misiones y hábitos (`save_mission`, `mission`, `missions`,
+`save_habit`, `check_habit`, `adjust_habit_day`, `habits`, y sus partes en
+`day`, `week` y `summary`) describen specs congeladas: hoy no existen. Lo
+demás sí está en la base (en `app.op_*` y `app.run`, con los nombres de
+`supabase/migrations/`).
+
 | Función | Qué hace |
 |---|---|
 | `capture(items[])` | Crea tareas. Cada una con título, área opcional, día opcional, hora y duración opcionales (solo con día) y `client_id`. Sin día va al Inbox. No duplica un `client_id` repetido. **Todas las de una llamada se guardan juntas o ninguna** |
 | `organize(changes[])` | Cada cambio dice su acción: `editar` (título, área, duración, si suena), `mover` (lugar, día, hora; quitar la hora), `elegir`, `sacar`, `reemplazar` (elegidas, con su posición), `eliminar` o `recuperar`. Las elegidas solo se tocan en un día que ya tiene confirmación; no vuelve a confirmar. Todos los cambios de una llamada se aplican juntos o ninguno |
 | `complete(id, done)` | Marca hecha o deshace. Al deshacer respeta el límite de 3 y el rato ocupado (ver abajo) |
-| `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Fija las elegidas en orden y confirma. Con `rest` confirma un descanso para mañana, sin tareas |
+| `plan_day(day, task_ids[], rest)` | Solo hoy o mañana. Fija las elegidas en orden y confirma. Para mañana, mínimo 3 tareas (desde el 30 de diciembre). Con `rest` confirma un descanso para mañana, sin tareas |
 | `candidates(day)` | Las candidatas para ese día, en el orden de abajo |
 | `day(date)` | Todo lo de una fecha: tareas en orden (también las hechas), misiones, los hábitos de ese día con su hora efectiva, la confirmación propia (`confirmed_at`, `rest`), el estado de Hoy (sin plan, con plan, listo) y, si se pide una duración, los ratos libres donde cabe entera |
 | `inbox()` y `later()` | El Inbox, lo más nuevo arriba, y Para después |
@@ -254,9 +270,9 @@ Reglas del plan:
 
 - El límite de 3 cuenta solo **elegidas pendientes** del día. Las anotadas
   no tienen límite.
-- **Para confirmar mañana hacen falta 2 tareas, o un descanso.** Para
-  confirmar hoy basta 1. El mínimo se exige solo al confirmar, no en cada
-  reajuste.
+- **Para confirmar mañana hacen falta 3 tareas, o un descanso** (desde el
+  30 de diciembre, spec 12; antes eran 2). Para confirmar hoy basta 1. El
+  mínimo se exige solo al confirmar, no en cada reajuste.
 - **`day_plans` guarda solo la primera confirmación.** Meter, sacar o
   reemplazar elegidas después (con `organize`) no la toca ni la repite.
 - **La confirmación y el plan de ahora son dos cosas.** `day_plans` es el
@@ -418,9 +434,9 @@ Reglas del plan:
 - **Un aviso honesto:** quien administra el proyecto de Supabase puede ver
   los datos de todas las personas desde su panel, aunque la app y el
   conector no se los muestren. Ahora que cualquiera puede tener cuenta
-  esto pesa más. Por eso el proyecto va a nombre de Jesús y separado de
-  Tindivo (lo recomendó Codex). Cuál proyecto, no está decidido
-  (decisión 5).
+  esto pesa más. Por eso el proyecto va en una cuenta de Supabase aparte de
+  la de Tindivo (lo recomendó Codex). Eso ya está hecho desde el 21 de
+  diciembre (decisión 5; detalle en `supabase/README.md`).
 - La clave se genera una vez al crear la cuenta, se muestra una vez y en la
   base solo queda su huella. Se puede revocar y generar otra.
 
@@ -437,7 +453,7 @@ su quinta auditoría, corrigió tres y agregó cinco.
    Claude. Lo que depende del aparato se queda en el teléfono: entrar a la
    cuenta, las alarmas, la cola sin conexión y las preferencias de la
    pantalla.
-2. **Pocas herramientas, una por intención.** No una por tabla. Son doce
+2. **Pocas herramientas, una por intención.** No una por tabla. Hoy son diez
    (tabla de abajo). No hay un número máximo: lo que se mira es si Claude
    entiende cuál usar y con qué datos.
 3. **Cada respuesta trae lo que cambió.** Las tareas tocadas, también las
@@ -500,18 +516,17 @@ fecha ni de posición.
 |---|---|---|
 | 01 | `agregar_tareas`, `listar_tareas`, `organizar_tareas`, `completar_tarea`, `planificar_dia` | 5 |
 | 02 | `ver_racha`, `companero_racha` | 7 |
-| 04 | `guardar_mision` | 8 |
-| 05 | `guardar_perfil` (nombre y contexto) | 9 |
-| 06 | `guardar_habito`, `ajustar_habito` | 11 |
-| 07 | `guardar_area` | 12 |
+| 16 | `enfoque`, `guardar_perfil` (nombre, contexto y antivisión), `guardar_area` | 10 |
+| 04 y 06, congeladas | `guardar_mision`, `guardar_habito`, `ajustar_habito`: no existen | |
 
 `listar_tareas` es la única que lee. Sus vistas, por spec:
 
 | Spec | Vistas |
 |---|---|
-| 01 | `resumen`, `inbox`, `dia`, `despues`, `candidatas`, `areas`, `perfil` |
-| 04 | `semana`, `misiones`, `mision` |
-| 06 | `habitos` |
+| 01 | `resumen`, `inbox`, `dia`, `candidatas`, `eliminadas`, `areas`, `perfil` |
+| 08 | `semana` |
+| 16 | `ahora`, `revision`; y `dia` con `finished` |
+| 04 y 06, congeladas | `misiones`, `mision`, `habitos`: no existen |
 
 Las vistas `areas` y `perfil` nacen en la spec 01 porque Claude necesita
 saber qué áreas existen para usarlas. Las columnas `icon` y `position` de
@@ -526,7 +541,9 @@ suena dentro de la próxima hora: conviene abrir la app.
 
 - Kotlin y Jetpack Compose con componentes estándar, un solo módulo.
 - Habla con Supabase por HTTP. Inicia sesión con Google (decisión 36).
-  Ya no hay código por correo.
+  Ya no hay código por correo. Mientras no exista el proyecto de Google, la
+  versión de publicación entra con correo y contraseña (ver
+  `supabase/README.md`).
 - **Guarda en el teléfono solo tres cosas:** la última copia de lo que se
   ve (para abrir al instante), una cola de capturas pendientes y las
   preferencias de esta pantalla: hora de la alarma de planificar, desde qué
@@ -575,9 +592,10 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 ## Pruebas
 
 - **Reglas:** pruebas en SQL para cada función. Es donde está el riesgo.
-  En especial: dos pedidos a la vez por la misma hora (gana uno solo),
-  varios cambios juntos, deshacer con el plan lleno y el cruce de
-  medianoche.
+  En especial: dos pedidos a la vez sobre el mismo plan (gana uno solo; el
+  segundo ve lo guardado por el primero), varios cambios juntos, deshacer
+  con el plan lleno y el cruce de medianoche. Corrida del 31 de diciembre
+  de 2026: 377 pruebas SQL en 20 archivos, todas bien (`pruebas/REGISTRO.md`).
 - **Dónde corren las pruebas SQL.** Si la computadora que programa tiene
   Docker, en la base local de Supabase. Si no, con `pg_prove` y pgTAP
   contra la base del proyecto: cada prueba usa personas ficticias y
@@ -590,38 +608,38 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 - **Conector:** una prueba de punta a punta por herramienta, las pruebas
   cruzadas de privacidad con dos cuentas ficticias, y las frases reales
   de Jesús.
-- **App:** pruebas solo de la cola de capturas, de cuándo suena una
-  alarma y de dónde cae cada bloque en la vista por horas. Lo demás se
-  prueba en el teléfono de Jesús.
+- **App:** pruebas unitarias en `android/app/src/test/`. La corrida del 31
+  de diciembre de 2026 dio 132, todas bien (`pruebas/REGISTRO.md`). Lo que
+  esas pruebas no cubren se prueba en el teléfono de Jesús.
 
 ## Riesgos y cosas por resolver
 
-1. **Dónde vive el servicio.** Supabase. Las pruebas corren en la base
-   local con Docker (Jesús, 2026-12-19: "las pruebas hazlo desde supabase
-   docker"). **El proyecto en la nube todavía no existe:** Jesús decidió
-   seguir solo con Docker por ahora y crear otro proyecto después ("luego
-   crearé otro proyecto de supabase"). Es lo único que impide usar Isiteki
-   desde el teléfono. Ya no se espera la cuenta de Julio. **Ojo:** la
-   base de Docker es de pruebas; si se usa con tareas reales, no se
-   reinicia, y hay que pasar esos datos al proyecto nuevo.
-2. **Esta Mac no tiene Java ni el SDK de Android.** Hay que instalarlos
-   antes del día 3.
-3. **Pantalla completa de la alarma.** Android puede pedir permisos para
-   alarmas exactas y, con el teléfono desbloqueado, mostrar un aviso grande
-   en vez de pantalla completa. Según Codex también puede quitar el
-   permiso y cancelar alarmas ya programadas. **Se prueba en el teléfono
-   real antes del día 3,** no el día 4: bloqueado, desbloqueado, permiso
-   rechazado, reinicio, sin internet, confirmación previa desde Claude y
-   cerca de medianoche.
-4. **Primera prueba técnica del día 1:** conectar un conector mínimo desde
-   Claude con la clave, antes de escribir el resto. Incluye comprobar que
-   la función de Supabase acepta la clave propia de Isiteki y la valida
-   antes de tocar cualquier dato (según Codex, esas funciones comprueban
-   por defecto otro tipo de credencial).
+1. **Dónde vive el servicio.** Supabase. **Resuelto el 21 de diciembre:** el
+   proyecto de la nube existe (us-east-1, plan gratis, en una cuenta de
+   Supabase aparte de la de Tindivo). Están subidas las 17 migraciones y
+   desplegado el conector `mcp` (`pruebas/REGISTRO.md`, "En la nube"). Los
+   datos de uso real van a la nube. **Ojo:** la base de Docker es de
+   pruebas; no se reinicia si tiene datos de uso.
+2. **Java y el SDK de Android.** **Resuelto:** la app ya se compila y se
+   prueba en la PC (ver `android/README.md`).
+3. **Pantalla completa de la alarma.** **Pendiente al 31 de diciembre.**
+   Android puede pedir permisos para alarmas exactas y, con el teléfono
+   desbloqueado, mostrar un aviso grande en vez de pantalla completa. Según
+   Codex también puede quitar el permiso y cancelar alarmas ya programadas.
+   Las pruebas en tablet están hechas; falta la prueba en un **teléfono**
+   real: bloqueado, desbloqueado, permiso rechazado, reinicio, sin internet,
+   confirmación previa desde Claude y cerca de medianoche.
+4. **Primera prueba técnica del conector.** **Hecha el 21 de diciembre:** el
+   conector responde desde Claude, y sin clave o con clave falsa responde
+   401 (`pruebas/REGISTRO.md`). Según Codex, las funciones de Supabase
+   comprueban por defecto otro tipo de credencial; por eso `verify_jwt` está
+   apagado solo para `mcp`.
 5. **Entrar con Google.** Reemplaza al código por correo (decisión 36),
-   así que ya no hace falta un servicio de correo. Falta comprobar al
-   construir la app: crear las credenciales de Google, el inicio de sesión
-   en Android, y que una cuenta creada a mano con el mismo correo quede
-   unida a la de Google y no duplicada. **El registro queda abierto:**
-   cualquiera con Google puede crear cuenta, así que las pruebas de
-   privacidad pesan más.
+   así que ya no hace falta un servicio de correo. **Pendiente:** según
+   `android/README.md`, falta el proyecto de Google. Mientras tanto, la
+   versión de publicación entra con correo y contraseña (ver
+   `supabase/README.md`). Falta comprobar: las credenciales de Google, el
+   inicio de sesión en Android, y que una cuenta creada a mano con el mismo
+   correo quede unida a la de Google y no duplicada. **El registro queda
+   abierto:** cualquiera con Google puede crear cuenta, así que las pruebas
+   de privacidad pesan más.
