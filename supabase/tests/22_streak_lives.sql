@@ -74,6 +74,9 @@ select pg_temp.nights('2027-02-07', '2027-02-07', false);
 select ok(tests.w(tests.beto(), 'plan_day', '{"day":"2027-02-07","rest":true}') ->> 'message'
   like '%¡Los dos cumplieron! Racha: 7 días. ¡Logro nuevo: 7 días juntos!', 'the one who completes it hears it at once');
 select is(jsonb_array_length(pg_temp.s(tests.ana()) -> 'achievements'), 2, 'and both have it');
+select tests.at('2027-02-07 09:00:00');
+select ok(tests.w(tests.beto(), 'plan_day', jsonb_build_object('day', '2027-02-07', 'task_ids', jsonb_build_array(tests.task(tests.beto(), '{"title":"Hoy"}')))) ->> 'message' not like '%Logro nuevo%', 'the next day it is not new any more');
+select tests.at('2027-02-06 10:00:00');
 select is(app.run(tests.ana(), 'home', '{}') #>> '{summary,streak,lives}', '4', 'the app gets the lives when it opens');
 
 -- ------------------------------------------------- a pair from before the rule

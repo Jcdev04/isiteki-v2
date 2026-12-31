@@ -72,6 +72,9 @@ object Setup {
         need.ways.any { way -> runCatching { c.startActivity(way) }.isSuccess }
     }
 
+    /** The app was just called for something else: the next time in front, it does not ask. */
+    var quiet = false
+
     /** By itself only while something is missing that was not left for later. */
     fun asks(needs: List<Need>, later: Set<String>) = needs.any { !it.ok && it.id !in later }
     fun later(c: Context): Set<String> = prefs(c).getStringSet("later", emptySet()).orEmpty()

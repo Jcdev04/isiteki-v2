@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
         dayOf(intent)?.let { dayFromAlarm = it }
         openFocus(intent)
         openTask(intent)
+        // Something was asked for, and it goes first: the sheet of the permissions leaves, and this once does not ask.
+        if (dayFromAlarm != null || taskFromAlarm != null || intent.getBooleanExtra(Focusing.EXTRA_OPEN, false)) { Setup.quiet = true; Store.get(this).setupOpen = false }
     }
 
     /** Another app may open this one with anything written in it: only a real date counts. */
@@ -132,12 +134,13 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     // Each time the app is in front again (from the settings, or from the bar where the phone is silenced), and when today's alarms change.
     val inFront = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(inFront, TaskAlarm.changes) { alarmProblem = PlanAlarm.problem(context) }
-    // The permissions, asked in one sheet when opening. Not over a day or a task that an alarm just opened.
+    // The permissions, asked in one sheet when opening. Not over a focus, nor a day or a task that an alarm just opened.
     // Read on each return, not by the focus: with the sheet open the focus is the sheet's.
     var needs by remember { mutableStateOf(emptyList<Setup.Need>()) }
     LifecycleResumeEffect(Unit) {
         needs = Setup.needs(context)
-        if (dayFromAlarm == null && taskFromAlarm == null && Setup.asks(needs, Setup.later(context))) store.setupOpen = true
+        val quiet = Setup.quiet.also { Setup.quiet = false }   // said by onNewIntent: this block still sees the values it began with
+        if (!quiet && dayFromAlarm == null && taskFromAlarm == null && Focusing.now == null && Setup.asks(needs, Setup.later(context))) store.setupOpen = true
         onPauseOrDispose { }
     }
     if (store.setupOpen) SetupSheet(needs, onOpen = { Setup.open(context, it) }) { Setup.leave(context, needs); store.setupOpen = false }
@@ -181,7 +184,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
             when (inner) {
                 Inner.Focus -> {}
                 Inner.Day -> DayScreen(store, day, onBack = { inner = Inner.None })
-                Inner.Profile -> ProfileScreen(store, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect }, onHistory = { fromProfile = true; inner = Inner.History })
+                Inner.Profile -> ProfileScreen(store, needs.count { !it.ok }, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect }, onHistory = { fromProfile = true; inner = Inner.History })
                 Inner.History -> HistoryScreen(store, onBack = ::back)
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
@@ -236,10 +239,12 @@ fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?, missing: Int = 0) {
         }
     }
     // An alarm that cannot ring must never be a surprise at night.
-    val say = if (missing > 0) "Tus alarmas pueden fallar: falta${if (missing == 1) " 1 permiso" else "n $missing permisos"}." else alarmProblem?.text
+    // What the sheet does not ask for (the phone in silence, today) goes before what it does.
+    val sheet = missing > 0 && alarmProblem?.permission != false
+    val say = if (sheet) "Tus alarmas pueden fallar: falta${if (missing == 1) " 1 permiso" else "n $missing permisos"}." else alarmProblem?.text
     if (say != null) {
         Text(say + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
-            .background(C.streakBg).clickable { if (missing > 0) store.setupOpen = true else runCatching { context.startActivity(alarmProblem?.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
+            .background(C.streakBg).clickable { if (sheet) store.setupOpen = true else runCatching { context.startActivity(alarmProblem?.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
     }
 }
 

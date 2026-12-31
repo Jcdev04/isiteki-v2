@@ -457,7 +457,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
                             style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = C.streakInk)
                     }
                     val lives = s.optInt("lives", -1)   // someone alone has none
-                    if (lives >= 0) {
+                    if (lives >= 0 && !old) {   // of an old copy, they may be of another month
                         val max = s.optInt("lives_max", 5)
                         Gap(16.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -559,7 +559,7 @@ private fun PersonCard(name: String, label: String, letters: Int, text: String, 
 // --------------------------------------------------------------- Perfil
 
 @Composable
-fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHistory: () -> Unit) {
+fun ProfileScreen(store: Store, missing: Int, onBack: () -> Unit, onConnect: () -> Unit, onHistory: () -> Unit) {
     var showDeleted by remember { mutableStateOf(false) }
     var areas by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -608,7 +608,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
             }
             Gap()
             Card {
-                SettingRow(I.key, "Permisos de las alarmas", Setup.needs(context).count { !it.ok }.let { if (it == 0) "Listos" else if (it == 1) "Falta 1" else "Faltan $it" }) { store.setupOpen = true }
+                SettingRow(I.key, "Permisos de las alarmas", if (missing == 0) "Listos" else if (missing == 1) "Falta 1" else "Faltan $missing") { store.setupOpen = true }
                 Divider()
                 SettingRow(I.bell, "Sonido de los avisos", Tones.chosen(context).label) { tones = true }
                 Divider()

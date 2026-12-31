@@ -104,6 +104,20 @@ select is(jsonb_array_length(tests.review('{"day":"2026-12-14"}') -> 'days'), 7,
 select is(tests.review('{"day":"2026-12-28"}') ->> 'code', 'INVALID_INPUT', 'a week to come has nothing to look back at');
 select is(app.run(tests.beto(), 'review', '{}') ->> 'chosen_count', '0', 'the partner sees only his own');
 
+-- Passed to tomorrow by the plan itself, without moving it first.
+select tests.at('2026-12-23 09:00');
+create temp table p as select tests.task(tests.beto(), '{"title":"Uno","day":"2026-12-23"}') one, tests.task(tests.beto(), '{"title":"Dos","day":"2026-12-23"}') two,
+  tests.task(tests.beto(), '{"title":"Tres"}') three, tests.task(tests.beto(), '{"title":"Cuatro"}') four;
+select tests.w(tests.beto(), 'plan_day', jsonb_build_object('day', '2026-12-23', 'task_ids', jsonb_build_array((select one from p), (select two from p))));
+select tests.at('2026-12-23 21:00');
+select is(tests.w(tests.beto(), 'plan_day', jsonb_build_object('day', '2026-12-24', 'task_ids', jsonb_build_array((select one from p), (select three from p), (select four from p)))) ->> 'ok', 'true', 'tomorrow, with one of today');
+select is(app.run(tests.beto(), 'review', '{}') ->> 'chosen_count', '2', 'today it was chosen all the same');
+
+-- A phone with its clock ahead: what Claude starts is what stays open.
+select app.run(tests.beto(), 'focus', jsonb_build_object('request_id', 'ahead', 'id', gen_random_uuid(), 'started_at', (extract(epoch from app.now_of(tests.beto()) + interval '2 minutes') * 1000)::bigint,
+  'phase', 'work', 'round', 1, 'phase_min', 25, 'work_min', 25, 'rest_min', 5, 'ends_at', (extract(epoch from app.now_of(tests.beto()) + interval '27 minutes') * 1000)::bigint, 'worked_sec', 0, 'revision', 0));
+select is(tests.w(tests.beto(), 'focus_now', '{"action":"empezar","minutes":50}') #>> '{focus_session,left_min}', '50', 'it begins, and the other one is closed');
+
 set local role authenticated;
 select throws_ok('select * from public.day_picks', '42501', null, 'the table is not read directly');
 reset role;

@@ -1005,6 +1005,26 @@ emulador: se abre sola, va al ajuste, al volver lo marca listo, "Ahora no" no in
 encontró y corrigió un fallo: al volver con el permiso dado seguía diciendo que faltaba.
 **Sin probar:** los tres interruptores propios de Xiaomi, que el emulador no tiene.
 
+## 31 de diciembre de 2026 · Auditoría de las specs 16, 17 y los permisos (app 0.7.2)
+
+Una auditoría aparte (Opus 5.6, solo lectura) no encontró nada que pierda tareas, cambie la racha o muestre lo del
+compañero. Comparó las vidas con otra cuenta hecha aparte, en 25 historias al azar: 0 diferencias. Encontró 8 fallos
+menores, uno de ellos visto a la vez en el emulador. Los 8 están corregidos.
+
+| Fallo | Ahora | Cómo se probó |
+|---|---|---|
+| Con un permiso pendiente, la app no decía que el teléfono estaba en silencio o en No molestar | Lo de hoy va primero | Emulador, antes y después |
+| Planificar mañana con una tarea elegida hoy la borraba de "¿cómo voy?" de hoy | Queda como elegida y no hecha | SQL: falla sin el arreglo |
+| Con el reloj del teléfono adelantado, Claude decía que empezó un enfoque y seguía el otro | Cierra el otro primero | SQL: falla sin el arreglo |
+| "¡Logro nuevo!" se repetía al planificar al día siguiente | Se dice una vez | SQL: falla sin el arreglo |
+| La hoja de permisos podía tapar el día que abre una alarma, o un enfoque | Se quita sola | Emulador; el primer arreglo no bastó y la prueba lo mostró |
+| Un enfoque empezado por Claude no llegaba al teléfono con la app cerrada | Llega en la consulta de cada 15 minutos | Solo leído |
+| Sin conexión, las vidas del mes pasado salían como de "este mes" | No se muestran en una copia de otro día | Solo leído |
+| Sin conexión, Perfil podía seguir diciendo que faltaba un permiso | Usa la misma cuenta que la línea amarilla | Solo leído |
+
+Pruebas SQL: 474 de 474, en 22 archivos. App: 135 de 135. La migración `20261231000500_audit_fixes.sql` está **solo en
+local**: subirla a la nube espera el sí de Jesús. La app 0.7.2 funciona igual con la base de antes.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

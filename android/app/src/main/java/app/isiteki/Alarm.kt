@@ -194,8 +194,8 @@ object PlanAlarm {
         copy.edit().clear().apply()
     }
 
-    /** Something the phone needs so the alarm can ring, said in one line, and where to fix it. */
-    class Problem(val text: String, val fix: Intent)
+    /** Something the phone needs so the alarm can ring, said in one line, and where to fix it. `permission`: the sheet of the permissions asks for it too. */
+    class Problem(val text: String, val fix: Intent, val permission: Boolean = false)
 
     fun problem(c: Context): Problem? {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -205,14 +205,8 @@ object PlanAlarm {
         fun silent(id: String) = nm.getNotificationChannel(id).let { it != null && (it.importance < NotificationManager.IMPORTANCE_DEFAULT || it.sound == null) }
         if (!nm.areNotificationsEnabled() || channels.any(::silent))
             return Problem("Las alarmas no pueden sonar: los avisos están apagados o en silencio.",
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName))
-        if (Build.VERSION.SDK_INT >= 31 && !c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
-            return Problem("Las alarmas pueden llegar tarde: falta el permiso de alarmas.",
-                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg))
-        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
-            return Problem("Las alarmas no pueden abrir la pantalla: falta ese permiso.",
-                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg))
-        // Forgotten in silence after a meeting: the likeliest way for the rest of the day to go by without a sound. Vibrating is a choice, and it is felt.
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName), permission = !nm.areNotificationsEnabled())
+        // Before the two permissions below: without them it still sounds. Forgotten in silence after a meeting: the likeliest way for the rest of the day to go by without a sound. Vibrating is a choice, and it is felt.
         if (TaskAlarm.ringsToday(c)) {
             val audio = c.getSystemService(android.media.AudioManager::class.java)
             if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL)
@@ -220,6 +214,12 @@ object PlanAlarm {
             if (audio.ringerMode == android.media.AudioManager.RINGER_MODE_SILENT || (audio.ringerMode == android.media.AudioManager.RINGER_MODE_NORMAL && audio.getStreamVolume(android.media.AudioManager.STREAM_RING) == 0))
                 return Problem("El teléfono está en silencio: tus alarmas de hoy no se van a oír.", Intent(Settings.ACTION_SOUND_SETTINGS))
         }
+        if (Build.VERSION.SDK_INT >= 31 && !c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms())
+            return Problem("Las alarmas pueden llegar tarde: falta el permiso de alarmas.",
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg), permission = true)
+        if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
+            return Problem("Las alarmas no pueden abrir la pantalla: falta ese permiso.",
+                Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg), permission = true)
         return null
     }
 

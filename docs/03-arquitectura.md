@@ -595,7 +595,7 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
   En especial: dos pedidos a la vez sobre el mismo plan (gana uno solo; el
   segundo ve lo guardado por el primero), varios cambios juntos, deshacer
   con el plan lleno y el cruce de medianoche. Corrida del 31 de diciembre
-  de 2026: 470 pruebas SQL en 22 archivos, todas bien (`pruebas/REGISTRO.md`).
+  de 2026: 474 pruebas SQL en 22 archivos, todas bien (`pruebas/REGISTRO.md`).
 - **Dónde corren las pruebas SQL.** Si la computadora que programa tiene
   Docker, en la base local de Supabase. Si no, con `pg_prove` y pgTAP
   contra la base del proyecto: cada prueba usa personas ficticias y
@@ -616,7 +616,8 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 
 1. **Dónde vive el servicio.** Supabase. **Resuelto el 21 de diciembre:** el
    proyecto de la nube existe (us-east-1, plan gratis, en una cuenta de
-   Supabase aparte de la de Tindivo). Están subidas las 20 migraciones y
+   Supabase aparte de la de Tindivo). Están subidas 20 de las 21 migraciones (falta
+   `20261231000500_audit_fixes.sql`, que espera el sí de Jesús) y
    desplegado el conector `mcp` (`pruebas/REGISTRO.md`, "En la nube"). Los
    datos de uso real van a la nube. **Ojo:** la base de Docker es de
    pruebas; no se reinicia si tiene datos de uso.
