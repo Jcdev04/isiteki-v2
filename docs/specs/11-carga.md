@@ -2,7 +2,8 @@
 
 **Estado:** Jesús dio el sí el 28 de diciembre. Hechos en la app los pasos 2, 3
 y 5 (ver `pruebas/REGISTRO.md`). Faltan el 1 y el 4, que se miden en el teléfono
-con la versión final, y los tres arreglos de la base.
+con la versión final. Los tres arreglos de la base están hechos en local
+(`20261231000300_faster_home.sql`, 31 de diciembre) y suben con la spec 16.
 
 **En corto:** la app ya pinta antes de preguntar a la red. Lo que se siente son dos cosas: **el arranque en frío** y **la primera apertura del día**. El servidor no es el problema hoy.
 
