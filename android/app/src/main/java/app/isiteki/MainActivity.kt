@@ -162,7 +162,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
         delay(6_000)   // time for the list to arrive
         if (!found.value) onAlarmTaskSeen()
     }
-    if (answered != null) FocusPicker(store, answered, onAlarmTaskSeen)
+    if (answered != null) FocusPicker(store, answered, onClose = onAlarmTaskSeen)
 
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {

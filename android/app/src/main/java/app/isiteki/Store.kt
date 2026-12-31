@@ -146,7 +146,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     private var loadedOn by mutableStateOf("")
     private var clockLooks by mutableStateOf(0)
     /** The minutes of the day, for the screens to look again as they pass. */
-    private var minute by mutableStateOf(0)
+    var minute by mutableStateOf(0); private set
     /** True while what is on screen is the kept copy, not an answer from the service in this opening. */
     var fromCopy by mutableStateOf(false); private set
 
@@ -369,9 +369,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         saved = list
         weeks = weeks + (week.start to week)
         ticks = unsentTicks()   // the rest is already in that count
-        areas = home.optJSONArray("areas").objects().map {
-            Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon"))
-        }
+        areas = home.areas()
         name = home.getJSONObject("profile").getString("name")
         antivision = home.getJSONObject("profile").optString("antivision")
         focusToday = home.optJSONObject("focus")?.optInt("today_sec") ?: 0
@@ -684,6 +682,14 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    /** Written here and not sent yet: it has no place in the service to change. */
+    fun sayUnsent() { notice = if (offline) "Todavía no se envía. Podrás cambiarla al volver la conexión." else "Se está guardando. Prueba en un segundo." }
+
+    // How Hoy is seen is of the device, not of the person: it says nothing of anyone.
+    private val viewPrefs = app.getSharedPreferences("view", android.content.Context.MODE_PRIVATE)
+    var view by mutableStateOf(DayView.entries.firstOrNull { it.name == viewPrefs.getString("today", null) } ?: DayView.Priority); private set
+    fun look(v: DayView) { view = v; viewPrefs.edit().putString("today", v.name).apply() }
+
     /** Everything the sheet changed, in one request: all of it or nothing. */
     fun edit(task: Task, new: NewTask, rings: Boolean) {
         val list = task.editChanges(new, rings)
@@ -855,6 +861,19 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     fun leaveDuo() = run(true) { if (!waitForToday()) write("leave_duo", JSONObject())?.let { notice = saying(it); reloadAfterWrite() } }
 
     fun saveName(newName: String) = run { write("save_profile", JSONObject().put("name", newName))?.let { if (!it.optBoolean("ok")) notice = saying(it); reloadAfterWrite() } }
+
+    private fun JSONObject.areas() = optJSONArray("areas").objects().map { Area(it.getString("id"), it.getString("name"), it.getString("color"), it.getString("icon")) }
+
+    /** `id` null: a new one. What the service answers is what is seen. */
+    fun saveArea(id: String?, name: String, color: String, icon: String) = area(JSONObject().put("name", name).put("color", color).put("icon", icon).apply { if (id != null) put("id", id) })
+    fun deleteArea(area: Area) = area(JSONObject().put("id", area.id).put("delete", true))
+    private fun area(args: JSONObject) = run {
+        writing.withLock { write("save_area", args) }?.let { r ->
+            if (r.optBoolean("ok")) areas = r.areas()
+            notice = r.optString("message")
+            reloadAfterWrite()
+        }
+    }
 
     fun saveAntivision(text: String) = run { write("save_profile", JSONObject().put("antivision", text))?.let { notice = if (it.optBoolean("ok")) "Guardada. Saldrá cuando estés por rendirte." else saying(it); reloadAfterWrite() } }
 

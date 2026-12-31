@@ -163,7 +163,8 @@ agregar una librería. Nunca emojis.
 - **Menú de tres puntos:** para lo que se usa poco en una fila del Inbox
   (cambiar texto, cambiar área, Para después, eliminar).
 - **Hoja de acciones de una tarea:** se abre tocando su título. Mantener
-  presionado es solo un atajo. No se elimina deslizando.
+  presionado y los tres puntos abren lo mismo. Deslizar a la izquierda
+  elimina, con "Deshacer"; a la derecha, enfoca (spec 15).
 - **Ficha:** para elegir día, hora, duración o área. Alto 44 a 56. Marcada:
   fondo `#111827` y texto blanco.
 - **Hoja inferior:** sube desde abajo sobre la pantalla oscurecida.

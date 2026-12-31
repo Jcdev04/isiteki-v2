@@ -127,10 +127,10 @@ class ListsTest {
         val t = Task("a", "Reunión", null, null, "day", "2026-12-30", "15:00", 90, null, false)
         assertEquals(listOf(false, false, true), listOf(14 * 60, 16 * 60, 16 * 60 + 30).map { t.hourOver("2026-12-30", it) })
         assertEquals(true, t.copy(durationMin = null).hourOver("2026-12-30", 16 * 60))
-        assertEquals(true, t.hourOver("2026-12-31", 0))
+        assertEquals(false, t.hourOver("2026-12-31", 0))   // of another day: its date says it
         assertEquals(false, t.hourOver("2026-12-29", 23 * 60))
-        assertEquals(false, t.copy(done = true).hourOver("2026-12-31", 0))
-        assertEquals(false, t.copy(startTime = null).hourOver("2026-12-31", 0))
+        assertEquals(false, t.copy(done = true).hourOver("2026-12-30", 23 * 60))
+        assertEquals(false, t.copy(startTime = null).hourOver("2026-12-30", 23 * 60))
     }
 
     @Test fun `the task being changed does not get in its own way`() {
@@ -138,5 +138,51 @@ class ListsTest {
         assertEquals(listOf(900 until 990), listOf(t).taken("2026-12-30"))
         assertEquals(emptyList<IntRange>(), listOf(t).taken("2026-12-30", "a"))
         assertEquals(emptyList<IntRange>(), listOf(t, t.copy(id = "b", done = true)).taken("2026-12-31"))
+    }
+
+    private fun at(id: String, start: String?, min: Int? = null, priority: Int = 4) = Task(id, id, null, null, "day", "2026-12-30", start, min, null, false, priority = priority)
+    private fun drawn(vararg t: Task) = t.toList().blocks().map { "${it.task.id} ${it.from}-${it.to} ${it.lane + 1}/${it.lanes}" }
+
+    @Test fun `by hour, what has no hour goes after by priority`() {
+        val list = listOf(at("a", null, priority = 1), at("b", "15:00", priority = 1), at("c", "09:00"), at("d", null, priority = 2), at("e", "09:00", priority = 2))
+        assertEquals(listOf("e", "c", "b", "a", "d"), list.ordered(DayView.Hour).map { it.id })
+        assertEquals(list, list.ordered(DayView.Priority))
+    }
+
+    @Test fun `tasks that cross go side by side, and the ones that only touch do not`() {
+        assertEquals(listOf("a 540-600 1/1", "b 600-660 1/1"), drawn(at("a", "09:00", 60), at("b", "10:00")))
+        assertEquals(listOf("a 540-660 1/2", "b 600-660 2/2", "c 660-720 1/1"), drawn(at("a", "09:00", 120), at("b", "10:00", 60), at("c", "11:00", 60)))
+        assertEquals(listOf("a 540-780 1/3", "b 540-600 2/3", "c 570-630 3/3", "d 600-660 2/3"), drawn(at("a", "09:00", 240), at("b", "09:00", 60, 4), at("c", "09:30", 60), at("d", "10:00", 60)))
+        assertEquals(emptyList<String>(), drawn(at("a", null)))
+    }
+
+    @Test fun `a very short one can be touched, also just before midnight`() {
+        assertEquals(listOf("a 540-570 1/2", "b 555-585 2/2"), drawn(at("a", "09:00", 15), at("b", "09:15", 15)))
+        assertEquals(listOf("a 1425-1455 1/1"), drawn(at("a", "23:45", 15)))
+    }
+
+    @Test fun `the day is drawn from what is still to do, or from now`() {
+        fun hours(now: Int, vararg t: Task) = hoursDrawn(t.toList().blocks(), now)
+        assertEquals(9..23, hours(18 * 60, at("a", "09:30")))
+        assertEquals(18..23, hours(18 * 60 + 40, at("a", "20:00")))
+        assertEquals(0..23, hours(5, at("a", "09:00")))
+        assertEquals(20..24, hours(20 * 60, at("a", "23:45", 15)))
+        assertEquals(23..24, hours(23 * 60 + 30, at("a", "23:40", 15)))
+    }
+
+    @Test fun `an empty hour is drawn small, and one with something is not`() {
+        val b = listOf(at("a", "10:30", 60)).blocks()   // it touches the 10 and the 11
+        assertEquals(0f, b.down(8, 8 * 60), 0.001f)
+        assertEquals(EMPTY_HOUR / 2, b.down(8, 8 * 60 + 30), 0.001f)
+        assertEquals(EMPTY_HOUR * 2 + 0.5f, b.down(8, 10 * 60 + 30), 0.001f)
+        assertEquals(1f, b.down(8, 11 * 60 + 30) - b.down(8, 10 * 60 + 30), 0.001f)
+        assertEquals(EMPTY_HOUR * 3 + 2f, b.down(8, 13 * 60), 0.001f)
+    }
+
+    @Test fun `an area needs a name that is not taken`() {
+        val areas = listOf(Area("1", "Trabajo", "blue", "briefcase"))
+        assertEquals("Ponle un nombre.", areaNameProblem("  ", areas, null))
+        assertEquals("Ya tienes un área con ese nombre.", areaNameProblem(" trabajo", areas, null))
+        assertEquals(null, areaNameProblem("TRABAJO", areas, "1"))
     }
 }

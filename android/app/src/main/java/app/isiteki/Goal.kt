@@ -65,15 +65,15 @@ fun Rolling(n: Int, style: TextStyle, color: Color) =
         (slideInVertically(tween(300)) { it * up } + fadeIn(tween(300))) togetherWith (slideOutVertically(tween(300)) { -it * up } + fadeOut(tween(200)))
     }, label = "number") { Text("$it", style = style, color = color) }
 
-/** Three circles that fill, one line that says how it goes, and the way to begin. Nothing is chosen for the person. */
+/** Three circles that fill, one line that says how it goes, and the way to begin. Nothing is chosen for the person. `slim`: over the calendar, which needs the room. */
 @Composable
-fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
+fun GoalCard(store: Store, done: Int, left: Int, slim: Boolean, onHistory: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val won = done >= GOAL || left == 0
     val hour by produceState(store.minutesNow() / 60) { while (true) { delay(30_000); value = store.minutesNow() / 60 } }
     // Only in doubt: late, and nothing done. All day long it would stop being seen.
-    val push = if (hour >= 15 && done == 0 && store.focusToday == 0) pushFor(context, store, Moment.Start, LocalDate.parse(store.today).toEpochDay()) else null
+    val push = if (!slim && hour >= 15 && done == 0 && store.focusToday == 0) pushFor(context, store, Moment.Start, LocalDate.parse(store.today).toEpochDay()) else null
     // The third one beats once. Not when the screen is opened with the goal already met.
     val beat = remember { Animatable(1f) }
     var seen by rememberSaveable { mutableStateOf(done) }
@@ -97,7 +97,7 @@ fun GoalCard(store: Store, done: Int, left: Int, onHistory: () -> Unit, onPlan: 
         if (push != null) Text(push, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
         // What still waits to be sent has no id to focus on yet.
         val some = store.tasks.let { it.ofDay(store.today) + it.overdue(store.today) }.any { !it.waiting }
-        if (some && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
+        if (some && !slim && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
         // What is left of a good day, only once it is one.
         if (won && !store.tomorrowConfirmed) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { EdgeButton("Preparar mañana", icon = I.sunrise, edge = false, onClick = onPlan) }
     }
@@ -113,10 +113,11 @@ private fun Dot(full: Boolean) {
 
 /**
  * What to work on. Nothing comes marked: the person touches one and it
- * begins. `first`: the task whose hour just came, already said.
+ * begins. `first`: a task already said, because its hour just came or because
+ * the person chose it (`byHand`).
  */
 @Composable
-fun FocusPicker(store: Store, first: Task? = null, onClose: () -> Unit) {
+fun FocusPicker(store: Store, first: Task? = null, byHand: Boolean = false, onClose: () -> Unit) {
     val context = LocalContext.current
     var one by remember(first?.id) { mutableStateOf(first) }   // another alarm answered with this open: that one
     var how by remember { mutableStateOf(How.Parts) }
@@ -125,21 +126,21 @@ fun FocusPicker(store: Store, first: Task? = null, onClose: () -> Unit) {
     val task = one
     val counted = timed
     if (counted != null) TimerSheet(counted, onClose)
-    else if (task != null) Sheet(task.title, "Es la hora. ¿Empiezas?", onClose = onClose) {
+    else if (task != null) Sheet(task.title, Focusing.now?.takeIf { it.taskId != task.id }?.let { "Estás en \"${it.title}\". Su tiempo se guarda y cambias a esta." } ?: if (byHand) "¿Cuánto tiempo?" else "Es la hora. ¿Empiezas?", onClose = onClose) {
         MainButton("Empezar ${Focusing.lengths(context).first} min", icon = I.play) { start(task, false) }
         Gap(8.dp)
         Row(horizontalArrangement = rowArrangement) {
             EdgeButton("Solo ${FocusRules.SMALL} min", modifier = Modifier.weight(1f)) { start(task, true) }
             EdgeButton("Elegir tiempo", modifier = Modifier.weight(1f)) { timed = task }
         }
-        Quiet("Otra tarea", C.soft, Modifier.fillMaxWidth()) { one = null }
+        if (!byHand) Quiet("Otra tarea", C.soft, Modifier.fillMaxWidth()) { one = null }
     } else Sheet("¿En qué vas a trabajar?", if (how == How.Timer) "Toca una y di cuánto tiempo." else "Toca una y empieza el tiempo.", onClose = onClose) {
         Row(horizontalArrangement = rowArrangement) {
             listOf(How.Parts to "${Focusing.lengths(context).first} min", How.Small to "Solo ${FocusRules.SMALL} min", How.Timer to "Elegir tiempo").forEach { (value, text) -> Chip(text, how == value, Modifier.weight(if (value == How.Timer) 1.3f else 1f), pad = 6.dp) { how = value } }
         }
         Gap()
         val today = store.today
-        val list = (store.tasks.ofDay(today) + store.tasks.overdue(today)).filter { !it.waiting }
+        val list = (store.tasks.ofDay(today).ordered(store.view) + store.tasks.overdue(today)).filter { !it.waiting }
         list.forEachIndexed { i, t ->
             if (i > 0) Divider()
             Row(Modifier.fillMaxWidth().clickable { if (how == How.Timer) timed = t else start(t, how == How.Small) }.heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

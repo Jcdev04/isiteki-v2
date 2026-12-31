@@ -9,13 +9,55 @@ import org.json.JSONObject
 /** The order of every day: priority, then hour. Between equals, as they come: the oldest first. */
 private val taskOrder = compareBy<Task>({ it.priority }, { it.startTime ?: "99" })
 
+/** How Hoy is seen on this device. Only seen: the plan of tomorrow and Claude go on by priority. */
+enum class DayView(val label: String) { Priority("Prioridad"), Hour("Hora"), Calendar("Calendario") }
+private val byHour = compareBy<Task>({ it.startTime ?: "99" }, { it.priority })
+/** By hour, what has none goes after, by priority. */
+fun List<Task>.ordered(by: DayView): List<Task> = if (by == DayView.Priority) this else sortedWith(byHour)
+
+/** Where a task goes in the day drawn by hours: from, to (as drawn), and its column among the ones it crosses. */
+data class Block(val task: Task, val from: Int, val to: Int, val lane: Int, val lanes: Int)
+
+/** Nothing shorter than this is drawn: a finger has to find it. */
+const val SHORTEST_BLOCK = 30
+
+/** The tasks with an hour, side by side when they cross. The ones that only touch (one ends when the other begins) do not share the width. */
+fun List<Task>.blocks(): List<Block> {
+    val out = mutableListOf<Block>()
+    val group = mutableListOf<Block>()
+    fun close() { val n = (group.maxOfOrNull { it.lane } ?: 0) + 1; group.forEach { out += it.copy(lanes = n) }; group.clear() }
+    filter { it.startTime != null }.sortedWith(compareBy({ it.startTime }, { it.priority })).forEach { t ->
+        val from = minutes(t.startTime!!)
+        val to = from + maxOf(t.durationMin ?: 60, SHORTEST_BLOCK)
+        if (group.isNotEmpty() && group.all { it.to <= from }) close()
+        val lane = generateSequence(0) { it + 1 }.first { n -> group.none { it.lane == n && it.to > from } }
+        group += Block(t, from, to, lane, 1)
+    }
+    close()
+    return out
+}
+
+/** The hours drawn: from the first thing still to do, or from now if that is before, to 11 pm; to midnight if something goes on. */
+fun hoursDrawn(blocks: List<Block>, now: Int): IntRange {
+    val last = (maxOf(23 * 60, blocks.maxOfOrNull { it.to } ?: 0, now + 1) + 59) / 60
+    return minOf(blocks.minOfOrNull { it.from } ?: now, now) / 60..minOf(last, 24)
+}
+
+/** An hour with nothing in it is drawn this small, so the next thing is not three screens below. */
+const val EMPTY_HOUR = 0.4f
+
+/** How far down a minute goes from the first hour drawn, counted in whole hours. The hours with something keep all their height. */
+fun List<Block>.down(first: Int, minute: Int): Float {
+    fun height(h: Int) = if (any { it.from < (h + 1) * 60 && it.to > h * 60 }) 1f else EMPTY_HOUR
+    return (first until minute / 60).fold(0f) { sum, h -> sum + height(h) } + height(minute / 60) * (minute % 60) / 60f
+}
+
 fun List<Task>.ofDay(day: String) = filter { !it.done && it.day == day }.sortedWith(taskOrder)
 fun List<Task>.doneOf(day: String) = filter { it.done && it.day == day }
 fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && it.day < today }.sortedWith(compareBy<Task>({ it.priority }, { it.day }).then(taskOrder))
 
-/** Its hour is over and it is still to do. While its stretch lasts it is not late: whoever is in the meeting is doing it. `now`: minutes of today. */
-fun Task.hourOver(today: String, now: Int): Boolean = !done && startTime != null && day != null &&
-    (day < today || day == today && now >= minutes(startTime) + (durationMin ?: 60))
+/** Its hour of today is over and it is still to do. While its stretch lasts it is not late: whoever is in the meeting is doing it. `now`: minutes of today. */
+fun Task.hourOver(today: String, now: Int): Boolean = !done && startTime != null && day == today && now >= minutes(startTime) + (durationMin ?: 60)
 
 /** The stretches of a day already taken, in minutes. `except`: the task being changed does not get in its own way. */
 fun List<Task>.taken(day: String, except: String? = null): List<IntRange> =

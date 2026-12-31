@@ -271,7 +271,7 @@ copia del miércoles 23").
 Lo que solté. Cada tarea con tres botones: **Hoy · Mañana · Otro día**, y
 un menú de tres puntos para lo demás: cambiar el texto, cambiar el área,
 mandarla a Para después o eliminarla. Eliminar muestra "Deshacer" unos
-segundos. No se elimina deslizando.
+segundos. Deslizar a la izquierda también elimina (spec 15).
 
 "Otro día" abre la hoja **¿Cuándo?**, que **aparece por partes** para no
 parecer un formulario:
@@ -403,7 +403,6 @@ dibujadas en [`../diseno/`](../diseno/README.md).
 - Tareas que se repiten. Lo que se repite es un hábito.
 - Racha propia de cada hábito y alarma de un hábito.
 - El historial semanal de cada hábito (qué días lo hice).
-- Eliminar una tarea deslizándola.
 - Tareas hijas fuera de una misión.
 - Deep focus, temporizador o pomodoro. **Es el dolor que queda menos
   cubierto**; es lo primero a discutir tras la primera semana de uso.
@@ -510,7 +509,7 @@ decidió él lo decidió Claude, y aquí dice por qué.
 | 24 | ¿La pestaña Hábitos muestra los siete días de cada hábito? | Decidió Claude tras la auditoría de Codex: no, en la primera versión. Por qué: son hasta 42 marcas con varios significados de color, y obliga a rehacer el pasado cada vez que se edita un hábito |
 | 25 | ¿Cuántas tareas hacen falta para confirmar hoy? | Decidió Claude tras la auditoría de Codex: una. El mínimo de dos es solo para mañana. Por qué: confirmar hoy no cambia la racha, y exigir dos deja bloqueado a quien solo quiere empezar |
 | 26 | ¿Cómo se llega a las acciones de una tarea? | Decidió Claude tras la auditoría de Codex: tocando su título. Mantener presionado queda como atajo. Por qué: lo que está escondido detrás de un gesto no se encuentra |
-| 27 | ¿Se elimina deslizando? | Decidió Claude tras la auditoría de Codex: no. Solo desde el menú, con "Deshacer". Por qué: dos formas de borrar y ninguna con vuelta atrás segura |
+| 27 | ¿Se elimina deslizando? | **Cambiado por Jesús el 30 de diciembre de 2026: sí, a la izquierda (spec 15).** Antes, decidió Claude tras la auditoría de Codex: no. Solo desde el menú, con "Deshacer". Por qué: dos formas de borrar y ninguna con vuelta atrás segura |
 | 28 | Si una tarea choca con un hábito, o un hábito nuevo con tareas ya anotadas | Decidió Claude tras la auditoría de Codex: el hábito queda sin hora ese día y sigue apareciendo. Un hábito ya no se rechaza entero por una cita suelta. Por qué: una cita de un día no puede volverse un problema de todos los días. Desde la decisión 31 ya ni siquiera hay que elegirlo: pasa solo, con aviso |
 | 29 | Si deshago una tarea hecha y el plan ya está lleno | Decidió Claude tras la auditoría de Codex: vuelve como anotada de hoy. Por qué: el plan nunca pasa de 3 pendientes |
 | 30 | Si confirmo sin conexión | Decidió Claude tras la auditoría de Codex: la app distingue "no se envió" de "se envió y no llegó la respuesta", y conserva la fecha que se estaba planificando. Por qué: no decir "no se confirmó" cuando sí se confirmó |

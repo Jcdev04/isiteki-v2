@@ -110,7 +110,8 @@ no existen todavía: llegan con las specs 07, 06 y 04.
   nombre de la tarea y cuatro filas: **Cambiar texto**, **Cambiar área**,
   **Para después, sin fecha** y **Eliminar** (en rojo). Eliminar muestra
   "Deshacer" unos segundos; el servicio no la borra de verdad hasta
-  después. **No se elimina deslizando:** hay una sola forma de borrar.
+  después. Desde la 0.6.0 también se elimina deslizando a la izquierda
+  (spec 15): lo pidió Jesús el 30 de diciembre, y "Deshacer" ya es seguro.
 - **Otro día** abre la hoja **¿Cuándo?** (abajo).
 - **Hoy con sitio en el plan:** si hoy ya está confirmado y hay menos de
   3 elegidas pendientes, la tarea entra al final del plan, como elegida.

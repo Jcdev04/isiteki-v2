@@ -55,7 +55,8 @@ fun Screen(content: @Composable ColumnScope.() -> Unit) =
 /**
  * One task, the same on every screen: its circle, its text, and under it what
  * is known of it. Touching the text opens it whole; the three dots (or holding
- * it down) open the usual, and to the left it is deleted. `day`: say the date too.
+ * it down) open the usual; to the left it is deleted, to the right it is
+ * focused on. `day`: say the date too.
  */
 @Composable
 fun TaskRow(store: Store, task: Task, day: Boolean = false, big: Boolean = false, onOpen: (Task) -> Unit) {
@@ -73,17 +74,19 @@ fun TaskRow(store: Store, task: Task, day: Boolean = false, big: Boolean = false
 private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpen: (Task) -> Unit) {
     val haptic = LocalHapticFeedback.current
     var hold by remember { mutableStateOf(false) }
-    fun unsent() { store.notice = if (store.offline) "Todavía no se envía. Podrás cambiarla al volver la conexión." else "Se está guardando. Prueba en un segundo." }
-    fun options() { if (task.waiting) unsent() else hold = true }
-    SwipeAway(!task.done, "Eliminar", I.trash, { if (task.waiting) { unsent(); false } else { store.sweep(task); true } }) {
+    var begin by remember { mutableStateOf(false) }
+    fun options() { if (task.waiting) store.sayUnsent() else hold = true }
+    SwipeRow(!task.done, onAway = { if (task.waiting) { store.sayUnsent(); false } else { store.sweep(task); true } },
+        onFocus = { if (task.waiting) store.sayUnsent() else if (Focusing.now?.taskId == task.id) Focusing.open() else begin = true }) {
     Row(Modifier.padding(start = 6.dp, end = if (task.done) 16.dp else 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(task.priority, task.done, (if (task.done) "Devolver a pendientes: " else "Marcar como hecha: ") + task.title) {
-            if (task.waiting) unsent() else { if (!task.done) haptic.performHapticFeedback(HapticFeedbackType.Confirm); store.complete(task, !task.done) }
+            if (task.waiting) store.sayUnsent() else { if (!task.done) haptic.performHapticFeedback(HapticFeedbackType.Confirm); store.complete(task, !task.done) }
         }
-        Column(Modifier.weight(1f).tap(onHold = { if (!task.done) options() }) { if (task.waiting) unsent() else if (!task.done) onOpen(task) }.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)) {
+        Column(Modifier.weight(1f).tap(onHold = { if (!task.done) options() }) { if (task.waiting) store.sayUnsent() else if (!task.done) onOpen(task) }.padding(start = 4.dp, top = 12.dp, bottom = 12.dp)) {
             Text(task.title, style = if (big) T.inner.copy(fontSize = 22.sp, lineHeight = 28.sp) else T.row, color = if (task.done) C.soft else C.ink, textDecoration = if (task.done) TextDecoration.LineThrough else null, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val area = store.areaOf(task)
             val late = store.isLate(task)
+            val gone = day && task.day != null && task.day < store.today
             val facts = listOfNotNull(
                 if (task.waiting && store.offline) "Por enviar" else null,
                 if (day) task.day?.let { dayLabel(it, store.clockToday) } else null,
@@ -92,11 +95,12 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
                 store.workedOn(task.id).takeIf { it >= 1 }?.let { "llevas ${durationText(it)}" },
             ).joinToString(" · ")
             if (!task.done && (facts.isNotEmpty() || area != null)) FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                // Only the hour in red: the task is still as good as it was.
+                // One thing in red, and only one: the date if it is of another day, the hour if it was today.
+                val red = if (gone) task.day?.let { dayLabel(it, store.clockToday) } else if (late) task.startTime?.let { clock(it) } else null
                 if (facts.isNotEmpty()) Text(androidx.compose.ui.text.buildAnnotatedString {
                     append(facts)
-                    if (late) task.startTime?.let { clock(it) }?.let { h -> facts.indexOf(h).takeIf { it >= 0 }?.let { addStyle(androidx.compose.ui.text.SpanStyle(C.danger, fontWeight = FontWeight.Bold), it, it + h.length) } }
-                }, if (late) Modifier.named("$facts. Su hora ya pasó") else Modifier, style = T.small)
+                    if (red != null) facts.indexOf(red).takeIf { it >= 0 }?.let { addStyle(androidx.compose.ui.text.SpanStyle(C.danger, fontWeight = FontWeight.Bold), it, it + red.length) }
+                }, if (red != null) Modifier.named(facts + if (gone) ". De un día que pasó" else ". Su hora ya pasó") else Modifier, style = T.small)
                 if (task.rings) { GapW(4.dp); Icon(I.alarm, C.soft, 16.dp, Modifier.named("Con alarma")) }
                 if (area != null) {
                     if (facts.isNotEmpty()) Text(" · ", style = T.small)
@@ -110,6 +114,7 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
     }
     }
     if (hold) HoldSheet(store, task) { hold = false }
+    if (begin) FocusPicker(store, task, byHand = true) { begin = false }
 }
 
 @Composable
@@ -165,14 +170,17 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
         }
         if (today.isEmpty()) { NothingYet(store); return@Column }
         val late = store.shown.overdue(today)
-        val now = store.shown.ofDay(today)
+        val now = store.shown.ofDay(today).ordered(store.view)
+        val calendar = store.view == DayView.Calendar && now.isNotEmpty()
         // Counted from what is true now: the circle of the goal fills while the row is still leaving.
         val done = store.doneToday
         val left = store.tasks.let { it.ofDay(today).size + it.overdue(today).size }
         Screen {
             // With a copy of another day there is no "today" to count.
-            if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, onHistory, onPlan) { choosing = true }; Gap() }
-            if (now.isNotEmpty()) TaskCard(store, now) { sheet = it }
+            if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, slim = calendar, onHistory, onPlan) { choosing = true }; Gap() }
+            if (now.isNotEmpty()) { ViewChoice(store); Gap() }
+            if (calendar) CalendarView(store, now, late) { sheet = it }
+            else if (now.isNotEmpty()) TaskCard(store, now) { sheet = it }
             else if (late.isEmpty() && done == 0) Card(big = true) {
                 Column(Modifier.padding(20.dp)) {
                     Text("Nada para hoy", style = T.first)
@@ -180,7 +188,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
                     Text("Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
                 }
             }
-            if (late.isNotEmpty()) {
+            if (late.isNotEmpty() && !calendar) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Label("De días anteriores") }
                     Quiet("Pasar todo a hoy") { store.toDay(late, today) }
@@ -519,6 +527,7 @@ private fun PersonCard(name: String, label: String, letters: Int, text: String, 
 @Composable
 fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHistory: () -> Unit) {
     var showDeleted by remember { mutableStateOf(false) }
+    var areas by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val s = store.streak
     val has = s?.optBoolean("has_partner") == true
@@ -557,6 +566,8 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
             }
             Gap()
             Card {
+                SettingRow(I.tag, "Áreas", store.areas.size.takeIf { it > 0 }?.let { "$it de $MOST_AREAS" }) { areas = true }
+                Divider()
                 SettingRow(I.link, "Conectar con Claude", onClick = onConnect)
                 Divider()
                 SettingRow(I.users, "Racha con", if (has) s?.str("partner_name") else "Sin compañero") { partnerSheet = true }
@@ -592,6 +603,7 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
             Card { SettingRow(I.logout, "Cerrar sesión", color = C.danger) { leaving = true } }
         }
     }
+    if (areas) AreasSheet(store) { areas = false }
     if (showDeleted) DeletedSheet(store) { showDeleted = false }
     if (tones) TonesSheet { tones = false }
     if (focusSet) FocusSheet { focusSet = false }

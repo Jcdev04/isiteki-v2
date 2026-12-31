@@ -342,43 +342,49 @@ fun Warning(text: String, icon: String? = null, content: @Composable ColumnScope
     }
 }
 
-/** How far to the left a row has to go to be deleted. A part of a narrow screen; never a long trip on a tablet. */
+/** How far to a side a row has to go. A part of a narrow screen; never a long trip on a tablet. */
 fun awayAt(width: Float, most: Float): Float = minOf(width * 0.4f, most)
 
 /**
- * A row that leaves to the left. Behind it, what will happen; it turns strong
- * when letting go is enough. Only how far it went counts: a quick graze while
- * scrolling comes back. `onAway` false: it could not go, and it comes back too.
+ * A row that moves with the finger: to the left it is deleted, to the right it
+ * is focused on. Behind it, what will happen; it turns strong when letting go
+ * is enough. Only how far it went counts: a quick graze while scrolling comes
+ * back. `onAway` false: it could not go, and it comes back too.
  */
 @Composable
-fun SwipeAway(enabled: Boolean, word: String, icon: String, onAway: () -> Boolean, content: @Composable () -> Unit) {
+fun SwipeRow(enabled: Boolean, onAway: () -> Boolean, onFocus: () -> Unit, content: @Composable () -> Unit) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val most = with(LocalDensity.current) { 160.dp.toPx() }
     var x by remember { mutableFloatStateOf(0f) }
     var width by remember { mutableIntStateOf(0) }
     var settling by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    val moved by remember { derivedStateOf { x < 0f } }
-    val enough by remember(most) { derivedStateOf { width > 0 && -x >= awayAt(width.toFloat(), most) } }
+    val side by remember { derivedStateOf { if (x < 0f) -1 else if (x > 0f) 1 else 0 } }
+    val enough by remember(most) { derivedStateOf { width > 0 && kotlin.math.abs(x) >= awayAt(width.toFloat(), most) } }
     Box(Modifier.onSizeChanged { width = it.width }.clipToBounds().draggable(
         rememberDraggableState { d ->
             val before = enough
-            x = (x + d).coerceIn(-width.toFloat(), 0f)
+            x = (x + d).coerceIn(-width.toFloat(), width.toFloat())
             if (enough && !before) haptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         },
         Orientation.Horizontal, enabled = enabled,
         onDragStarted = { settling?.cancel() },
         onDragStopped = {
-            val to = if (enough && onAway()) -width.toFloat() else 0f
+            val to = if (enough && x < 0f && onAway()) -width.toFloat() else 0f
+            if (enough && x > 0f) onFocus()
             settling = scope.launch {
                 animate(x, to, animationSpec = tween(180)) { v, _ -> x = v }
                 if (to < 0f) { kotlinx.coroutines.delay(400); x = 0f }   // still here: it could not be deleted, and it is seen again
             }
         },
     )) {
-        if (moved) Row(Modifier.matchParentSize().background(if (enough) C.danger else C.dangerBg).padding(horizontal = 20.dp), Arrangement.End, Alignment.CenterVertically) {
+        if (side < 0) Row(Modifier.matchParentSize().background(if (enough) C.danger else C.dangerBg).padding(horizontal = 20.dp), Arrangement.End, Alignment.CenterVertically) {
             val ink = if (enough) Color.White else C.dangerInk
-            Text(word, style = T.second, fontWeight = FontWeight.Bold, color = ink); GapW(); Icon(icon, ink, 22.dp)
+            Text("Eliminar", style = T.second, fontWeight = FontWeight.Bold, color = ink); GapW(); Icon(I.trash, ink, 22.dp)
+        }
+        if (side > 0) Row(Modifier.matchParentSize().background(if (enough) C.ink else C.line).padding(horizontal = 20.dp), Arrangement.Start, Alignment.CenterVertically) {
+            val ink = if (enough) Color.White else C.ink
+            Icon(I.play, ink, 22.dp); GapW(); Text("Enfocarme", style = T.second, fontWeight = FontWeight.Bold, color = ink)
         }
         Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.toInt(), 0) }.background(C.card)) { content() }
     }
