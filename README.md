@@ -32,11 +32,10 @@ Jesús.
 
 **Lo que sigue, en orden:**
 
-1. Pasar a la nube las dos migraciones que faltan (spec 15), con copia y el sí de Jesús.
-2. Usar la 0.6.0 unos días y anotar lo que moleste.
-3. Unir `develop` a `main` con un PR.
-4. Racha en grupo ([spec 13](docs/specs/13-racha-en-grupo.md)): faltan decisiones de Jesús.
-5. Música, al final.
+1. Usar la 0.6.0 unos días y anotar lo que moleste.
+2. Unir `develop` a `main` con un PR.
+3. Racha en grupo ([spec 13](docs/specs/13-racha-en-grupo.md)): faltan decisiones de Jesús.
+4. Música, al final.
 
 El diseño está en [`diseno/`](diseno/README.md): 32 pantallas en el estilo
 que eligió Jesús, "Tarjetas suaves", dibujadas en un lienzo de Claude

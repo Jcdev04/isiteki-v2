@@ -917,7 +917,11 @@ el registro del aparato muestra 10:30, 11:00 y 11:30. Se repetía sola por regla
 **Medido en la tablet con la 0.5.0:** el cuadro típico tarda 14 ms y 7,6 % se atrasa; lo más
 lento es abrir la app. Batería: casi nada en 10 horas.
 
-**Sin probar:** el sonido oído de verdad, dos aparatos reales a la vez y el modo mesa durante horas.
+**En la nube:** con el sí de Jesús se aplicaron `every_crossing` y `save_area` (17 migraciones).
+Copia antes; al comparar después, ninguna fila cambió.
+
+**Sin probar:** el sonido oído de verdad, dos aparatos reales a la vez, el modo mesa durante horas
+y guardar un área desde la tablet contra la nube.
 
 ## Cómo repetir todo
 

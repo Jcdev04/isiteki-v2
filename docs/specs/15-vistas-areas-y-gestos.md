@@ -1,6 +1,6 @@
 # Spec 15 · Vistas de Hoy, áreas y gestos
 
-**Estado:** en la app 0.6.0 (31 de diciembre de 2026). Falta la base de la nube: ver "Qué falta".
+**Estado:** en la nube y en la app 0.6.0 desde el 31 de diciembre de 2026. Falta usarla a diario.
 
 Lo pidió Jesús el 30 y 31 de diciembre de 2026. Donde esto y una spec anterior no coincidan, manda esto.
 
@@ -53,5 +53,4 @@ Volvía sola cada 30 minutos hasta las 11:30 pm, y a Jesús le llegó "de la nad
 
 ## Qué falta
 
-- Pasar a la nube `20261230000300_every_crossing` y `20261231000100_save_area`, con copia antes y el sí de Jesús. Sin eso, la app funciona, pero guardar un área dice "Todavía no se puede: falta actualizar el servicio".
 - Que Claude pueda cambiar áreas desde el conector.
