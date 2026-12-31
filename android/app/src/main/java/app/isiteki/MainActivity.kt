@@ -132,6 +132,15 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     // Each time the app is in front again (from the settings, or from the bar where the phone is silenced), and when today's alarms change.
     val inFront = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(inFront, TaskAlarm.changes) { alarmProblem = PlanAlarm.problem(context) }
+    // The permissions, asked in one sheet when opening. Not over a day or a task that an alarm just opened.
+    // Read on each return, not by the focus: with the sheet open the focus is the sheet's.
+    var needs by remember { mutableStateOf(emptyList<Setup.Need>()) }
+    LifecycleResumeEffect(Unit) {
+        needs = Setup.needs(context)
+        if (dayFromAlarm == null && taskFromAlarm == null && Setup.asks(needs, Setup.later(context))) store.setupOpen = true
+        onPauseOrDispose { }
+    }
+    if (store.setupOpen) SetupSheet(needs, onOpen = { Setup.open(context, it) }) { Setup.leave(context, needs); store.setupOpen = false }
     LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
     var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
     var fromProfile by rememberSaveable { mutableStateOf(false) }   // the history opens from two places
@@ -166,7 +175,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
     Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
-        val banner: @Composable () -> Unit = { Banners(store, alarmProblem) }
+        val banner: @Composable () -> Unit = { Banners(store, alarmProblem, missing = needs.count { !it.ok }) }
         Box(Modifier.weight(1f)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalBanner provides banner) {
             when (inner) {
@@ -208,7 +217,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
 
 /** No connection, an old copy, an alarm that cannot ring: said under the title of the screen. */
 @Composable
-fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
+fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?, missing: Int = 0) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val old = store.oldCopyDay
     FocusStrip()
@@ -226,10 +235,11 @@ fun Banners(store: Store, alarmProblem: PlanAlarm.Problem?) {
             }, style = T.second, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
         }
     }
-    alarmProblem?.let { p ->
-        // An alarm that cannot ring must never be a surprise at night.
-        Text(p.text + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
-            .background(C.streakBg).clickable { runCatching { context.startActivity(p.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
+    // An alarm that cannot ring must never be a surprise at night.
+    val say = if (missing > 0) "Tus alarmas pueden fallar: falta${if (missing == 1) " 1 permiso" else "n $missing permisos"}." else alarmProblem?.text
+    if (say != null) {
+        Text(say + " Toca para arreglarlo.", Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))
+            .background(C.streakBg).clickable { if (missing > 0) store.setupOpen = true else runCatching { context.startActivity(alarmProblem?.fix) } }.padding(14.dp), style = T.second, color = C.streakInk)
     }
 }
 

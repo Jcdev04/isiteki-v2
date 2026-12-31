@@ -608,6 +608,8 @@ fun ProfileScreen(store: Store, onBack: () -> Unit, onConnect: () -> Unit, onHis
             }
             Gap()
             Card {
+                SettingRow(I.key, "Permisos de las alarmas", Setup.needs(context).count { !it.ok }.let { if (it == 0) "Listos" else if (it == 1) "Falta 1" else "Faltan $it" }) { store.setupOpen = true }
+                Divider()
                 SettingRow(I.bell, "Sonido de los avisos", Tones.chosen(context).label) { tones = true }
                 Divider()
                 SettingRow(I.alarm, "Alarma para planificar", clockAt(alarmAt.first * 60 + alarmAt.second)) {

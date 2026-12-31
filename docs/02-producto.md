@@ -490,7 +490,9 @@ congelaron el 27.)
 - **16 conector, las cinco conversaciones:** pedida por Jesús el 31 de
   diciembre, como lo primero. En la nube el mismo día. Falta usarla en chats reales.
 - **17 racha de dos, con vidas y logros:** decidida por Jesús el 31 de
-  diciembre. Hecha en local y en la app 0.7.0. Falta subirla a la nube.
+  diciembre. En la nube el mismo día y en la app desde la 0.7.0.
+- **18 hábitos, la versión pequeña:** propuesta del 31 de diciembre. Reemplaza
+  la 06. Espera el sí de Jesús.
 
 El diseño ya está aprobado en su estilo (`04-diseno.md`). Las reglas
 están decididas (tabla de abajo): las que dicen "Decidió Claude" ya están

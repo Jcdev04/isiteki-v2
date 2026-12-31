@@ -71,6 +71,7 @@ Los archivos están en `app/src/main/java/app/isiteki/`.
 | `Alarm.kt` | La alarma diaria de planificar: sus reglas |
 | `TaskAlarm.kt` | La alarma de cada tarea con hora: sus reglas |
 | `Nudge.kt` | Los avisos suaves de la racha |
+| `Setup.kt` | Los permisos que las alarmas necesitan, pedidos en una sola hoja (también los propios de Xiaomi) |
 | `Areas.kt` | Las áreas: el límite de seis y los nombres que no se pueden usar |
 | `Phrases.kt` | Las frases y cuándo salen |
 | `Capture.kt` | Anotar desde fuera: atajo, ajustes rápidos y "Compartir" |

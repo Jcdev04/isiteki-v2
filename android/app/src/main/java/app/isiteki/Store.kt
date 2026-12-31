@@ -845,6 +845,9 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** Tomorrow got confirmed but the streak on screen is from before: Racha says so instead of contradicting itself. */
     var streakStale by mutableStateOf(false); private set
 
+    /** The sheet of the permissions is on screen: by itself, from the yellow line, or from Perfil. */
+    var setupOpen by mutableStateOf(false)
+
     // ------------------------------------------------------ partner, profile
 
     var inviteCode by mutableStateOf<String?>(null)

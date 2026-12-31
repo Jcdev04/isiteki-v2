@@ -982,7 +982,7 @@ Se midió con la pantalla apagada: vale para comparar, no como lo que se siente 
 
 ## 31 de diciembre de 2026 · Racha de dos con vidas y logros
 
-Spec 17, app 0.7.0. Todo en local, con datos ficticios. **Nada de esto está en la nube todavía.**
+Spec 17, app 0.7.0. Primero en local, con datos ficticios.
 
 | Qué | Resultado |
 |---|---|
@@ -994,6 +994,16 @@ Spec 17, app 0.7.0. Todo en local, con datos ficticios. **Nada de esto está en 
 | App 0.7.0 (versionCode 8) | misma firma que la 0.6.0, apunta a la nube |
 
 **Sin probar:** el aviso de la última vida llegando a un teléfono, y la app 0.7.0 contra la nube.
+
+**En la nube, el mismo día, con el sí de Jesús.** Copia antes y ensayo. Migración `20261231000400` aplicada (20 de 20),
+las 11 tablas fila por fila igual que en la copia, 0 funciones abiertas, 24 de 24 lecturas bien, conector desplegado (sin
+clave, 401).
+
+**Permisos en una sola hoja (app 0.7.1).** Jesús no encontraba los interruptores en su Redmi. Android solo deja preguntar
+por los avisos; lo demás se prende en los ajustes, y la hoja lleva a cada uno. 135 de 135 pruebas de la app. En el
+emulador: se abre sola, va al ajuste, al volver lo marca listo, "Ahora no" no insiste y queda la línea amarilla. Se
+encontró y corrigió un fallo: al volver con el permiso dado seguía diciendo que faltaba.
+**Sin probar:** los tres interruptores propios de Xiaomi, que el emulador no tiene.
 
 ## Cómo repetir todo
 

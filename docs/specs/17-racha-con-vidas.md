@@ -1,7 +1,7 @@
 # Spec 17 · Racha de dos, con vidas y logros
 
-**Estado:** decidida por Jesús el 31 de diciembre de 2026. Hecha y probada en local el mismo día (migración
-`20261231000400_streak_lives.sql`, app 0.7.0). Falta subirla a la nube con su sí.
+**Estado:** decidida por Jesús el 31 de diciembre de 2026. Hecha el mismo día (migración
+`20261231000400_streak_lives.sql`, app 0.7.0) y en la nube con su sí.
 
 Cambia la regla de la [spec 02](02-racha.md): una falta ya no reinicia. Lo demás de la 02 sigue igual. La racha en
 grupo de la [spec 13](13-racha-en-grupo.md) queda para después: por ahora es **solo entre dos**.

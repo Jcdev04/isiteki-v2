@@ -609,14 +609,14 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
   cruzadas de privacidad con dos cuentas ficticias, y las frases reales
   de Jesús.
 - **App:** pruebas unitarias en `android/app/src/test/`. La corrida del 31
-  de diciembre de 2026 dio 134, todas bien (`pruebas/REGISTRO.md`). Lo que
+  de diciembre de 2026 dio 135, todas bien (`pruebas/REGISTRO.md`). Lo que
   esas pruebas no cubren se prueba en el teléfono de Jesús.
 
 ## Riesgos y cosas por resolver
 
 1. **Dónde vive el servicio.** Supabase. **Resuelto el 21 de diciembre:** el
    proyecto de la nube existe (us-east-1, plan gratis, en una cuenta de
-   Supabase aparte de la de Tindivo). Están subidas las 19 migraciones y
+   Supabase aparte de la de Tindivo). Están subidas las 20 migraciones y
    desplegado el conector `mcp` (`pruebas/REGISTRO.md`, "En la nube"). Los
    datos de uso real van a la nube. **Ojo:** la base de Docker es de
    pruebas; no se reinicia si tiene datos de uso.

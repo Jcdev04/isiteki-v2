@@ -29,8 +29,8 @@ una spec o con el código, vale la spec o el código.
 - `spec/02-racha`: sale de la anterior. Tiene la spec 02 **y** los cuatro
   arreglos de la spec 01.
 - `spec/03-app`: sale de `spec/02-racha`. La app Android. Codex la revisó
-  cinco veces (informes 8 a 12). Hoy la app va en la 0.7.0 (`versionCode`
-  8). El estado de cada spec está en `02-producto.md`, "Orden de
+  cinco veces (informes 8 a 12). Hoy la app va en la 0.7.1 (`versionCode`
+  9). El estado de cada spec está en `02-producto.md`, "Orden de
   construcción".
 - `develop`: lo hecho hasta la app 0.6.0. La spec 16 y la 17 están en
   `spec/16-conector`. `main` no se
@@ -77,17 +77,17 @@ PR y con el sí de Jesús.
 ## Sigue, en este orden (al 31 de diciembre)
 
 1. **El proyecto de Supabase en la nube existe desde el 21 de diciembre**
-   (us-east-1, cuenta aparte de Tindivo). Las 19 migraciones están subidas
+   (us-east-1, cuenta aparte de Tindivo). Las 20 migraciones están subidas
    y el conector `mcp` está desplegado. Detalle en `supabase/README.md` y
    `pruebas/REGISTRO.md`, "En la nube".
-2. **Usar la 0.7.0 unos días** y anotar lo que moleste.
+2. **Usar la 0.7.1 unos días** y anotar lo que moleste.
 3. **Unir `develop` a `main`** con un PR, con el sí de Jesús.
 4. **Probar en un teléfono real.** `pruebas/REGISTRO.md` dice que la app
    se probó en emulador y tablet, y que falta el teléfono: las alarmas de
    planificar y de cada tarea. Entrar con Google espera el proyecto de
    Google (ver `android/README.md`).
-5. **Racha de dos con vidas y logros** (spec 17): hecha en local; falta
-   subir su migración, el conector y la app 0.7.0. El conector de la spec 16 ya está en la nube. Hábitos y misiones (specs 06 y 04) siguen congelados.
+5. **Racha de dos con vidas y logros** (spec 17): en la nube y en la
+   app desde la 0.7.0. Sigue hábitos (spec 18), que espera el sí de Jesús. El conector de la spec 16 ya está en la nube. Hábitos y misiones (specs 06 y 04) siguen congelados.
 
 ## Lee antes de programar
 
