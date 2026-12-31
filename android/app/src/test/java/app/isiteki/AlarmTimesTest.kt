@@ -17,6 +17,11 @@ class AlarmTimesTest {
         assertEquals(LocalDateTime.of(2027, 1, 1, 21, 30), AlarmTimes.next(LocalDateTime.of(2026, 12, 31, 22, 0), 21, 30))
 
     @Test fun `asked for later, it rings again in 30 minutes`() = assertEquals(at(22, 0), AlarmTimes.repeat(at(21, 30)))
+    @Test fun `asked for the next morning, on a screen left open, it does not ring`() {
+        assertEquals(at(22, 10), AlarmTimes.later(at(21, 40), "2026-12-20"))
+        assertNull(AlarmTimes.later(at(7, 0, 20), "2026-12-20"))
+        assertNull(AlarmTimes.later(at(23, 20), "2026-12-20"))
+    }
     @Test fun `the last repeat is exactly at 11 30 pm`() = assertEquals(at(23, 30), AlarmTimes.repeat(at(23, 0)))
     @Test fun `no repeat past 11 30 pm`() = assertNull(AlarmTimes.repeat(at(23, 1)))
     @Test fun `no repeat across midnight`() = assertNull(AlarmTimes.repeat(at(23, 45)))

@@ -736,10 +736,13 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     }
 
     /** Swept to the left: the row is seen leaving, and then it is the same as deleting it. */
-    fun sweep(task: Task) {
-        if (task.id in swept) return
+    fun sweep(task: Task): Boolean {
+        if (task.id in swept) return true
+        // A copy of another day has no "Deshacer": nothing leaves by a gesture until the list is today's.
+        if (oldCopyDay != null) { notice = if (offline) "Sin conexión. Eso necesita conexión." else "Se está actualizando. Prueba en un segundo."; return false }
         swept = swept + task.id
         viewModelScope.launch { kotlinx.coroutines.delay(300); delete(task); swept = swept - task.id }
+        return true
     }
 
     fun recover(task: Task) = act("organize", changes(listOf(change("recuperar", task))), { it.put(task.copy(deleted = false)).filter { t -> !t.done || t.day == today } }) {

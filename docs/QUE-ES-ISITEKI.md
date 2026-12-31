@@ -61,7 +61,7 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 - **Tareas.** Una cosa por hacer. Se marcan como hechas con un toque.
   *Por qué:* es la unidad simple de todo lo demás.
 - **Inbox.** Lo que se soltó y aún no tiene día. Desde ahí se manda a hoy,
-  mañana u otro día, o a "Para después" si no es para ahora.
+  mañana u otro día.
   *Por qué:* capturar no debe obligar a decidir.
 - **Áreas.** Categorías de la vida, con color. Se crean, editan y eliminan
   hasta 6. *Por qué:* el dueño se confundía de qué tarea era de cada parte
@@ -73,7 +73,7 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
   decidir.
   *Por qué:* las alarmas le funcionan al dueño mejor que los avisos.
 - **Vistas de Hoy.** Hoy se puede ver por prioridad, por hora o como
-  calendario. Lo que no tiene hora va arriba, en "Sin hora". *Por qué:* el
+  calendario. En el calendario, lo que no tiene hora va arriba. *Por qué:* el
   dueño le gusta lo visual, pero sin abrumarse.
 - **Meta diaria de 3.** Tres círculos que se llenan al terminar tareas. *Por qué:* una meta chica y clara en vez de una lista infinita.
 - **Enfoque.** Se elige una tarea y se trabaja con bloques de 25 minutos y

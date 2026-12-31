@@ -67,6 +67,10 @@ class ComposeTaskTest {
         w.withDay("2026-12-27")   // now it was chosen
         w.remove(Mark.Time, emptyList())
         assertEquals("2026-12-27", w.picked.day)
+        w.picked = w.withHour(725, "2026-12-27")   // chosen before the hour: the same
+        w.picked = w.withHour(730, "2026-12-27")
+        w.remove(Mark.Time, emptyList())
+        assertEquals("2026-12-27", w.picked.day)
     }
 
     @Test fun `the rest`() {

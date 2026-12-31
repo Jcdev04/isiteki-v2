@@ -891,7 +891,7 @@ con la 0.4.0. Solo leídos: el modo mesa al cambiar de cuenta, y "atrás" en el 
 ## 31 de diciembre, madrugada: la app 0.6.0
 
 Vistas de Hoy, áreas, gestos y la alarma que sonaba de más (spec 15). Emulador con Android 15,
-datos ficticios y base local. 377 pruebas de SQL y 131 de la app, todas pasan.
+datos ficticios y base local. 377 pruebas de SQL y 132 de la app, todas pasan.
 
 | Caso | Resultado |
 |---|---|
@@ -905,6 +905,11 @@ datos ficticios y base local. 377 pruebas de SQL y 131 de la app, todas pasan.
 | Crear un área sin conexión | Lo dice, no pierde lo escrito, y guarda al volver |
 | Alarma de planificar sin responder | Suena una vez; no queda otra puesta para esa noche |
 | "En 30 min" en el aviso | Queda puesta para 30 minutos después |
+
+Dos auditorías: Opus 5.6 encontró 6 fallos y Fable otros 6. Se corrigieron 10. Quedan dos muy
+raros: actualizar entre las 9:30 y las 11:30 pm, o viajar a otra zona esa misma noche, puede
+dar un timbre más. Lo que cambió tras la última auditoría lleva prueba automática, salvo deslizar sobre
+una copia de otro día, que solo se leyó.
 
 **La alarma de las 11:30 pm** que oyó Jesús era la de planificar, en su tablet con la 0.5.0:
 el registro del aparato muestra 10:30, 11:00 y 11:30. Se repetía sola por regla, no por un fallo.

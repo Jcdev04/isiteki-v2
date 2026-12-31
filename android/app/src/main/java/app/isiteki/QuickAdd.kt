@@ -89,7 +89,10 @@ class Writing(off: Set<String> = emptySet(), choosing: Mark? = null) {
     fun clear() { picked = Picked(); off = emptySet(); choosing = null; dayOfHour = null }
 
     /** `day`: the one this hour brings, or null if it brings none. */
-    fun withHour(time: Int, day: String?): Picked = picked.copy(time = time, day = day ?: ownDay()).also { dayOfHour = day }
+    fun withHour(time: Int, day: String?): Picked {
+        val own = ownDay()   // chosen by hand before: it stays when the hour goes
+        return picked.copy(time = time, day = day ?: own).also { dayOfHour = day.takeIf { it != own } }
+    }
     fun withDay(day: String) { picked = picked.copy(day = day); dayOfHour = null }
     private fun ownDay() = picked.day.takeIf { it == null || it != dayOfHour }
 

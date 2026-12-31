@@ -62,6 +62,9 @@ object AlarmTimes {
     fun missed(due: LocalDateTime, now: LocalDateTime, hour: Int, minute: Int) =
         !due.isAfter(now) && !now.toLocalTime().isBefore(LocalTime.of(hour, minute))
 
+    /** Asked for at `now`, maybe hours after it rang: only while `day` is still to come. */
+    fun later(now: LocalDateTime, day: String): LocalDateTime? = repeat(now)?.takeIf { day > now.toLocalDate().toString() }
+
     /** Whether "Recordarme en 30 minutos" is still offered. */
     fun canSnooze(now: LocalDateTime) = repeat(now) != null
 
@@ -134,8 +137,12 @@ object PlanAlarm {
     }
 
     fun scheduleRepeat(c: Context, day: String) {
-        val again = AlarmTimes.repeat(LocalDateTime.now())
-        if (again == null) { cancelRepeat(c); return }
+        val again = AlarmTimes.later(LocalDateTime.now(), day)
+        if (again == null) {
+            cancelRepeat(c)
+            android.widget.Toast.makeText(c, "Ya es tarde para recordártelo otra vez hoy.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         // Kept, with the date it is for: a restart must not lose it.
         prefs(c).edit().putLong("repeat_at", millis(again)).putString("repeat_day", day).apply()
         setAt(c, REPEAT, millis(again), day)

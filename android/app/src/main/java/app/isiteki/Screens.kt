@@ -76,7 +76,7 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
     var hold by remember { mutableStateOf(false) }
     var begin by remember { mutableStateOf(false) }
     fun options() { if (task.waiting) store.sayUnsent() else hold = true }
-    SwipeRow(!task.done, onAway = { if (task.waiting) { store.sayUnsent(); false } else { store.sweep(task); true } },
+    SwipeRow(!task.done, onAway = { if (task.waiting) { store.sayUnsent(); false } else store.sweep(task) },
         onFocus = { if (task.waiting) store.sayUnsent() else if (Focusing.now?.taskId == task.id) Focusing.open() else begin = true }) {
     Row(Modifier.padding(start = 6.dp, end = if (task.done) 16.dp else 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(task.priority, task.done, (if (task.done) "Devolver a pendientes: " else "Marcar como hecha: ") + task.title) {
