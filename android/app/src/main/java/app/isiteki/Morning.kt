@@ -76,11 +76,13 @@ object Morning {
     private const val OPEN = 51
     private const val BEGIN = 52
     private const val QUIET = 53
+    private const val TEST = 54
     private const val NOTIFICATION = 16
     private const val MINUTE = "minute"
     private const val DUE = "due"
     private const val LAST = "last"
     const val NOT_NOW = "app.isiteki.NOT_NOW"
+    const val TRY = "app.isiteki.TRY"
     /** To the app: begin the day, straight to the first one. */
     const val EXTRA_BEGIN = "begin_day"
     const val EXTRA_PRIZE = "prize"
@@ -139,17 +141,26 @@ object Morning {
         return NudgeRules.stillGood(due, now)
     }
 
+    /** In ten seconds, to see with the phone locked that it sounds and lights. It goes the same way as the real ones. */
+    fun test(c: Context) {
+        Lit.forget(c)
+        val at = System.currentTimeMillis() + 10_000
+        val go = PendingIntent.getBroadcast(c, TEST, Intent(c, MorningReceiver::class.java).setAction(TRY), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val am = c.getSystemService(AlarmManager::class.java)
+        runCatching { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, go) }.onFailure { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, go) }
+    }
+
     /** Not if that person left meanwhile. */
-    fun ring(c: Context, session: Int, d: Dawn?) = synchronized(PlanAlarm) {
+    fun ring(c: Context, session: Int, d: Dawn?, test: Boolean = false) = synchronized(PlanAlarm) {
         if (Api.get(c).session != session) return@synchronized
-        val prize = MorningRules.prize(d)
-        val words = MorningRules.words(d)
+        val prize = if (test) "Prueba de alarma" else MorningRules.prize(d)
+        val words = if (test) "Así se verán tus alarmas. Todo está bien." else MorningRules.words(d)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val open = PendingIntent.getActivity(c, OPEN, Intent(c, MorningActivity::class.java).putExtra(EXTRA_PRIZE, prize).putExtra(EXTRA_WORDS, words).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         fun button(text: String, go: PendingIntent) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, text, go).build()
         val n = Notification.Builder(c, Tones.morningChannel(c))
             .setSmallIcon(R.drawable.ic_notice).setColor(0xFF111827.toInt())
-            .setContentTitle(prize ?: "Es hora de empezar").setContentText(words)
+            .setContentTitle(prize ?: "Es hora de empezar").setContentText(if (test) "Suena, pero no se abrió en toda la pantalla." else words)
             .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setFullScreenIntent(open, true).setContentIntent(open).setAutoCancel(true)
             .addAction(button("Empezar", PendingIntent.getActivity(c, BEGIN, begin(c), flags)))
@@ -171,6 +182,12 @@ class MorningReceiver : BroadcastReceiver() {
         if (intent.action == Morning.NOT_NOW) { Morning.silence(c); return }
         val api = Api.get(c)
         if (!api.signedIn) { PlanAlarm.sessionEnded(c); return }
+        if (intent.action == Morning.TRY) {
+            val session = api.session
+            val result = goAsync()
+            thread { try { Lit.watch(c) { Morning.ring(c, session, null, test = true) } } finally { result.finish() } }
+            return
+        }
         val mine = Morning.take(c, intent)
         Morning.schedule(c)
         if (!mine || Focusing.load(c)?.paused == false) return   // already working. One left paused last night is not
@@ -180,7 +197,7 @@ class MorningReceiver : BroadcastReceiver() {
             try {
                 val home = api.askQuickly(seconds = 3) { api.call("home") }?.takeIf { it.optBoolean("ok") } ?: Store.copyOfToday(c)
                 val dawn = home?.let { runCatching { MorningRules.dawn(it) }.getOrNull() }
-                if (MorningRules.rings(dawn)) Morning.ring(c, session, dawn)
+                if (MorningRules.rings(dawn)) Lit.watch(c) { Morning.ring(c, session, dawn) }
             } catch (e: SignedOut) {
                 PlanAlarm.sessionEnded(c)
             } catch (e: java.util.concurrent.CancellationException) {

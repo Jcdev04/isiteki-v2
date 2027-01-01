@@ -454,7 +454,7 @@ class TaskAlarmReceiver : BroadcastReceiver() {
                     if (a?.optBoolean("ok") == true) TaskAlarm.sync(c, a.optJSONArray("items").tasks(), a.optString("timezone"), asked, session)
                     else if (a == null && api.session == session) TaskAlarm.lookAgain(c, TaskAlarm.RETRY)
                 } catch (e: Exception) { android.util.Log.w("isiteki", "strange answer: ${e.javaClass.simpleName}") }   // it rings all the same
-                TaskAlarm.ringTaken(c, taken, session)
+                Lit.watch(c) { TaskAlarm.ringTaken(c, taken, session) }
             } finally {
                 result.finish()
             }
@@ -529,7 +529,9 @@ abstract class OverLockActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         session = Api.get(this).session
+        Lit.opened()
     }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); Lit.opened() }
     override fun onStop() { super.onStop(); locked = true }
 
     protected fun overLock(turnOn: Boolean) {

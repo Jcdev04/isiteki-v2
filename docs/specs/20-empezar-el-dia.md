@@ -52,6 +52,11 @@ Jesús necesitó un tutorial para los dos últimos, y a su compañero le saliero
 - La hoja muestra **los pasos del que sigue**, y el teléfono los repite encima de sus ajustes.
 - En Xiaomi, Redmi y POCO dice cuál de los dos interruptores falta.
 - Nuevo para todas las marcas: **Sin ahorro de batería**. El teléfono pregunta y basta un toque.
+- **Si el teléfono deja sonar la alarma pero no la deja abrirse** (le pasó a Jesús en su Redmi), la app prende la pantalla
+  por su cuenta: se ve el aviso con sus botones. Además lo recuerda, y al abrirla dice qué falta.
+- **Probar la alarma**, en esa misma hoja: suena en 10 segundos, para verla con el teléfono bloqueado.
+- El inicio automático de Xiaomi se abre en su lista, donde solo hay que buscar Isiteki. Ninguna app puede darse ese
+  permiso sola: las que ya lo traen, como Facebook, las eligió Xiaomi.
 - Abajo dice la marca y cuántos pide. Que dos teléfonos muestren distinta cantidad es normal: cada marca pide lo suyo.
 
 ## 5. Copia automática

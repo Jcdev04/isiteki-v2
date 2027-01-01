@@ -70,6 +70,7 @@ Los archivos están en `app/src/main/java/app/isiteki/`.
 | `Desk.kt` | El enfoque visible de lejos, en el modo mesa |
 | `Alarm.kt` | La alarma diaria de planificar: sus reglas |
 | `Morning.kt` | La alarma para empezar el día (spec 20): cuándo suena, cuándo calla y qué dice |
+| `Lit.kt` | Prende la pantalla si el teléfono no dejó abrir la alarma, y lo recuerda |
 | `TaskAlarm.kt` | La alarma de cada tarea con hora: sus reglas |
 | `Nudge.kt` | Los avisos suaves de la racha |
 | `Setup.kt` | Los permisos que las alarmas necesitan, pedidos en una sola hoja (también los propios de Xiaomi) |

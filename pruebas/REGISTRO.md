@@ -1076,6 +1076,22 @@ nube.
 11 tablas fila por fila igual que en la copia, las 2 funciones iguales a las del archivo, 0 funciones abiertas, 24 de 24
 lecturas bien y el conector sin clave da 401.
 
+## 1 de enero de 2027 · La alarma sonaba sin prender la pantalla (app 0.9.1)
+
+Jesús, en su Redmi: la alarma sonó, la pantalla no prendió, y los dos últimos permisos le pidieron un tutorial. No se pudo
+conectar el teléfono: se hizo solo desde el código y el emulador.
+
+| Qué | Resultado |
+|---|---|
+| Pruebas de la app | 144 de 144 |
+| Emulador con PIN, sin el permiso de pantalla completa (lo mismo que vio Jesús) | la app prende la pantalla, se ve el aviso y al abrirla dice qué falta |
+| Emulador con PIN, con el permiso | se abre la alarma |
+| Leer los interruptores de Xiaomi | Android 15 permite la llamada; los valores de un Xiaomi real no se vieron |
+| Hoja de Xiaomi, en una compilación de prueba que se cree Xiaomi | lleva de un permiso al siguiente, con sus pasos |
+
+**Sin probar:** todo esto en un Xiaomi. Las dos pantallas de ajustes existen en el Redmi de Jesús (se vio por cable el 31 de
+diciembre), pero no se vio qué muestran por dentro.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

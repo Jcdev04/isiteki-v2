@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SetupTest {
-    private fun need(id: String, ok: Boolean) = Setup.Need(id, id, emptyList(), emptyList(), ok)
+    private fun need(id: String, ok: Boolean) = Setup.Need(id, id, emptyList(), ok)
 
     @Test fun `asks by itself only for what is missing and was not left for later`() {
         assertTrue(Setup.asks(listOf(need("notices", true), need("full", false)), emptySet()))

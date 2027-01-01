@@ -222,6 +222,9 @@ object PlanAlarm {
         if (Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent())
             return Problem("Las alarmas no pueden abrir la pantalla: falta ese permiso.",
                 Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg), permission = true)
+        if (Lit.failed(c))
+            return Problem("La última alarma sonó, pero el teléfono no la dejó abrir la pantalla.",
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName), permission = true)
         return null
     }
 
@@ -320,7 +323,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 if (confirmed) {
                     PlanAlarm.cancelRepeat(c)
                 } else {
-                    PlanAlarm.ring(c, session, day, partnerLine, streakLine)
+                    Lit.watch(c) { PlanAlarm.ring(c, session, day, partnerLine, streakLine) }
                 }
             } finally {
                 result.finish()

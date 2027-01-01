@@ -29,12 +29,12 @@ una spec o con el código, vale la spec o el código.
 - `spec/02-racha`: sale de la anterior. Tiene la spec 02 **y** los cuatro
   arreglos de la spec 01.
 - `spec/03-app`: sale de `spec/02-racha`. La app Android. Codex la revisó
-  cinco veces (informes 8 a 12). Hoy la app va en la 0.9.0 (`versionCode`
-  12). El estado de cada spec está en `02-producto.md`, "Orden de
+  cinco veces (informes 8 a 12). Hoy la app va en la 0.9.1 (`versionCode`
+  13). El estado de cada spec está en `02-producto.md`, "Orden de
   construcción".
-- `develop`: todo lo hecho hasta la app 0.9.0, con las specs 16, 17, 19 y 20. `main` no se
+- `develop`: todo lo hecho hasta la app 0.9.1, con las specs 16, 17, 19 y 20. `main` no se
   ha unido: lo decide Jesús.
-- Rama de esta revisión de documentos: `spec/20-empezar-el-dia`.
+- Rama de esta revisión de documentos: `fix/pantalla-y-permisos`.
 - PR #1 y #2: cerrados, los reemplaza el PR #3 (`develop` → `main`),
   abierto y esperando el sí de Jesús.
 - Copias: en la Mac de Jesús (documentos) y en su PC (código).
@@ -79,7 +79,7 @@ PR y con el sí de Jesús.
    (us-east-1, cuenta aparte de Tindivo). Las 23 migraciones están subidas
    y el conector `mcp` está desplegado. Detalle en `supabase/README.md` y
    `pruebas/REGISTRO.md`, "En la nube".
-2. **Usar la 0.9.0 unos días** y anotar lo que moleste.
+2. **Usar la 0.9.1 unos días** y anotar lo que moleste.
 3. **Unir `develop` a `main`** con un PR, con el sí de Jesús.
 4. **Probar en un teléfono real.** `pruebas/REGISTRO.md` dice que la app
    se probó en emulador y tablet, y que falta el teléfono: las alarmas de
