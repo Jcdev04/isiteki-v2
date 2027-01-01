@@ -136,6 +136,18 @@ fun List<Task>.with(changed: List<Task>, today: String): List<Task> {
     return (map { now[it.id] ?: it } + now.values.filter { it.id !in here }).filter { it.kept(today) }
 }
 
+/** How many days back the history goes, today included. */
+const val HISTORY_DAYS = 7
+
+/** The list with one mark made here and not sent yet. What is no longer done loses the day it was done: marked again, it is of now. */
+fun List<Task>.ticked(d: JSONObject): List<Task> = map { if (it.id != d.getString("id")) it else if (d.getBoolean("done")) it.copy(done = true) else it.copy(done = false, doneOn = null, doneAt = null) }
+
+/** What the history shows: done, and with the day it was done. */
+fun List<Task>.finished() = filter { it.done && !it.deleted && it.doneOn != null }
+
+/** The history without what the service says is pending again, or deleted. */
+fun List<Task>.without(changed: List<Task>): List<Task> = changed.filter { !it.done || it.deleted }.map { it.id }.toSet().let { gone -> filter { it.id !in gone } }
+
 /** The list with one task changed, or put back if it was not there. */
 fun List<Task>.put(task: Task): List<Task> = if (any { it.id == task.id }) map { if (it.id == task.id) task else it } else this + task
 

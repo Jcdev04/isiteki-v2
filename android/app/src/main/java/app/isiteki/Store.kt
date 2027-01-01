@@ -182,7 +182,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     private var saved by mutableStateOf(listOf<Task>())
     /** The one list of the app: what the service said, with what was just changed or written here on top. Every screen looks at it. */
     val tasks: List<Task> by derivedStateOf {
-        completing.fold(changing.fold(saved) { list, c -> c.on(list) }) { list, d -> list.map { if (it.id == d.getString("id")) it.copy(done = d.getBoolean("done")) else it } } + queued
+        completing.fold(changing.fold(saved) { list, c -> c.on(list) }) { list, d -> list.ticked(d) } + queued
     }
     /** Just ticked: its row is still leaving the screen. */
     var leaving by mutableStateOf(setOf<String>()); private set
@@ -191,7 +191,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** The same list for what is still to do, with the rows that are leaving in their place. */
     val shown: List<Task> by derivedStateOf { if (leaving.isEmpty()) tasks else tasks.map { if (it.id in leaving) it.copy(done = false) else it } }
     private var ticks by mutableStateOf(mapOf<String, Boolean>())
-    private fun unsentTicks() = completing.fold(mapOf<String, Boolean>()) { m, d -> m.toggled(d.getString("id"), d.getBoolean("done")) }
+    private fun unsentTicks() = completing.filter { !it.has("done_on") }.fold(mapOf<String, Boolean>()) { m, d -> m.toggled(d.getString("id"), d.getBoolean("done")) }
     /** How many were finished today, whatever day they were noted for: what the service counted, and what was marked here since. */
     val doneToday: Int by derivedStateOf {
         val counted = weeks.values.firstNotNullOfOrNull { it.doneByDay[today] } ?: 0
@@ -309,7 +309,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     /** Nothing of one person may stay on screen for the next one. */
     private fun forget() {
-        queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null; finished = null
+        queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null; past = null
         completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); swept = emptySet(); focusToday = 0; focusByTask = emptyMap(); antivision = ""
         tomorrowConfirmed = false; tomorrowRest = false; deleted = null; areas = emptyList()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; captureSaid = null; undo = null; streakStale = false
@@ -415,12 +415,22 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** What was done of a day. Today's is always here; another day's comes after asking (`lookBack`). */
     fun doneOf(day: String): List<Task> = if (day == today) tasks.doneOf(day) else doneThere?.takeIf { it.first == day }?.second.orEmpty()
 
-    /** What was finished on a day, whatever day it was noted for. Null: not asked yet, or it could not be asked. */
-    var finished by mutableStateOf<Pair<String, List<Task>>?>(null); private set
-    fun loadFinished(day: String) = look {
-        val r = api.call("day", JSONObject().put("day", day).put("finished", true))
-        // A service from before this question only knows the ones noted for that day.
-        finished = day to ((if (r.has("finished")) r.optJSONArray("finished") else r.optJSONArray("tasks")).tasks().filter { it.done })
+    private var past by mutableStateOf<List<Task>?>(null)
+    /** What was finished in the last days, the last one first, with what was just corrected here. Null: not asked yet, or it could not be asked. */
+    val history: List<Task>? by derivedStateOf { past?.let { p -> completing.fold(changing.fold(p) { list, c -> c.on(list) }) { list, d -> list.ticked(d) }.finished() } }
+    fun loadHistory() = look {
+        val day = today
+        val before = writes
+        val r = try { api.call("day", JSONObject().put("day", day).put("finished", true).put("days", HISTORY_DAYS)) } catch (e: Offline) { wentOffline(); throw e }
+        // Something changed meanwhile: this is of before, and the reload that follows it asks again.
+        if (before == writes && r.optBoolean("ok")) past = r.optJSONArray("finished").tasks().map { if (it.doneOn == null) it.copy(doneOn = day) else it }
+    }
+
+    /** What the service says some tasks are now: in the list, and in the history the ones that are no longer done. */
+    private fun heard(r: JSONObject) {
+        val changed = r.optJSONArray("changed").tasks()
+        saved = saved.with(changed, today)
+        past = past?.without(changed)
     }
 
     /** Asks for what the list does not keep: the done ones of another day. Only a look: if it cannot be asked, nothing is said. */
@@ -517,7 +527,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         }
         writes++
         if (r.optBoolean("ok")) {
-            saved = saved.with(r.optJSONArray("changed").tasks(), today)
+            heard(r)
             TaskAlarm.changed(getApplication(), r, timezone, session)
         }
         if (change != null) changing = changing - change
@@ -615,13 +625,13 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             val d = completing.firstOrNull() ?: break
             val session = api.session
             val r = try {
-                api.call("complete", JSONObject(d.toString()), write = true)   // the same request id each time: never done twice
+                api.call("complete", JSONObject(d.toString()).apply { remove("done_on") }, write = true)   // the same request id each time: never done twice
             } catch (e: Api.HttpError) {
                 if (!refusesCapture(e.status)) throw e
                 JSONObject().put("ok", false).put("message", "El servicio no pudo guardarlo.")
             }
             writes++
-            if (r.optBoolean("ok")) { saved = saved.with(r.optJSONArray("changed").tasks(), today); TaskAlarm.changed(getApplication(), r, timezone, session) }
+            if (r.optBoolean("ok")) { heard(r); TaskAlarm.changed(getApplication(), r, timezone, session) }
             else notice = saying(r)
             if (!keepDone(completing.filter { it.getString("request_id") != d.getString("request_id") })) break
         }
@@ -665,13 +675,21 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     fun complete(task: Task, done: Boolean = true) = complete(task.id, task.title, done)
 
+    /** From the history: it was not done after all. Without "Deshacer": marking it again would make it of today. */
+    fun reopen(task: Task) {
+        if (!complete(task.id, task.title, false, task.doneOn)) return
+        saved = saved.put(task)   // the list did not have it: seen at once as pending, by the mark that waits to be sent
+        notice = "Volvió a pendientes, " + when { task.day == null -> "en tu Inbox"; task.day < today -> "en Hoy, con las de días anteriores"; else -> "para ${dayWord(task.day)}" } + "."
+    }
+
     /** Kept in the phone first and sent behind, like what is written. False: the phone could not keep it. */
-    fun complete(id: String, title: String, done: Boolean = true): Boolean {
-        if (!keepDone(completing + JSONObject().put("id", id).put("done", done).put("request_id", java.util.UUID.randomUUID().toString()))) {
+    fun complete(id: String, title: String, done: Boolean = true, doneOn: String? = null): Boolean {
+        val before = doneOn != null && doneOn != today   // finished another day: the count of today does not change
+        if (!keepDone(completing + JSONObject().put("id", id).put("done", done).put("request_id", java.util.UUID.randomUUID().toString()).apply { if (before) put("done_on", doneOn) })) {
             notice = "No se pudo guardar en este teléfono. Prueba otra vez."
             return false
         }
-        ticks = ticks.toggled(id, done)
+        if (!before) ticks = ticks.toggled(id, done)
         if (done) {
             TaskAlarm.forget(getApplication(), id, api.session)
             leaving = leaving + id
@@ -745,8 +763,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         return true
     }
 
-    fun recover(task: Task) = act("organize", changes(listOf(change("recuperar", task))), { it.put(task.copy(deleted = false)).filter { t -> !t.done || t.day == today } }) {
-        notice = "\"${task.title}\" volvió a ${if (task.day == null) "tu Inbox" else if (task.done) "tus hechas" else "su día"}."
+    fun recover(task: Task) = act("organize", changes(listOf(change("recuperar", task))), { it.put(task.copy(deleted = false)).filter { t -> t.id != task.id || !t.done || t.day == today || t.doneOn != null } }) {
+        notice = "\"${task.title}\" volvió a ${if (task.done) "tus hechas" else if (task.day == null) "tu Inbox" else "su día"}."
     }
 
     /** What was deleted and can still come back. Null: not asked yet, or it could not be asked (and that was said). */

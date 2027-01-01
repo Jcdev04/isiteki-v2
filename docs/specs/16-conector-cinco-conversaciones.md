@@ -31,7 +31,8 @@ la app ya hacía.
   hasta la próxima tarea con hora, lo atrasado, el enfoque abierto y el contexto.
 - **Vista `revision`**: por día, qué se eligió y si se hizo; qué se terminó, qué quedó atascado y el tiempo de
   enfoque. Sin `day`, esta semana; con `day`, la de ese día.
-- **Vista `dia` con `finished: true`**: lo que se terminó ese día. Es el Historial de la app.
+- **Vista `dia` con `finished: true`**: lo que se terminó ese día. Es el Historial de la app; desde la
+  [spec 19](19-historial.md) dice también la hora.
 - **Cinco pedidos listos** en el menú del conector, uno por conversación, donde el programa los muestre.
 
 ## 3. Qué se guarda de nuevo

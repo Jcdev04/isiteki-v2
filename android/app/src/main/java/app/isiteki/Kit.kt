@@ -128,6 +128,7 @@ object I {
     const val plus = "M12 5v14M5 12h14"
     const val back = "M15 6l-6 6l6 6"
     const val next = "M9 6l6 6l-6 6"
+    const val undo = "M9 14l-4 -4l4 -4M5 10h11a4 4 0 1 1 0 8h-1"
     const val down = "M6 9l6 6l6 -6"
     const val up = "M6 15l6 -6l6 6"
     const val sun = "M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 12h1M12 3v1M20 12h1M12 20v1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7M17.7 17.7l.7 .7M6.3 17.7l-.7 .7"

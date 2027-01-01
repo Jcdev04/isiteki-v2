@@ -227,6 +227,8 @@ data class Task(
     val priority: Int = 4, val deleted: Boolean = false,
     /** Written in this phone and still not sent: it is seen, but cannot be changed yet. */
     val waiting: Boolean = false,
+    /** The day and the hour it was finished, by the clock of the person. Only in the history. */
+    val doneOn: String? = null, val doneAt: String? = null,
 )
 
 data class Area(val id: String, val name: String, val color: String, val icon: String)
@@ -240,7 +242,7 @@ fun JSONObject.toTask() = Task(
     position = if (isNull("position")) null else getInt("position"),
     done = optBoolean("done"), group = optInt("group"), rings = optBoolean("rings"),
     priority = optInt("priority", 4),   // a service or a kept copy from before priorities: the usual one
-    deleted = optBoolean("deleted"),
+    deleted = optBoolean("deleted"), doneOn = str("done_on"), doneAt = str("done_at"),
 )
 
 fun JSONArray?.tasks(): List<Task> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it).toTask() }

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -84,7 +83,7 @@ fun GoalCard(store: Store, done: Int, left: Int, slim: Boolean, onHistory: () ->
     }
     val ink = if (won) C.doneInk else C.ink
     Card(big = true, color = animateColorAsState(if (won) C.doneBg else C.card, tween(250), label = "goal").value) {
-        Row(Modifier.fillMaxWidth().clickable(enabled = done > 0, onClickLabel = "Ver las hechas", onClick = onHistory).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el historial", onClick = onHistory).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.scale(beat.value).named("${minOf(done, GOAL)} de $GOAL de tu meta"), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(GOAL) { Dot(it < done) } }
             GapW(14.dp)
@@ -92,7 +91,7 @@ fun GoalCard(store: Store, done: Int, left: Int, slim: Boolean, onHistory: () ->
                 Text(goalTitle(done, left, store.focusToday), style = T.row.copy(fontSize = 18.sp, lineHeight = 24.sp), color = ink)
                 goalDetail(done, left, store.focusToday)?.let { Text(it, style = T.second, color = if (won) C.doneInk else C.soft) }
             }
-            if (done > 0) Icon(I.next, if (won) C.doneInk else C.soft, 20.dp)
+            Icon(I.next, if (won) C.doneInk else C.soft, 20.dp)
         }
         if (push != null) Text(push, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
         // What still waits to be sent has no id to focus on yet.
@@ -216,42 +215,43 @@ fun PickSheet(store: Store, day: String, onClose: () -> Unit) {
     }
 }
 
-/** What was done, day by day: these two weeks. One day open at a time; a mistake is undone in its circle. */
+/** What was done in the last seven days, day by day. Touching one corrects a mistake. */
 @Composable
 fun HistoryScreen(store: Store, onBack: () -> Unit) {
-    if (store.today.isEmpty()) { Column { Header("Historial", onBack = onBack) }; return }
-    val today = LocalDate.parse(store.today)
-    val monday = today.minusDays(today.dayOfWeek.value - 1L)
-    var open by rememberSaveable { mutableStateOf(store.today) }
-    LaunchedEffect(store.savedAt) { store.loadWeek(monday.minusWeeks(1).toString()) }
-    LaunchedEffect(open, store.savedAt) { if (open.isNotEmpty()) store.loadFinished(open) }
-    val first = monday.minusWeeks(1)
-    val days = generateSequence(today) { it.minusDays(1) }.takeWhile { !it.isBefore(first) }.map { d ->
-        val start = d.minusDays(d.dayOfWeek.value - 1L).toString()
-        d.toString() to if (d == today) store.doneToday else store.weeks[start]?.doneByDay?.get(d.toString()) ?: 0
-    }.filter { it.second > 0 }.toList()
+    var chosen by remember { mutableStateOf<Task?>(null) }
+    LaunchedEffect(store.savedAt) { if (store.today.isNotEmpty()) store.loadHistory() }
+    val list = store.history
+    val today = store.clockToday   // by the clock: the list may be of before midnight
     Column(Modifier.fillMaxSize()) {
-        Header("Historial", "Lo que ya hiciste", onBack)
+        Header("Historial", "Lo que hiciste en $HISTORY_DAYS días", onBack)
         Screen {
-            if (days.isEmpty()) Text("Lo que completes aparecerá aquí.", Modifier.padding(start = 4.dp, top = 8.dp), style = T.second)
-            days.forEach { (day, n) ->
-                Card {
-                    Row(Modifier.fillMaxWidth().selectable(open == day) { open = if (open == day) "" else day }.heightIn(min = 60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(dayLabel(day, today), Modifier.weight(1f), style = T.row)
-                        Text(if (n == 1) "1 hecha" else "$n hechas", style = T.second); GapW(8.dp)
-                        Icon(if (open == day) I.up else I.down, C.soft, 20.dp)
-                    }
-                    if (open == day) {
-                        val list = store.finished?.takeIf { it.first == day }?.second
-                        if (list == null) Text(if (store.offline) "Se verá al volver la conexión." else "Buscando…", Modifier.padding(start = 16.dp, bottom = 16.dp), style = T.second)
-                        else {
-                            list.forEach { t -> key(t.id) { Divider(); TaskRow(store, t) {} } }
-                            if (list.size < n) Text((if (n - list.size == 1) "1 más, anotada" else "${n - list.size} más, anotadas") + " para otro día.", Modifier.padding(start = 16.dp, top = 4.dp, bottom = 16.dp), style = T.second)
-                        }
-                    }
-                }
-                Gap(8.dp)
+            Text(when {
+                list == null -> if (store.offline) "Se verá al volver la conexión." else "Buscando…"
+                list.isEmpty() -> "Lo que completes aparecerá aquí."
+                else -> "¿Te equivocaste en una? Tócala."
+            }, Modifier.padding(start = 4.dp), style = T.second)
+            list?.groupBy { it.doneOn!! }?.forEach { (day, tasks) ->
+                Label(dayLabel(day, today) + " · " + if (tasks.size == 1) "1 hecha" else "${tasks.size} hechas")
+                Card { tasks.forEachIndexed { i, t -> key(t.id) { if (i > 0) Divider(); DoneRow(store, t) { chosen = t } } } }
             }
         }
+    }
+    chosen?.let { t ->
+        Sheet(t.title, "Hecha " + (if (t.doneOn == today.toString()) "hoy" else "el ${dayName(t.doneOn!!)}") + t.doneAt?.let { " a las ${clock(it)}" }.orEmpty(), onClose = { chosen = null }) {
+            SettingRow(I.undo, "No la hice: volver a pendientes") { store.reopen(t); chosen = null }
+            SettingRow(I.trash, "Eliminar", color = C.danger) { store.delete(t); chosen = null }
+        }
+    }
+}
+
+@Composable
+private fun DoneRow(store: Store, task: Task, onOpen: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Corregir", onClick = onOpen).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(I.check, C.done, 22.dp); GapW(12.dp)
+        Column(Modifier.weight(1f)) {
+            Text(task.title, style = T.row, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            listOfNotNull(task.doneAt?.let { clock(it) }, store.areaOf(task)?.name).joinToString(" · ").ifEmpty { null }?.let { Text(it, style = T.small) }
+        }
+        GapW(8.dp); Icon(I.next, C.soft, 20.dp)
     }
 }

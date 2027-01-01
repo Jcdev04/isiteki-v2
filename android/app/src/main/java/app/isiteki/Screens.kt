@@ -195,6 +195,8 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
                 }
                 TaskCard(store, late, day = true) { sheet = it }
             }
+            Gap(4.dp)
+            Quiet("Ver lo que hice en $HISTORY_DAYS días", C.soft, Modifier.fillMaxWidth(), onClick = onHistory)
         }
     }
     if (choosing) FocusPicker(store) { choosing = false }

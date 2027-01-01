@@ -1,5 +1,6 @@
 package app.isiteki
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -193,5 +194,22 @@ class ListsTest {
         assertEquals("Ponle un nombre.", areaNameProblem("  ", areas, null))
         assertEquals("Ya tienes un área con ese nombre.", areaNameProblem(" trabajo", areas, null))
         assertEquals(null, areaNameProblem("TRABAJO", areas, "1"))
+    }
+
+    // ---- history (spec 19)
+
+    private fun done(id: String) = JSONObject().put("id", id).put("title", id).put("place", "inbox").put("done", true).put("done_on", "2026-12-28").put("done_at", "15:40").toTask()
+
+    @Test fun `the history loses at once what is marked as not done`() {
+        val list = listOf(done("a"), done("b"))
+        assertEquals("15:40", list[0].doneAt)
+        assertEquals(listOf("b"), list.ticked(JSONObject().put("id", "a").put("done", false)).finished().map { it.id })
+        // Marked again, it is of now: it does not come back to the day it had.
+        assertEquals(listOf("b"), list.ticked(JSONObject().put("id", "a").put("done", false)).ticked(JSONObject().put("id", "a").put("done", true)).finished().map { it.id })
+    }
+
+    @Test fun `and what the service says is pending again or deleted`() {
+        val list = listOf(done("a"), done("b"), done("c"))
+        assertEquals(listOf("c"), list.without(listOf(done("a").copy(done = false), done("b").copy(deleted = true), done("c").copy(title = "otro"))).map { it.id })
     }
 }

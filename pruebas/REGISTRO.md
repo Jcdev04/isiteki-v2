@@ -1029,6 +1029,26 @@ Pruebas SQL: 474 de 474, en 22 archivos. App: 135 de 135. La app 0.7.2 funciona 
 lecturas bien, conector sin clave 401.
 **Sin probar:** la app 0.7.2 en un teléfono real y contra la nube.
 
+## 31 de diciembre de 2026 · Historial de 7 días (spec 19, app 0.8.0)
+
+| Qué | Resultado |
+|---|---|
+| Pruebas SQL | 481 de 481, en 22 archivos (7 nuevas en `17_finished_of_day.sql`) |
+| Pruebas de la app | 137 de 137 |
+| Emulador: 7 días por fecha y hora; lo de hace 8 días no sale | bien |
+| Emulador: volver a pendientes, eliminar y "Deshacer" | bien; con "Deshacer" conserva su fecha y su hora |
+| Emulador, sin conexión: volver a pendientes | se ve al instante en Hoy o Inbox y se envía al volver; la cuenta de hoy no cambia |
+| Emulador, conexión lenta: "Deshacer" | el historial no se vacía |
+| Emulador, sin conexión al entrar por primera vez | lo dice, y carga al volver |
+
+Una revisión aparte (Opus 5.6, solo lectura) no encontró nada grave. De sus 8 hallazgos se corrigieron 7 y uno queda
+anotado en la spec: lo completado sin conexión toma la hora en que se envía.
+**Solo leído, sin probar:** pasar la medianoche con el historial abierto. **Sin probar:** la app 0.8.0 en un teléfono real.
+
+**En la nube, el mismo día, con el sí de Jesús.** Copia antes y ensayo. Migración `20261231000600` aplicada (22 de 22), las
+11 tablas fila por fila igual que en la copia, la función igual a la del archivo, 0 funciones abiertas, 24 de 24 lecturas
+bien, el historial de 7 días responde con las mismas tareas que hay en la base y el conector sin clave da 401.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:
