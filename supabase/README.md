@@ -120,9 +120,8 @@ hicieron así:
    apagados, anónimas y teléfono apagados. Por eso no hay bloque
    `[remotes]` en `config.toml`, y **`supabase config push` sigue
    prohibido**.
-2. `supabase db push` subió las migraciones, sin `seed.sql`. Al 31 de
-   diciembre de 2026 están en la nube las 20 que hay en `migrations/`
-   (`pruebas/REGISTRO.md`, "En la nube").
+2. `supabase db push` subió las migraciones, sin `seed.sql`. Cuáles
+   están en la nube lo dice `pruebas/REGISTRO.md` ("En la nube").
 3. y 4. Comprobado y anotado en `pruebas/REGISTRO.md` ("En la nube").
 
 El token de acceso de Supabase vive fuera del repositorio, en

@@ -16,25 +16,25 @@ cuál empezar. Se hace de cero: la versión anterior
 | 2 | [docs/02-producto.md](docs/02-producto.md) | Qué es el producto y qué queda fuera |
 | 3 | [docs/03-arquitectura.md](docs/03-arquitectura.md) | Piezas técnicas y datos |
 | 4 | [docs/04-diseno.md](docs/04-diseno.md) | Cómo se ve: el estilo "Tarjetas suaves", colores, letra, íconos y piezas |
-| 5 | [docs/specs/](docs/specs/) | Dieciocho specs (de la 01 a la 18), una por etapa o cambio. El orden de construcción y el estado de cada una están en `02-producto.md` |
+| 5 | [docs/specs/](docs/specs/) | Veinte specs (de la 01 a la 20), una por etapa o cambio. El orden de construcción y el estado de cada una están en `02-producto.md` |
 | 6 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisiones de Codex y de Claude, y qué se cambió |
 | 7 | [diseno/](diseno/README.md) | Las pantallas dibujadas, sus capturas y las auditorías de diseño |
 | 8 | [docs/REGLAS.md](docs/REGLAS.md) | Las siete reglas de trabajo: ramas, `main`, PR, qué nunca se sube |
 
 ## Estado
 
-**31 de diciembre de 2026: la app va en la 0.8.0** (Android, en `android/`) y el
+**1 de enero de 2027: la app va en la 0.9.0** (Android, en `android/`) y el
 servicio está en `supabase/`. Lo último está en `develop`; unirla a `main` espera el sí de Jesús.
 
 - Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
-- Lo último que se hizo: [spec 19](docs/specs/19-historial.md), el historial de 7 días.
+- Lo último que se hizo: [spec 20](docs/specs/20-empezar-el-dia.md): la alarma para empezar, lo elegido primero y el premio al terminar.
 - Qué se probó y qué no: [pruebas/REGISTRO.md](pruebas/REGISTRO.md).
 
 **Lo que sigue, en orden:**
 
 1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). En la
    nube desde el 31 de diciembre; falta usarlas en chats reales.
-2. Usar la 0.8.0 unos días y anotar lo que moleste.
+2. Usar la 0.9.0 unos días y anotar lo que moleste.
 3. Unir `develop` a `main` con un PR.
 4. Trabajar el plan que Jesús está armando. De ahí salen los hábitos ([spec 18](docs/specs/18-habitos-minimos.md), en pausa). La versión web, después.
 5. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.

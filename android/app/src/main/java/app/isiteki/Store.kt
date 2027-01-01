@@ -91,6 +91,10 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             Nudges.settle(c, Nudges.evening(home.getJSONObject("summary")))   // confirmed from Claude, or by the partner: also with the app closed
         }
 
+        /** The last thing the service said, if it was today. For when it cannot be asked. */
+        fun copyOfToday(c: android.content.Context): JSONObject? = runCatching { copies(c).getString("home_" + Api.get(c).userId, null)?.let(::JSONObject) }.getOrNull()
+            ?.takeIf { it.optString("loaded_on") == dayAt(java.time.Instant.now(), it.optString("timezone")) }
+
         private fun dayAt(moment: java.time.Instant, zoneName: String): String {
             val zone = runCatching { java.time.ZoneId.of(zoneName) }.getOrDefault(java.time.ZoneId.systemDefault())
             return moment.atZone(zone).toLocalDate().toString()
@@ -205,6 +209,8 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     fun workedOn(id: String?): Int = ((focusByTask[id] ?: 0) + (Focusing.unsentByTask[id] ?: 0)) / 60
     /** How many tasks the plan of tomorrow needs. The service says it; one from before this does not, and there it is 2. */
     var planMin by mutableStateOf(2); private set
+    /** How many were chosen for today. 0: none, or a service that does not say it yet. */
+    var pickedToday by mutableStateOf(0); private set
     /** In the person's own words: what happens if nothing changes. */
     var antivision by mutableStateOf(""); private set
 
@@ -375,6 +381,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         focusToday = home.optJSONObject("focus")?.optInt("today_sec") ?: 0
         focusByTask = home.optJSONObject("focus")?.optJSONObject("by_task")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap()
         planMin = summary.optInt("plan_min", 2)
+        pickedToday = summary.optJSONObject("today_plan")?.optInt("picked") ?: 0
         Focusing.countUnsent(getApplication())   // the rest is already in those times
         savedAt = home.optLong("saved_at")
         loadedOn = home.optString("loaded_on")
@@ -723,9 +730,11 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** To another day, with its hour if it has one. Null: without a date. */
     fun toDay(list: List<Task>, day: String?) {
         if (list.isEmpty()) return
-        fun move(to: (Task) -> String?) = list.chunked(50).forEach { some ->   // 50 changes fit in one request
-            act("organize", changes(some.map { t -> change("mover", t).put("place", if (to(t) == null) "inbox" else "day").apply { to(t)?.let { put("day", it) } } }),
-                { all -> some.fold(all) { l, t -> l.put(t.copy(place = if (to(t) == null) "inbox" else "day", day = to(t), startTime = if (to(t) == null) null else t.startTime)) } }, fixedDay = false)
+        fun move(to: (Task) -> String?) = list.chunked(25).forEach { some ->   // 50 changes fit in one request, and one may take two
+            act("organize", changes(some.flatMap { t -> listOfNotNull(change("mover", t).put("place", if (to(t) == null) "inbox" else "day").apply { to(t)?.let { put("day", it) } },
+                // Back to its day, it is again one of the chosen: moving alone leaves it only noted.
+                if (t.chosen && t.position != null && to(t) == t.day && t.day!! >= today) change("elegir", t).put("day", t.day).put("position", t.position) else null) }),
+                { all -> some.fold(all) { l, t -> l.put(t.copy(place = if (to(t) == null) "inbox" else "day", day = to(t), chosen = t.chosen && to(t) == t.day, startTime = if (to(t) == null) null else t.startTime)) } }, fixedDay = false)
         }
         move { day }
         val where = if (day == null) "tu Inbox" else dayWord(day)
@@ -862,6 +871,12 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
 
     /** Tomorrow got confirmed but the streak on screen is from before: Racha says so instead of contradicting itself. */
     var streakStale by mutableStateOf(false); private set
+
+    /** Called by the alarm of the morning: the first one is pointed at, until the person leaves Hoy. */
+    var beginning by mutableStateOf(false)
+
+    /** True the first time the goal of a day is seen met: the party is once a day, also if the last one was marked from a notice. */
+    fun firstWin(): Boolean = (viewPrefs.getString("won", null) != today).also { if (it) viewPrefs.edit().putString("won", today).apply() }
 
     /** The sheet of the permissions is on screen: by itself, from the yellow line, or from Perfil. */
     var setupOpen by mutableStateOf(false)

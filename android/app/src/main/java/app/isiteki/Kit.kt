@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -277,6 +279,28 @@ fun Avatar(name: String, size: Dp = 44.dp, letters: Int = 1, modifier: Modifier 
 fun StateMark(done: Boolean) {
     Box(Modifier.size(36.dp).clip(CircleShape).background(if (done) C.done else C.streakBg), contentAlignment = Alignment.Center) {
         Icon(if (done) I.check else I.clock, if (done) Color.White else C.streakInk, 20.dp)
+    }
+}
+
+/** The party of a goal met: some paper falls over the screen and it is over. It takes no touches. */
+@Composable
+fun Confetti(onEnd: () -> Unit) {
+    val t = remember { androidx.compose.animation.core.Animatable(0f) }
+    val pieces = remember { kotlin.random.Random(System.nanoTime()).let { r -> List(70) { FloatArray(6) { r.nextFloat() } } } }
+    val colors = remember { listOf(C.done, Color(0xFFF59E0B), Color(0xFF1D4ED8), Color(0xFFBE185D), Color(0xFF6D28D9)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { t.animateTo(1f, tween(2200, easing = androidx.compose.animation.core.LinearEasing)); onEnd() }
+    Canvas(Modifier.fillMaxSize()) {
+        val w = 9.dp.toPx()
+        pieces.forEachIndexed { i, p ->
+            val at = (t.value * 1.5f - p[0] * 0.5f).coerceIn(0f, 1f)   // each one leaves at its own moment
+            if (at > 0f && at < 1f) {
+                val x = size.width * p[1] + kotlin.math.sin(at * 9f + p[2] * 6f) * 22.dp.toPx()
+                val y = -w + (size.height * (0.55f + 0.45f * p[3])) * at * (0.6f + 0.4f * at)
+                rotate(360f * (p[4] * 2f - 1f) * at * 2f, androidx.compose.ui.geometry.Offset(x, y)) {
+                    drawRect(colors[i % colors.size].copy(alpha = 1f - at * at), androidx.compose.ui.geometry.Offset(x - w / 2, y - w / 4), androidx.compose.ui.geometry.Size(w, w * (0.4f + 0.5f * p[5])))
+                }
+            }
+        }
     }
 }
 

@@ -5,7 +5,7 @@ la app. Explica la idea, para quién sirve y qué metas no se deben romper.
 No explica pantallas ni botones.
 
 Fuentes: el dueño de la app, `docs/02-producto.md` y las specs. Donde un
-documento y el código no coinciden, aquí manda el código (versión 0.6.0).
+documento y el código no coinciden, aquí manda el código (versión 0.9.0).
 
 ## 1. Qué es
 
@@ -47,9 +47,10 @@ otra persona sí mueven.
    no tiene día espera en el Inbox. Nada de eso es obligatorio.
 2. **Ordenar.** Cada noche o cuando haga falta, se decide qué va a un día.
    Cualquier día puede tener tareas anotadas.
-3. **Hacer con enfoque.** La persona escoge una tarea y trabaja solo en
-   esa. La app no escoge por ella. La meta del día es terminar 3, y se
-   puede hacer más.
+3. **Empezar y hacer.** Una alarma en la mañana, si la persona la quiere,
+   la lleva a la primera tarea que eligió anoche. Hoy muestra primero lo
+   elegido. La meta es terminar eso; sin plan, son 3. Al cumplirla, la app
+   felicita y no pide más.
 4. **Planear mañana en la noche.** Se confirma el plan de mañana, con 3
    tareas. Si el dueño y su compañero confirman antes de las 11:59 pm,
    cuenta para la racha. "Mañana descanso" también cuenta.
@@ -75,19 +76,24 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 - **Vistas de Hoy.** Hoy se puede ver por prioridad, por hora o como
   calendario. En el calendario, lo que no tiene hora va arriba. *Por qué:* el
   dueño le gusta lo visual, pero sin abrumarse.
-- **Meta diaria de 3.** Tres círculos que se llenan al terminar tareas. *Por qué:* una meta chica y clara en vez de una lista infinita.
+- **Meta del día.** Un círculo por cada tarea elegida anoche; sin plan,
+  tres. Al llenarlos: "Cumpliste lo que te propusiste".
+  *Por qué:* una meta chica y clara en vez de una lista infinita, y que
+  terminar se sienta bien.
 - **Enfoque.** Se elige una tarea y se trabaja con bloques de 25 minutos y
   descanso de 5 (se puede cambiar), o con una cuenta regresiva. Se queda
   visible en el teléfono. *Por qué:* el dueño pidió ayuda para concentrarse
   y para no sentirse culpable de descansar.
 - **Racha entre dos personas.** Cada uno confirma su plan de mañana. La
-  racha sigue si los dos cumplen; si uno falla, vuelve a cero. Ninguno ve
-  las tareas del otro. *Por qué:* el compromiso social empuja, sin mirar
+  racha sube si los dos cumplen. Si falta un plan se usa una de las 5 vidas
+  del mes; sin vidas, vuelve a cero. Hay logros a los 3, 7, 14, 30 días y
+  más. Ninguno ve las tareas del otro. *Por qué:* el compromiso social empuja, sin mirar
   la vida del otro.
 - **Recordatorios.** Avisos suaves a las 6 y 8 pm si falta planear, y a las 9 pm si
-  solo falta el compañero. Aparte, una alarma diaria para planear mañana que suena solo si aún no se planeó.
+  solo falta el compañero. Aparte, una alarma diaria para planear mañana que suena solo si aún no se planeó,
+  y otra para empezar el día, que dice si anoche los dos cumplieron.
   *Por qué:* el plan de mañana es lo que sostiene la racha.
-- **Historial.** Lo que se terminó cada día y el tiempo de enfoque. *Por
+- **Historial.** Lo que se terminó en los últimos 7 días, con su hora, para verlo o corregirlo. *Por
   qué:* ver lo avanzado da ganas de seguir.
 - **Claude como asistente.** Por el conector, Claude puede ver y cambiar
   las tareas, organizar, planear el día y ver la racha. Propone y espera el
@@ -120,7 +126,7 @@ Ninguna mejora debe romper estas reglas. Vienen de `AGENTS.md` y de
 3. **El camino central sigue siendo corto:** soltar, elegir, confirmar, en
    menos de un minuto.
 4. **Lo que la app puede cambiar también se debe poder cambiar hablando con
-   Claude.** (Falta para editar áreas.) Lo que depende del teléfono (alarmas, sesión, sin conexión)
+   Claude.** Lo que depende del teléfono (alarmas, sesión, sin conexión)
    se queda en el teléfono.
 5. **Claude propone; el dueño confirma.** Nada se confirma, se mueve o se
    borra sin su sí.

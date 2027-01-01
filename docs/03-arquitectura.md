@@ -58,7 +58,7 @@ Campos de una tarea:
 | `place` | `inbox`, `day` o `later` |
 | `day` | Fecha en que está anotada, cuando `place = day`. Cualquier fecha |
 | `position` | Vacío si solo está anotada. 1, 2 o 3 si es una elegida del plan |
-| `last_position` | La posición que tenía cuando fue elegida. Sirve para devolverla a su lugar al deshacer o recuperar |
+| `last_position` | La posición que tenía cuando fue elegida. Sirve para devolverla a su lugar al deshacer o recuperar, y para saber que una tarea hecha era del plan (`chosen`, spec 20) |
 | `start_time` | Hora del día a la que va, opcional. Solo cuando `place = day` |
 | `duration_min` | Cuánto dura, en minutos, de 15 en 15 (desde el 27 de diciembre; antes de 30 en 30). Con `start_time`, por defecto 60. Sin hora es opcional |
 | `rings` | Si suena una alarma a esa hora. Solo si hay `start_time`. Por defecto sí (decisión 14) |
@@ -594,8 +594,8 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 - **Reglas:** pruebas en SQL para cada función. Es donde está el riesgo.
   En especial: dos pedidos a la vez sobre el mismo plan (gana uno solo; el
   segundo ve lo guardado por el primero), varios cambios juntos, deshacer
-  con el plan lleno y el cruce de medianoche. Corrida del 31 de diciembre
-  de 2026: 474 pruebas SQL en 22 archivos, todas bien (`pruebas/REGISTRO.md`).
+  con el plan lleno y el cruce de medianoche. Corrida del 1 de enero
+  de 2027: 491 pruebas SQL en 23 archivos, todas bien (`pruebas/REGISTRO.md`).
 - **Dónde corren las pruebas SQL.** Si la computadora que programa tiene
   Docker, en la base local de Supabase. Si no, con `pg_prove` y pgTAP
   contra la base del proyecto: cada prueba usa personas ficticias y
@@ -616,7 +616,7 @@ Nada más. No se migra ninguna tarea: Jesús no tiene datos que conservar.
 
 1. **Dónde vive el servicio.** Supabase. **Resuelto el 21 de diciembre:** el
    proyecto de la nube existe (us-east-1, plan gratis, en una cuenta de
-   Supabase aparte de la de Tindivo). Están subidas las 22 migraciones y
+   Supabase aparte de la de Tindivo). Están subidas las 23 migraciones y
    desplegado el conector `mcp` (`pruebas/REGISTRO.md`, "En la nube"). Los
    datos de uso real van a la nube. **Ojo:** la base de Docker es de
    pruebas; no se reinicia si tiene datos de uso.

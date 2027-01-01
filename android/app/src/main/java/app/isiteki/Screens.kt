@@ -147,7 +147,13 @@ private fun NothingYet(store: Store) {
 fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHistory: () -> Unit, onPlan: () -> Unit) {
     var sheet by remember { mutableStateOf<Task?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
+    var first by remember { mutableStateOf<Task?>(null) }   // the one the morning points at, touched to begin
+    var party by remember { mutableStateOf(false) }
+    var all by rememberSaveable { mutableStateOf(false) }   // also what was not chosen
     val today = store.today
+    val activity = LocalContext.current as? android.app.Activity
+    DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) store.beginning = false } }   // turning the phone is not leaving
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
         Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { longDate(it) }) {
@@ -172,16 +178,39 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
         if (today.isEmpty()) { NothingYet(store); return@Column }
         val late = store.shown.overdue(today)
         val now = store.shown.ofDay(today).ordered(store.view)
+        val chosen = store.shown.chosenOf(today)
+        // Only with a plan is there something apart from it.
+        val planned = store.tasks.any { it.chosen && it.day == today }
+        val rest = if (planned) now.filter { !it.chosen } else emptyList()
         val calendar = store.view == DayView.Calendar && now.isNotEmpty()
         // Counted from what is true now: the circle of the goal fills while the row is still leaving.
-        val done = store.doneToday
-        val left = store.tasks.let { it.ofDay(today).size + it.overdue(today).size }
+        val progress = store.tasks.progress(today, store.doneToday, store.pickedToday)
+        val pointed = if (store.beginning && store.oldCopyDay == null) (if (planned) chosen else now).firstOrNull { !it.waiting && it.id !in store.leaving } else null
+        // Written just now: it must be seen, wherever it goes.
+        LaunchedEffect(rest.any { it.waiting }) { if (rest.any { it.waiting }) all = true }
         Screen {
             // With a copy of another day there is no "today" to count.
-            if (store.oldCopyDay == null && (done > 0 || left > 0)) { GoalCard(store, done, left, slim = calendar, onHistory, onPlan) { choosing = true }; Gap() }
+            if (store.oldCopyDay == null && (progress.done > 0 || progress.apart > 0 || progress.left > 0)) { GoalCard(store, progress, slim = calendar || pointed != null, { party = true }, onHistory, onPlan) { choosing = true }; Gap() }
+            if (pointed != null && Focusing.now == null) {
+                Card(big = true, color = C.streakBg) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text("Empieza por esta", style = T.second, color = C.streakInk)
+                        Text(pointed.title, style = T.first, color = C.streakInk, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        Gap(14.dp)
+                        MainButton("Empezar", icon = I.play) { first = pointed }
+                    }
+                }
+                Gap()
+            }
             if (calendar) CalendarView(store, now, late) { sheet = it }
-            else if (now.isNotEmpty()) TaskCard(store, now) { sheet = it }
-            else if (late.isEmpty() && done == 0) Card(big = true) {
+            else if (rest.isNotEmpty()) {
+                if (chosen.isNotEmpty()) TaskCard(store, chosen) { sheet = it }
+                Gap(4.dp)
+                Unfold(restTitle(rest, store.minute.takeIf { store.oldCopyDay == null }), all) { all = !all }
+                if (all) TaskCard(store, rest) { sheet = it }
+            }
+            else if (now.isNotEmpty()) TaskCard(store, if (chosen.isNotEmpty()) chosen else now) { sheet = it }
+            else if (late.isEmpty() && progress.done + progress.apart == 0) Card(big = true) {
                 Column(Modifier.padding(20.dp)) {
                     Text("Nada para hoy", style = T.first)
                     Gap(4.dp)
@@ -199,7 +228,10 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
             Quiet("Ver lo que hice en $HISTORY_DAYS días", C.soft, Modifier.fillMaxWidth(), onClick = onHistory)
         }
     }
+    if (party) Confetti { party = false }
+    }
     if (choosing) FocusPicker(store) { choosing = false }
+    first?.let { t -> FocusPicker(store, t, byHand = true) { first = null } }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
 }
 
@@ -578,6 +610,8 @@ fun ProfileScreen(store: Store, missing: Int, onBack: () -> Unit, onConnect: () 
     var nudging by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     var buttons by remember { mutableStateOf(false) }
+    var morning by remember { mutableStateOf(false) }
+    var morningAt by remember { mutableStateOf(Morning.minute(context)) }
     var alarmAt by remember { mutableStateOf(PlanAlarm.hour(context) to PlanAlarm.minute(context)) }
     Column(Modifier.fillMaxSize()) {
         Header("Perfil", onBack = onBack)
@@ -614,6 +648,8 @@ fun ProfileScreen(store: Store, missing: Int, onBack: () -> Unit, onConnect: () 
                 Divider()
                 SettingRow(I.bell, "Sonido de los avisos", Tones.chosen(context).label) { tones = true }
                 Divider()
+                SettingRow(I.sun, "Alarma para empezar", morningAt?.let { clockAt(it) } ?: "Apagada") { morning = true }
+                Divider()
                 SettingRow(I.alarm, "Alarma para planificar", clockAt(alarmAt.first * 60 + alarmAt.second)) {
                     android.app.TimePickerDialog(context, { _, h, m -> PlanAlarm.setTime(context, h, m); alarmAt = h to m },
                         alarmAt.first, alarmAt.second, false).show()
@@ -644,6 +680,7 @@ fun ProfileScreen(store: Store, missing: Int, onBack: () -> Unit, onConnect: () 
     if (areas) AreasSheet(store) { areas = false }
     if (showDeleted) DeletedSheet(store) { showDeleted = false }
     if (tones) TonesSheet { tones = false }
+    if (morning) MorningSheet(store) { morning = false; morningAt = Morning.minute(context) }
     if (focusSet) FocusSheet { focusSet = false }
     if (nudging) NudgeSheet { nudging = false }
     if (leaving) Confirm("¿Cerrar sesión?", "Tus alarmas dejan de sonar en este teléfono hasta que entres otra vez.", "Cerrar sesión", danger = true, onClose = { leaving = false }) { store.signOut() }

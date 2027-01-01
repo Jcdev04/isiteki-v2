@@ -35,10 +35,14 @@ object Tones {
 
     fun planChannel(c: Context): String = channel(c, "planificar", "Aviso para planificar", R.raw.tono_noche)
 
-    fun channel(c: Context, id: String, name: String, sound: Int): String {
+    private val asAlarm: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    /** This one with the volume of the clock: at night the phone is left in silence, and it must be heard all the same. */
+    fun morningChannel(c: Context): String = channel(c, "empezar", "Alarma para empezar el día", R.raw.tono_faro, asAlarm)
+
+    fun channel(c: Context, id: String, name: String, sound: Int, how: AudioAttributes = asCall): String {
         c.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply {
             // By its name. The number changes from one version to the next, and the channel keeps the first one for ever.
-            setSound(Uri.parse("android.resource://${c.packageName}/raw/${c.resources.getResourceEntryName(sound)}"), asCall)
+            setSound(Uri.parse("android.resource://${c.packageName}/raw/${c.resources.getResourceEntryName(sound)}"), how)
             enableVibration(true); vibrationPattern = buzz
         })
         return id

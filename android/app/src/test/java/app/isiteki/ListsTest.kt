@@ -73,15 +73,51 @@ class ListsTest {
     }
 
     @Test fun `the goal of the day says how it goes, without reproach`() {
-        assertEquals("Empieza por una", goalTitle(0, 4, 0))
-        assertEquals("Vas por la primera", goalTitle(0, 4, 300))
-        assertEquals("Tu meta de hoy: 3 · 5 min de enfoque", goalDetail(0, 4, 300))
-        assertEquals(listOf("Ya va 1. Faltan 2", "Ya van 2. Falta 1", "¡Meta cumplida!", "¡Meta cumplida!"), listOf(1, 2, 3, 5).map { goalTitle(it, 4, 0) })
+        fun p(done: Int, left: Int) = Progress(done, if (left == 0) minOf(done, GOAL) else GOAL, false, 0, left)
+        assertEquals("Empieza por una", goalTitle(p(0, 4), 0))
+        assertEquals("Vas por la primera", goalTitle(p(0, 4), 300))
+        assertEquals("Tu meta de hoy: 3", goalDetail(p(0, 4)))
+        assertEquals(listOf("Ya va 1. Faltan 2", "Ya van 2. Falta 1", "¡Meta cumplida!", "¡Meta cumplida!"), listOf(1, 2, 3, 5).map { goalTitle(p(it, 4), 0) })
         // Two of two: nothing is missing.
-        assertEquals("Listo por hoy", goalTitle(2, 0, 0))
-        assertEquals("2 hechas · 50 min de enfoque", goalDetail(2, 0, 3000))
-        assertEquals("5 hechas", goalDetail(5, 1, 0))
-        assertEquals(null, goalDetail(2, 1, 0))
+        assertEquals("Listo por hoy", goalTitle(p(2, 0), 0))
+        assertEquals("2 hechas", goalDetail(p(2, 0)))
+        assertEquals("5 hechas", goalDetail(p(5, 1)))
+        assertEquals(null, goalDetail(p(2, 1)))
+    }
+
+    @Test fun `with a plan the goal is what was chosen, and nothing else`() {
+        fun t(id: String, position: Int?, done: Boolean = false, chosen: Boolean = true, day: String = today) =
+            Task(id, id, null, null, "day", day, null, null, position, done, chosen = chosen)
+        val plan = listOf(t("b", 2), t("a", 1), t("loose", null, chosen = false), t("old", 1, day = "2026-01-01"))
+        assertEquals(listOf("a", "b"), plan.chosenOf(today).map { it.id })
+        plan.progress(today, 0, 2).let { assertEquals(listOf(0, 2, true, false), listOf(it.done, it.of, it.planned, it.won)); assertEquals("Elegiste 2 para hoy", goalDetail(it)) }
+        // Another one was done: it counts apart, it does not fill a circle.
+        plan.progress(today, 1, 2).let { assertEquals(0, it.done); assertEquals("Elegiste 2 para hoy · 1 hecha aparte", goalDetail(it)) }
+        val one = plan.map { if (it.id == "a") it.copy(done = true, position = null) else it }
+        one.progress(today, 1, 2).let { assertEquals("Ya va 1. Falta 1", goalTitle(it, 0)); assertEquals(null, goalDetail(it)) }
+        val both = plan.map { if (it.id == "a" || it.id == "b") it.copy(done = true, position = null) else it }
+        both.progress(today, 2, 2).let {
+            assertEquals(true, it.won)
+            assertEquals("2 de 2. Cumpliste lo que te propusiste.", goalTitle(it, 0))
+            assertEquals("Por hoy, listo", goalDetail(it))
+        }
+        assertEquals("Por hoy, listo · 3 hechas aparte", goalDetail(both.progress(today, 5, 2)))
+        // One finished and the other sent to tomorrow: it is told as it was, and it is not a goal met.
+        one.map { if (it.id == "b") it.copy(day = "2027-06-01", chosen = false) else it }.progress(today, 1, 2).let {
+            assertEquals(listOf(false, true), listOf(it.won, it.closed))
+            assertEquals("Hiciste 1 de 2", goalTitle(it, 0))
+            assertEquals("Lo demás pasó a otro momento", goalDetail(it))
+        }
+        // Without a plan, the usual goal, and no empty circles once nothing is left.
+        assertEquals(Progress(1, 3, false, 0, 1), listOf(t("x", null, chosen = false)).progress(today, 1, 0))
+        assertEquals(Progress(2, 2, false, 0, 0), emptyList<Task>().progress(today, 2, 0))
+    }
+
+    @Test fun `what was not chosen is said in one line`() {
+        fun t(start: String?) = Task("x", "x", null, null, "day", today, start, null, null, false)
+        assertEquals("Lo demás de hoy (3) · próxima 3:00 pm", restTitle(listOf(t("18:00"), t("15:00"), t("09:00")), 12 * 60))
+        assertEquals("Lo demás de hoy (2)", restTitle(listOf(t("09:00"), t(null)), 12 * 60))
+        assertEquals("Lo demás (1)", restTitle(listOf(t("15:00")), null))
     }
 
     @Test fun `the days of the streak are told by what was done`() {

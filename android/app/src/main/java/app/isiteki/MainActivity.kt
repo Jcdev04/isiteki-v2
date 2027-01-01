@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
     private var dayFromAlarm by mutableStateOf<String?>(null)
     /** The task whose alarm was just answered with "Ver y empezar". */
     private var taskFromAlarm by mutableStateOf<String?>(null)
+    /** "Empezar" on the alarm of the morning. */
+    private var begin by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,10 +66,10 @@ class MainActivity : ComponentActivity() {
             val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
             if (savedInstanceState == null) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (savedInstanceState == null) { openFocus(intent); openTask(intent) } else taskFromAlarm = savedInstanceState.getString(PENDING_TASK)
+        if (savedInstanceState == null) { openFocus(intent); openTask(intent); openDay(intent) } else taskFromAlarm = savedInstanceState.getString(PENDING_TASK)
         val store = Store.get(this)
         // Another person, another screen from the start: nothing half written passes from one to the next.
-        setContent { androidx.compose.runtime.key(store.signedIn, store.api.userId) { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }) } }
+        setContent { androidx.compose.runtime.key(store.signedIn, store.api.userId) { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }, begin = begin, onBegun = { begin = false }) } }
     }
 
     /** A day still not opened (nobody signed in yet) is kept; one already opened is not. */
@@ -84,8 +86,9 @@ class MainActivity : ComponentActivity() {
         dayOf(intent)?.let { dayFromAlarm = it }
         openFocus(intent)
         openTask(intent)
+        openDay(intent)
         // Something was asked for, and it goes first: the sheet of the permissions leaves, and this once does not ask.
-        if (dayFromAlarm != null || taskFromAlarm != null || intent.getBooleanExtra(Focusing.EXTRA_OPEN, false)) { Setup.quiet = true; Store.get(this).setupOpen = false }
+        if (dayFromAlarm != null || taskFromAlarm != null || begin || intent.getBooleanExtra(Focusing.EXTRA_OPEN, false)) { Setup.quiet = true; Store.get(this).setupOpen = false }
     }
 
     /** Another app may open this one with anything written in it: only a real date counts. */
@@ -96,6 +99,10 @@ class MainActivity : ComponentActivity() {
 
     private fun openTask(intent: android.content.Intent) {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) intent.getStringExtra(TaskAlarm.EXTRA_ID)?.let { taskFromAlarm = it }
+    }
+
+    private fun openDay(intent: android.content.Intent) {
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && intent.getBooleanExtra(Morning.EXTRA_BEGIN, false)) { Morning.silence(this); begin = true }
     }
 
     /** Touched on the fixed notice. Not when coming back from the recent apps. */
@@ -113,7 +120,7 @@ enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("
 enum class Inner { None, Focus, Day, Profile, Connect, History }
 
 @Composable
-fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}, taskFromAlarm: String? = null, onAlarmTaskSeen: () -> Unit = {}) {
+fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}, taskFromAlarm: String? = null, onAlarmTaskSeen: () -> Unit = {}, begin: Boolean = false, onBegun: () -> Unit = {}) {
     if (!store.signedIn) {
         SignIn(store)
         return
@@ -140,10 +147,15 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     LifecycleResumeEffect(Unit) {
         needs = Setup.needs(context)
         val quiet = Setup.quiet.also { Setup.quiet = false }   // said by onNewIntent: this block still sees the values it began with
-        if (!quiet && dayFromAlarm == null && taskFromAlarm == null && Focusing.now == null && Setup.asks(needs, Setup.later(context))) store.setupOpen = true
+        if (!quiet && !begin && dayFromAlarm == null && taskFromAlarm == null && Focusing.now == null && Setup.asks(needs, Setup.later(context))) store.setupOpen = true
         onPauseOrDispose { }
     }
     if (store.setupOpen) SetupSheet(needs, onOpen = { Setup.open(context, it) }) { Setup.leave(context, needs); store.setupOpen = false }
+    LaunchedEffect(begin) { if (begin) { tab = Tab.Hoy; inner = Inner.None; store.beginning = true; onBegun() } }
+    // The hour of the morning, asked once: with the day already here, and nothing else open or asked for.
+    var askMorning by remember { mutableStateOf(!Morning.asked(context)) }
+    if (askMorning && !Morning.asked(context) && needs.isNotEmpty() && !store.setupOpen && store.today.isNotEmpty() && inner == Inner.None && !store.beginning && dayFromAlarm == null && taskFromAlarm == null && Focusing.now == null)
+        MorningSheet(store) { askMorning = false }
     LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
     var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
     var fromProfile by rememberSaveable { mutableStateOf(false) }   // the history opens from two places

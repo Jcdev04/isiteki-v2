@@ -56,6 +56,13 @@ fun List<Task>.ofDay(day: String) = filter { !it.done && it.day == day }.sortedW
 fun List<Task>.doneOf(day: String) = filter { it.done && it.day == day }
 fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && it.day < today }.sortedWith(compareBy<Task>({ it.priority }, { it.day }).then(taskOrder))
 
+/** What was chosen the night before, in the order it was chosen. */
+fun List<Task>.chosenOf(day: String) = filter { !it.done && it.chosen && it.day == day }.sortedBy { it.position ?: 9 }
+
+/** "Lo demás de hoy (6) · próxima 3:00 pm". `now`: minutes of today; null, it is the copy of another day. */
+fun restTitle(rest: List<Task>, now: Int?): String = if (now == null) "Lo demás (${rest.size})" else "Lo demás de hoy (${rest.size})" +
+    (rest.mapNotNull { it.startTime }.filter { minutes(it) >= now }.minOrNull()?.let { " · próxima ${clock(it)}" } ?: "")
+
 /** Its hour of today is over and it is still to do. While its stretch lasts it is not late: whoever is in the meeting is doing it. `now`: minutes of today. */
 fun Task.hourOver(today: String, now: Int): Boolean = !done && startTime != null && day == today && now >= minutes(startTime) + (durationMin ?: 60)
 
@@ -90,19 +97,45 @@ fun Map<String, Boolean>.toggled(id: String, done: Boolean): Map<String, Boolean
 
 private fun faltan(n: Int) = if (n == 1) "Falta 1" else "Faltan $n"
 
-/** How the day goes, in few words. `left`: what is still pending today. Never a reproach. */
-fun goalTitle(done: Int, left: Int, focusSec: Int): String = when {
-    done >= GOAL -> "¡Meta cumplida!"
-    done > 0 && left == 0 -> "Listo por hoy"
-    done == 0 -> if (focusSec >= 60) "Vas por la primera" else "Empieza por una"
-    else -> (if (done == 1) "Ya va 1. " else "Ya van $done. ") + faltan(GOAL - done)
+/**
+ * How the day goes. With a plan, the goal is what was chosen: `of` are those, and `apart` what was done besides.
+ * Without one it is `GOAL`, of any. `left`: what is still pending today. `open`: of the chosen ones.
+ */
+data class Progress(val done: Int, val of: Int, val planned: Boolean, val apart: Int, val left: Int, val open: Int = 0) {
+    val won: Boolean get() = done >= of
+    /** Nothing chosen is left, but not all of it was done: the rest went to another day. Said as it is, without a party. */
+    val closed: Boolean get() = planned && !won && open == 0
+}
+
+/** `picked`: how many the plan of today had, as the service says. Moving one to another day does not make the goal smaller. */
+fun List<Task>.progress(today: String, doneToday: Int, picked: Int): Progress {
+    val left = ofDay(today).size + overdue(today).size
+    val chosen = filter { it.chosen && it.day == today }
+    if (chosen.isEmpty()) return Progress(doneToday, if (left == 0) minOf(doneToday, GOAL) else GOAL, false, 0, left)
+    val done = chosen.count { it.done }
+    return Progress(done, maxOf(chosen.size, picked), true, (doneToday - done).coerceAtLeast(0), left, chosen.size - done)
+}
+
+/** In few words. Never a reproach. */
+fun goalTitle(p: Progress, focusSec: Int): String = when {
+    p.planned && p.won -> "${p.done} de ${p.of}. Cumpliste lo que te propusiste."
+    p.closed -> "Hiciste ${p.done} de ${p.of}"
+    p.done >= GOAL && !p.planned -> "¡Meta cumplida!"
+    p.won -> "Listo por hoy"
+    p.done == 0 -> if (focusSec >= 60) "Vas por la primera" else "Empieza por una"
+    else -> (if (p.done == 1) "Ya va 1. " else "Ya van ${p.done}. ") + faltan(p.of - p.done)
 }
 
 /** What goes under it, if there is something to say. */
-fun goalDetail(done: Int, left: Int, focusSec: Int): String? = listOfNotNull(
-    if (done > GOAL) "$done hechas" else if (done == 0) "Tu meta de hoy: $GOAL" else if (left == 0 && done < GOAL) (if (done == 1) "1 hecha" else "$done hechas") else null,
-    if (focusSec >= 60) "${durationText(focusSec / 60)} de enfoque" else null,
-).joinToString(" · ").ifEmpty { null }
+fun goalDetail(p: Progress): String? {
+    fun hechas(n: Int) = if (n == 1) "1 hecha" else "$n hechas"
+    return when {
+        p.planned -> listOfNotNull(if (p.won) "Por hoy, listo" else if (p.closed) "Lo demás pasó a otro momento" else if (p.done == 0) "Elegiste ${p.of} para hoy" else null, if (p.apart > 0) hechas(p.apart) + " aparte" else null).joinToString(" · ").ifEmpty { null }
+        p.done > GOAL || p.won && p.done < GOAL -> hechas(p.done)
+        p.done == 0 -> "Tu meta de hoy: $GOAL"
+        else -> null
+    }
+}
 
 /** The last days of the streak, by what was done. The days without a plan are not pointed at. */
 fun plannedDays(done: Int, total: Int, together: Boolean): String = when {
@@ -154,7 +187,7 @@ fun List<Task>.put(task: Task): List<Task> = if (any { it.id == task.id }) map {
 /** How a task looks after the edit, before the service says so. */
 fun Task.edited(n: NewTask, rings: Boolean) = copy(
     title = n.title, areaId = n.areaId, priority = n.priority, place = if (n.day == null) "inbox" else "day", day = n.day, startTime = n.startTime,
-    durationMin = n.durationMin ?: if (n.startTime != null) 60 else null, rings = n.startTime != null && rings,
+    durationMin = n.durationMin ?: if (n.startTime != null) 60 else null, rings = n.startTime != null && rings, chosen = chosen && n.day == day,
 )
 
 /**

@@ -64,41 +64,39 @@ fun Rolling(n: Int, style: TextStyle, color: Color) =
         (slideInVertically(tween(300)) { it * up } + fadeIn(tween(300))) togetherWith (slideOutVertically(tween(300)) { -it * up } + fadeOut(tween(200)))
     }, label = "number") { Text("$it", style = style, color = color) }
 
-/** Three circles that fill, one line that says how it goes, and the way to begin. Nothing is chosen for the person. `slim`: over the calendar, which needs the room. */
+/** One circle for each one of the goal, a line that says how it goes, and the way to begin. Nothing is chosen for the person. `slim`: over the calendar, which needs the room. */
 @Composable
-fun GoalCard(store: Store, done: Int, left: Int, slim: Boolean, onHistory: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
+fun GoalCard(store: Store, p: Progress, slim: Boolean, onWin: () -> Unit, onHistory: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val won = done >= GOAL || left == 0
+    val won = p.won
     val hour by produceState(store.minutesNow() / 60) { while (true) { delay(30_000); value = store.minutesNow() / 60 } }
     // Only in doubt: late, and nothing done. All day long it would stop being seen.
-    val push = if (!slim && hour >= 15 && done == 0 && store.focusToday == 0) pushFor(context, store, Moment.Start, LocalDate.parse(store.today).toEpochDay()) else null
-    // The third one beats once. Not when the screen is opened with the goal already met.
+    val push = if (!slim && hour >= 15 && p.done + p.apart == 0 && store.focusToday == 0) pushFor(context, store, Moment.Start, LocalDate.parse(store.today).toEpochDay()) else null
+    // The last one beats, and there is a party. Once a day, the first time it is seen.
     val beat = remember { Animatable(1f) }
-    var seen by rememberSaveable { mutableStateOf(done) }
-    LaunchedEffect(done) {
-        val met = seen < GOAL && done >= GOAL
-        seen = done
-        if (met) { delay(150); haptic.performHapticFeedback(HapticFeedbackType.LongPress); beat.animateTo(1.18f, tween(160)); beat.animateTo(1f, tween(240)) }
+    LaunchedEffect(won, store.today) {
+        if (won && p.done > 0 && store.firstWin()) { delay(150); onWin(); haptic.performHapticFeedback(HapticFeedbackType.LongPress); beat.animateTo(1.18f, tween(160)); beat.animateTo(1f, tween(240)) }
     }
     val ink = if (won) C.doneInk else C.ink
     Card(big = true, color = animateColorAsState(if (won) C.doneBg else C.card, tween(250), label = "goal").value) {
         Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el historial", onClick = onHistory).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.scale(beat.value).named("${minOf(done, GOAL)} de $GOAL de tu meta"), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(GOAL) { Dot(it < done) } }
+            Row(Modifier.scale(beat.value).named("${minOf(p.done, p.of)} de ${p.of} de tu meta"), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(p.of) { Dot(it < p.done) } }
             GapW(14.dp)
             Column(Modifier.weight(1f)) {
-                Text(goalTitle(done, left, store.focusToday), style = T.row.copy(fontSize = 18.sp, lineHeight = 24.sp), color = ink)
-                goalDetail(done, left, store.focusToday)?.let { Text(it, style = T.second, color = if (won) C.doneInk else C.soft) }
+                Text(goalTitle(p, store.focusToday), style = T.row.copy(fontSize = 18.sp, lineHeight = 24.sp), color = ink)
+                goalDetail(p)?.let { Text(it, style = T.second, color = if (won) C.doneInk else C.soft) }
             }
             Icon(I.next, if (won) C.doneInk else C.soft, 20.dp)
         }
         if (push != null) Text(push, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
         // What still waits to be sent has no id to focus on yet.
         val some = store.tasks.let { it.ofDay(store.today) + it.overdue(store.today) }.any { !it.waiting }
-        if (some && !slim && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
+        // Who kept their word is not asked for more.
+        if (some && !slim && !(won && p.planned) && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
         // What is left of a good day, only once it is one.
-        if (won && !store.tomorrowConfirmed) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { EdgeButton("Preparar mañana", icon = I.sunrise, edge = false, onClick = onPlan) }
+        if ((won || p.closed) && !store.tomorrowConfirmed) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { EdgeButton("Preparar mañana", icon = I.sunrise, edge = false, onClick = onPlan) }
     }
 }
 
@@ -139,7 +137,7 @@ fun FocusPicker(store: Store, first: Task? = null, byHand: Boolean = false, onCl
         }
         Gap()
         val today = store.today
-        val list = (store.tasks.ofDay(today).ordered(store.view) + store.tasks.overdue(today)).filter { !it.waiting }
+        val list = (store.tasks.chosenOf(today) + store.tasks.ofDay(today).filter { !it.chosen }.ordered(store.view) + store.tasks.overdue(today)).filter { !it.waiting }
         list.forEachIndexed { i, t ->
             if (i > 0) Divider()
             Row(Modifier.fillMaxWidth().clickable { if (how == How.Timer) timed = t else start(t, how == How.Small) }.heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

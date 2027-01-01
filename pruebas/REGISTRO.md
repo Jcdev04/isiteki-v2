@@ -1049,6 +1049,33 @@ anotado en la spec: lo completado sin conexión toma la hora en que se envía.
 11 tablas fila por fila igual que en la copia, la función igual a la del archivo, 0 funciones abiertas, 24 de 24 lecturas
 bien, el historial de 7 días responde con las mismas tareas que hay en la base y el conector sin clave da 401.
 
+## 1 de enero de 2027 · Que lo decidido anoche se haga hoy (spec 20, app 0.9.0)
+
+| Qué | Resultado |
+|---|---|
+| Pruebas SQL | 491 de 491, en 23 archivos (10 nuevas en `23_chosen.sql`) |
+| Pruebas de la app | 144 de 144 |
+| Emulador: la alarma para empezar, con la pantalla apagada | sonó en su minuto y prendió la pantalla; "Empezar" abre Hoy en la primera elegida |
+| Emulador: teléfono reiniciado, apagado a su hora | sonó al prender |
+| Emulador: bloqueado con PIN | muestra la alarma sin tareas; "Empezar" pide desbloquear antes |
+| Emulador: silencio y No molestar | suena con el volumen del despertador |
+| Emulador: descanso; todas las elegidas con alarma; algo hecho a las 4:10 am | calla |
+| Emulador: algo hecho a las 12:10 am; enfoque en pausa desde anoche | suena |
+| Emulador: sin conexión y conexión lenta | suena, con la copia de hoy |
+| Emulador: terminar las elegidas | papel picado y "2 de 2. Cumpliste lo que te propusiste" |
+| Emulador: terminar una y pasar la otra a mañana | "Hiciste 1 de 2", sin fiesta; "Deshacer" la devuelve al plan |
+| Emulador: permiso de batería | la pregunta del teléfono sale con un toque |
+| Copia automática (`tools/copia.py`) | guardada y devuelta a una base de prueba: 11 tablas iguales; la tarea de Windows corrió bien |
+
+Una revisión aparte (Opus 5.6, solo lectura) encontró 10 cosas. Se corrigieron 9. Queda una: lo hecho en la mañana sin
+conexión no calla la alarma.
+**Sin probar:** teléfonos reales, los interruptores de Xiaomi y los pasos encima de sus ajustes, la app 0.9.0 contra la
+nube.
+
+**En la nube, el mismo día, con el sí de Jesús.** Copia antes y ensayo. Migración `20270101000100` aplicada (23 de 23), las
+11 tablas fila por fila igual que en la copia, las 2 funciones iguales a las del archivo, 0 funciones abiertas, 24 de 24
+lecturas bien y el conector sin clave da 401.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

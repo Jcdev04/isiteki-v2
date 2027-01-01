@@ -138,15 +138,15 @@ class Api private constructor(context: Context) {
      * For an alarm that is about to ring: the phone gives it about 10 seconds,
      * and a bad connection can take longer. Null: no answer in time.
      */
-    fun askQuickly(ask: suspend () -> JSONObject): JSONObject? {
+    fun askQuickly(seconds: Long = 6, ask: suspend () -> JSONObject): JSONObject? {
         val answer = java.util.concurrent.CompletableFuture<JSONObject?>()
         kotlin.concurrent.thread {
             try { answer.complete(kotlinx.coroutines.runBlocking { ask() }) } catch (e: Throwable) { answer.completeExceptionally(e) }
         }
         return try {
-            answer.get(6, java.util.concurrent.TimeUnit.SECONDS)
+            answer.get(seconds, java.util.concurrent.TimeUnit.SECONDS)
         } catch (e: java.util.concurrent.TimeoutException) {
-            android.util.Log.w("isiteki", "no answer in 6 s")
+            android.util.Log.w("isiteki", "no answer in $seconds s")
             null
         } catch (e: java.util.concurrent.ExecutionException) {
             when (val why = e.cause) { is SignedOut -> throw why; is java.util.concurrent.CancellationException -> throw why
@@ -227,6 +227,8 @@ data class Task(
     val priority: Int = 4, val deleted: Boolean = false,
     /** Written in this phone and still not sent: it is seen, but cannot be changed yet. */
     val waiting: Boolean = false,
+    /** One of the plan of its day, also once it is done. */
+    val chosen: Boolean = false,
     /** The day and the hour it was finished, by the clock of the person. Only in the history. */
     val doneOn: String? = null, val doneAt: String? = null,
 )
@@ -242,7 +244,7 @@ fun JSONObject.toTask() = Task(
     position = if (isNull("position")) null else getInt("position"),
     done = optBoolean("done"), group = optInt("group"), rings = optBoolean("rings"),
     priority = optInt("priority", 4),   // a service or a kept copy from before priorities: the usual one
-    deleted = optBoolean("deleted"), doneOn = str("done_on"), doneAt = str("done_at"),
+    deleted = optBoolean("deleted"), chosen = optBoolean("chosen"), doneOn = str("done_on"), doneAt = str("done_at"),
 )
 
 fun JSONArray?.tasks(): List<Task> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it).toTask() }

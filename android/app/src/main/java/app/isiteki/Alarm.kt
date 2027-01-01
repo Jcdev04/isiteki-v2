@@ -134,6 +134,7 @@ object PlanAlarm {
         prefs(c).edit().putLong("daily_at", at).apply()   // kept: after a restart it says whether today's was missed
         setAt(c, DAILY, at)
         Nudges.schedule(c)
+        Morning.schedule(c)
     }
 
     fun scheduleRepeat(c: Context, day: String) {
@@ -176,6 +177,7 @@ object PlanAlarm {
         prefs(c).edit().remove("daily_at").remove("repeat_at").remove("repeat_day").remove("day").remove("timezone").remove("confirmed").apply()
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         Nudges.cancel(c)
+        Morning.cancel(c)
         TaskAlarm.cancelAll(c)
         Focusing.clear(c)
     }
@@ -199,7 +201,7 @@ object PlanAlarm {
 
     fun problem(c: Context): Problem? {
         val nm = c.getSystemService(NotificationManager::class.java)
-        val channels = listOf(Tones.planChannel(c), Tones.taskChannel(c))
+        val channels = listOfNotNull(Tones.planChannel(c), Tones.taskChannel(c), if (Morning.minute(c) != null) Tones.morningChannel(c) else null)
         val pkg = Uri.parse("package:" + c.packageName)
         // Below "default" a channel makes no sound: it was silenced in the phone's settings.
         fun silent(id: String) = nm.getNotificationChannel(id).let { it != null && (it.importance < NotificationManager.IMPORTANCE_DEFAULT || it.sound == null) }
@@ -373,24 +375,17 @@ class AlarmActivity : OverLockActivity() {
             val partner = shown.intent.getStringExtra(PlanAlarm.EXTRA_PARTNER)
             val streak = shown.intent.getStringExtra(PlanAlarm.EXTRA_STREAK)
             val now = shown.now
-            Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    Icon(I.alarm, C.streakInk, 44.dp)
-                    Gap(24.dp)
-                    Text(clock("%02d:%02d".format(now.hour, now.minute)), style = T.big)
-                    Gap(8.dp)
-                    Text("Hora de planificar mañana", style = T.first.copy(fontSize = 28.sp, lineHeight = 32.sp), color = C.streakInk, textAlign = TextAlign.Center)
-                    Gap(16.dp)
-                    if (partner != null && !locked) /* anyone may be holding the phone */ Text(partner, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
-                    Text("Tienes hasta las 11:59 pm.", style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
-                    if (streak != null && !locked) {
-                        Gap(32.dp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(I.flame, C.streakInk, 22.dp); GapW(10.dp)
-                            Text(streak, style = T.row, color = C.streakInk)
-                        }
+            AlarmFace(I.alarm, now, "Hora de planificar mañana", middle = {
+                if (partner != null && !locked) /* anyone may be holding the phone */ Text(partner, style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
+                Text("Tienes hasta las 11:59 pm.", style = T.row.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp), color = C.streakInk, textAlign = TextAlign.Center)
+                if (streak != null && !locked) {
+                    Gap(32.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(I.flame, C.streakInk, 22.dp); GapW(10.dp)
+                        Text(streak, style = T.row, color = C.streakInk)
                     }
                 }
+            }) {
                 MainButton("Planificar ahora", icon = I.sunrise) {
                     silence()
                     startActivity(Intent(this@AlarmActivity, MainActivity::class.java).putExtra(PlanAlarm.EXTRA_DAY, day)
@@ -406,5 +401,22 @@ class AlarmActivity : OverLockActivity() {
                 }
             }
         }
+    }
+}
+
+/** What the alarms of planning and of the morning look like: yellow, the hour very big, what it is for, and the buttons below. */
+@androidx.compose.runtime.Composable
+fun AlarmFace(icon: String, now: LocalDateTime, title: String, middle: @androidx.compose.runtime.Composable () -> Unit, buttons: @androidx.compose.runtime.Composable () -> Unit) {
+    Column(Modifier.fillMaxSize().background(C.streakBg).systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icon, C.streakInk, 44.dp)
+            Gap(24.dp)
+            Text(clock("%02d:%02d".format(now.hour, now.minute)), style = T.big)
+            Gap(8.dp)
+            Text(title, style = T.first.copy(fontSize = 28.sp, lineHeight = 32.sp), color = C.streakInk, textAlign = TextAlign.Center)
+            Gap(16.dp)
+            middle()
+        }
+        buttons()
     }
 }
