@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 /**
  * What the phone must allow so an alarm really rings, asked in one place.
@@ -44,6 +45,8 @@ object Setup {
     private const val XIAOMI_AUTOSTART = 10008
     private const val XIAOMI_ON_LOCK = 10020
     private const val XIAOMI_FROM_BACKGROUND = 10021
+    /** The name of an option as this phone writes it: with the phone in English, the Spanish name is nowhere to be found. */
+    private fun named(es: String, en: String) = if (Locale.getDefault().language == "en") "«$en»" else "«$es»"
     private const val BACK = "Vuelve aquí con la flecha de atrás."
     private val xiaomi get() = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)
 
@@ -63,25 +66,27 @@ object Setup {
             add(Need("notices", "Avisos",
                 listOf(Way(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName), "Prende las notificaciones de Isiteki.")), nm.areNotificationsEnabled()))
             if (Build.VERSION.SDK_INT in 31..32) add(Need("exact", "Alarmas a su hora",
-                listOf(Way(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg), "Prende «Permitir alarmas».")), c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()))
+                listOf(Way(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg), "Prende ${named("Permitir alarmas", "Allow setting alarms and reminders")}.")), c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()))
             if (Build.VERSION.SDK_INT >= 34) add(Need("full", "Alarma en toda la pantalla",
                 listOf(Way(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg), "Prende el permiso de Isiteki.")), nm.canUseFullScreenIntent()))
             // The saver of some brands closes the app, and its alarms with it. The phone itself asks, in one touch.
             add(Need("battery", "Sin ahorro de batería",
-                listOf(Way(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg), "Toca «Permitir»."),
+                listOf(Way(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg), "Toca ${named("Permitir", "Allow")}."),
                     Way(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), "Busca Isiteki y quítale el ahorro de batería.")),
                 c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)))
             if (xiaomi) {
                 // The list first: the Redmi of Jesús has it (HyperOS 2), and there is nothing else in it to get lost with.
                 add(Need("autostart", "Inicio automático",
                     listOf(Way(Intent("miui.intent.action.OP_AUTO_START").setPackage("com.miui.securitycenter"), listOf("Busca Isiteki en la lista y prende su interruptor.", BACK)),
-                        Way(details, listOf("Baja hasta «Inicio automático» y préndelo.", BACK))), read("autostart", XIAOMI_AUTOSTART)))
+                        Way(details, listOf("Baja hasta ${named("Inicio automático", "Autostart")} y préndelo.", BACK))), read("autostart", XIAOMI_AUTOSTART)))
                 // Two switches of one screen: only the one that is missing is said. What the last alarm did counts more than what the phone says.
-                val lines = listOf(XIAOMI_ON_LOCK to "Toca «Mostrar en la pantalla de bloqueo» y elige Permitir.", XIAOMI_FROM_BACKGROUND to "Toca la que dice «ventanas» y «en segundo plano» y elige Permitir.")
+                val always = named("Permitir siempre", "Always allow")
+                val other = named("Otros permisos", "Other permissions")
+                val lines = listOf(XIAOMI_ON_LOCK to "Toca ${named("Mostrar en la pantalla de bloqueo", "Show on Lock screen")} y elige $always.", XIAOMI_FROM_BACKGROUND to "Toca ${named("Abrir nuevas ventanas mientras se ejecuta en segundo plano", "Open new windows while running in the background")} y elige $always.")
                     .let { all -> all.filter { (op, _) -> allowed(c, op) != true }.ifEmpty { all } }.map { it.second }
                 add(Need("lock", "Abrirse con el teléfono bloqueado",
-                    listOf(Way(Intent("miui.intent.action.APP_PERM_EDITOR").setPackage("com.miui.securitycenter").putExtra("extra_pkgname", c.packageName), listOf("Si ves «Otros permisos», entra ahí.") + lines + BACK),
-                        Way(details, listOf("Entra a «Otros permisos». Si no lo ves, está dentro de «Permisos».") + lines + BACK)),
+                    listOf(Way(Intent("miui.intent.action.APP_PERM_EDITOR").setPackage("com.miui.securitycenter").putExtra("extra_pkgname", c.packageName), listOf("Si ves $other, entra ahí.") + lines + BACK),
+                        Way(details, listOf("Entra a $other. Si no lo ves, está dentro de ${named("Permisos", "Permissions")}.") + lines + BACK)),
                     read("lock", XIAOMI_ON_LOCK, XIAOMI_FROM_BACKGROUND) && !Lit.failed(c)))
             }
         }
@@ -111,12 +116,13 @@ fun SetupSheet(needs: List<Setup.Need>, onOpen: (Setup.Need) -> Unit, onClose: (
     val next = needs.firstOrNull { !it.ok }
     val context = LocalContext.current
     var testing by remember { mutableStateOf(false) }
+    fun go(need: Setup.Need) { testing = false; onOpen(need) }   // back from the settings, nothing is about to ring
     // What really happened, not what the switches say. `needs` is new each time the app comes back to the front, and this with it.
     var worked by remember(needs) { mutableStateOf(Lit.worked(context)) }
     Sheet(if (next == null) "Todo listo" else "Para que tus alarmas suenen",
         if (next == null) "Tus alarmas ya tienen los permisos que necesitan." else "El teléfono pide que lo prendas tú. Te llevo a cada uno.", onClose, footer = {
             if (next != null) {
-                MainButton("Activar: ${next.title}", icon = I.next) { onOpen(next) }
+                MainButton("Activar: ${next.title}", icon = I.next) { go(next) }
                 Quiet("Ahora no", C.soft, Modifier.fillMaxWidth(), onClick = onClose)
             } else {
                 MainButton("Listo", icon = I.check, onClick = onClose)
@@ -125,7 +131,7 @@ fun SetupSheet(needs: List<Setup.Need>, onOpen: (Setup.Need) -> Unit, onClose: (
         }) {
         needs.forEachIndexed { i, n ->
             if (i > 0) Divider()
-            Row(Modifier.fillMaxWidth().clickable { onOpen(n) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { go(n) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(n.title, style = T.row)
                     // Only of the one that comes next: all of them together is a manual.

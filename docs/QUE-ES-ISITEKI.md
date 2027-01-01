@@ -2,10 +2,11 @@
 
 Este documento es para personas y agentes de otro proyecto que no conocen
 la app. Explica la idea, para quién sirve y qué metas no se deben romper.
-No explica pantallas ni botones.
+No explica botones. Las funciones están en la sección 4, y un resumen en
+la 4.1.
 
 Fuentes: el dueño de la app, `docs/02-producto.md` y las specs. Donde un
-documento y el código no coinciden, aquí manda el código (versión 0.9.0).
+documento y el código no coinciden, aquí manda el código (versión 0.9.2).
 
 ## 1. Qué es
 
@@ -51,8 +52,8 @@ otra persona sí mueven.
    la lleva a la primera tarea que eligió anoche. Hoy muestra primero lo
    elegido. La meta es terminar eso; sin plan, son 3. Al cumplirla, la app
    felicita y no pide más.
-4. **Planear mañana en la noche.** Se confirma el plan de mañana, con 3
-   tareas. Si el dueño y su compañero confirman antes de las 11:59 pm,
+4. **Planear mañana en la noche.** Se confirma el plan de mañana, con al
+   menos 3 tareas. Si el dueño y su compañero confirman antes de las 11:59 pm,
    cuenta para la racha. "Mañana descanso" también cuenta.
 
 El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
@@ -87,8 +88,8 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 - **Racha entre dos personas.** Cada uno confirma su plan de mañana. La
   racha sube si los dos cumplen. Si falta un plan se usa una de las 5 vidas
   del mes; sin vidas, vuelve a cero. Hay logros a los 3, 7, 14, 30 días y
-  más. Ninguno ve las tareas del otro. *Por qué:* el compromiso social empuja, sin mirar
-  la vida del otro.
+  más. Ninguno ve las tareas del otro.
+  *Por qué:* el compromiso social empuja, sin mirar la vida del otro.
 - **Recordatorios.** Avisos suaves a las 6 y 8 pm si falta planear, y a las 9 pm si
   solo falta el compañero. Aparte, una alarma diaria para planear mañana que suena solo si aún no se planeó,
   y otra para empezar el día, que dice si anoche los dos cumplieron.
@@ -99,6 +100,21 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
   las tareas, organizar, planear el día y ver la racha. Propone y espera el
   sí antes de confirmar un plan o borrar algo. *Por qué:* el dueño quiere
   soltar todo y que alguien lo ordene.
+
+## 4.1 Lo que se puede hacer hoy, en corto
+
+| Dónde | Qué se puede hacer |
+|---|---|
+| **Anotar** | Escribir una frase con día, hora o prioridad. También sin abrir la app: con los botones de volumen, los ajustes rápidos, el ícono de la app o "Compartir" desde otra |
+| **Hoy** | Ver primero lo elegido, marcar hechas, moverlas a otro día, pasar a hoy lo atrasado y cambiar la vista |
+| **Inbox** | Guardar lo que no tiene día y darle uno después |
+| **Semana** | Ver los días que vienen y cuánto se hizo |
+| **Racha** | Ver los días juntos, las vidas que quedan y los logros, e invitar a un compañero |
+| **Enfoque** | Trabajar en una sola tarea, con pausas o con cuenta regresiva |
+| **Alarmas** | Una para empezar el día, una para planear mañana y una por cada tarea con hora. Se pueden probar en 10 segundos |
+| **Perfil** | Historial, eliminadas (se recuperan), áreas, sonidos, permisos, compañero, conexión con Claude y la antivisión: cómo sería la vida en 5 años si todo sigue igual, escrita por la persona |
+| **Sin internet** | Anotar y marcar hechas; se envía solo al volver la conexión |
+| **Claude** | Agregar, ver, organizar y completar tareas; planear el día; empezar o terminar un Enfoque; cambiar el perfil y las áreas; ver la racha e invitar al compañero |
 
 ## 5. Lo que NO tiene hoy
 

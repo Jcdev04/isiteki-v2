@@ -1092,6 +1092,18 @@ conectar el teléfono: se hizo solo desde el código y el emulador.
 **Sin probar:** todo esto en un Xiaomi. Las dos pantallas de ajustes existen en el Redmi de Jesús (se vio por cable el 31 de
 diciembre), pero no se vio qué muestran por dentro.
 
+## App 0.9.2 en el Redmi de Jesús (1 de enero de 2027, por cable)
+
+Redmi Note 13, Android 15, HyperOS 2, teléfono en inglés y sin PIN. 144 de 144 pruebas de la app.
+
+- Con los permisos dados, la alarma de prueba prendió la pantalla y se abrió sobre el bloqueo (0.9.1 y 0.9.2).
+- Sin «Show on Lock screen»: la pantalla se prendió y el aviso se vio en el bloqueo.
+- Sin ese permiso y sin el de pantalla completa (la falla del 31 de diciembre): también se prendió, y la hoja dijo qué falta.
+- Las dos pantallas de ajustes de Xiaomi abren donde deben. «Other permissions» no se puede abrir directo: es solo del sistema.
+- Arreglado: los pasos usaban nombres en español con el teléfono en inglés; y «Suena en 10 segundos» seguía ahí al volver de ajustes.
+
+**Sin probar:** el teléfono de Julio, y la alarma de la mañana a su hora real con el teléfono toda la noche quieto.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

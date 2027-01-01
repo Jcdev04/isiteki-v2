@@ -23,7 +23,7 @@ cuál empezar. Se hace de cero: la versión anterior
 
 ## Estado
 
-**1 de enero de 2027: la app va en la 0.9.1** (Android, en `android/`) y el
+**1 de enero de 2027: la app va en la 0.9.2** (Android, en `android/`) y el
 servicio está en `supabase/`. Lo último está en `develop`; unirla a `main` espera el sí de Jesús.
 
 - Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
@@ -34,7 +34,7 @@ servicio está en `supabase/`. Lo último está en `develop`; unirla a `main` es
 
 1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). En la
    nube desde el 31 de diciembre; falta usarlas en chats reales.
-2. Usar la 0.9.1 unos días y anotar lo que moleste.
+2. Usar la 0.9.2 unos días y anotar lo que moleste.
 3. Unir `develop` a `main` con un PR.
 4. Trabajar el plan que Jesús está armando. De ahí salen los hábitos ([spec 18](docs/specs/18-habitos-minimos.md), en pausa). La versión web, después.
 5. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.
