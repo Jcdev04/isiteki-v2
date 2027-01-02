@@ -13,6 +13,10 @@ Las pantallas dibujadas, sus capturas y el programa que las genera están
 en [`../diseno/`](../diseno/README.md). **Si esta guía y una captura no
 coinciden, vale la captura** y se corrige la guía.
 
+**Versión 5 (1 de enero de 2027, app 0.10.0):** colores por pantalla, Teki
+y prioridad por color, en la [spec 21](specs/21-pantallas-con-caracter.md).
+Las capturas de `diseno/` son anteriores: en esto vale la spec 21.
+
 ## Principios
 
 1. **Se lee de un vistazo.** Si hay que acercar el teléfono, está mal.
@@ -48,8 +52,8 @@ coinciden, vale la captura** y se corrige la guía.
 | Hecho y confirmado | `#15803D`; fondo suave `#D3F5DE` con texto `#14532D` |
 | Peligro (eliminar, cerrar sesión, racha reiniciada, hora actual) | `#B42318` |
 
-- El amarillo es de la racha y de nada más. Donde aparece, se trata de
-  planificar mañana. **La tarjeta amarilla de Hoy aparece solo de noche**
+- Como fondo o tarjeta, el amarillo es de la racha y de nada más: se trata
+  de planificar mañana. El círculo amarillo de una tarea es su prioridad. **La tarjeta amarilla de Hoy aparece solo de noche**
   (desde la hora de la alarma, o cuando Julio ya confirmó); de día,
   "Planificar mañana" es una línea sin color. **Única excepción:** la
   llama con el número de la racha, arriba a la derecha, es amarilla
@@ -58,6 +62,29 @@ coinciden, vale la captura** y se corrige la guía.
   pierde. Ninguno decora.
 - Todo el texto pasa de 4,5 a 1 de contraste sobre su fondo. Lo midieron
   Codex y Claude en la primera versión.
+
+### Pantallas
+
+| Pantalla | Fondo | Acento |
+|---|---|---|
+| Hoy | `#ECEFF5` | `#3447C9` |
+| Inbox | `#F0ECF8` | `#6B3FC4` |
+| Semana | `#E4F1F4` | `#0B6E83` |
+| Racha | `#F8F1DE` | `#8A5A00` |
+
+El acento dice dónde estás (pestaña, semana, vista elegida) y nada más. La
+nota recién escrita se ilumina en `#E9EDFF`.
+
+### Prioridad
+
+El círculo de la tarea: borde fuerte y relleno claro.
+
+| Prioridad | Borde | Relleno |
+|---|---|---|
+| Urgente | `#DC2626` | `#FCA5A5` |
+| Alta | `#EA580C` | `#FDBA74` |
+| Media | `#CA8A04` | `#FDE047` |
+| Normal | `#4B5565` | blanco |
 
 ### Áreas
 
@@ -87,7 +114,7 @@ seis: cohete, maletín, moneda, corazón, casa y libro.
 
 - El área se reconoce por **su ícono dentro de un cuadrito** de color
   suave, y por su nombre escrito en su color.
-- La casilla de una tarea lleva el borde del color fuerte de su área.
+- La casilla de una tarea lleva el color de su prioridad, no el de su área.
 - "Lo primero" y su botón "Hecha" toman el color del área de esa tarea. No
   hay un azul propio de la app. Es la única excepción a "el botón principal
   es oscuro"; Jesús la confirmó el 2026-12-19.
@@ -147,7 +174,7 @@ agregar una librería. Nunca emojis.
   línea, no cada una en la suya. Así pasa con las otras elegidas de Hoy,
   las tareas sin hora, las candidatas, los días de Semana y las áreas.
 - **Fila de tarea:** 60 de alto como mínimo. A la izquierda la casilla
-  (cuadrada, esquinas de 10, borde del color del área). Al centro el
+  (un círculo del color de su prioridad). Al centro el
   título y, debajo, su hora o "Sin hora" y el nombre del área. A la
   derecha el cuadrito con el ícono del área.
 - **Cuadrito de área:** 36 a 44 de lado, esquinas de 12 a 14, fondo suave,
@@ -186,8 +213,8 @@ agregar una librería. Nunca emojis.
   oscuro del "más" a la izquierda. Va encima de la barra de abajo. No
   aparece en Racha ni en las pantallas interiores. Dentro de un día dice a
   qué fecha va. Con el teclado abierto, la barra de abajo se oculta.
-- **Barra de abajo:** blanca y plana, 68 de alto, cinco pestañas con ícono
-  y palabra. La activa va en `#111827` y negrita; las demás en gris. Sin
+- **Barra de abajo:** blanca y plana, 68 de alto, cuatro pestañas con ícono
+  y palabra. La activa va en el acento de su pantalla y negrita; las demás en gris. Sin
   raya, sin píldora y sin sombra.
 - **Encabezado:** el título grande y debajo una línea corta de contexto
   ("Mié 23 dic", "4 por decidir"). Las pantallas interiores llevan la
@@ -207,7 +234,9 @@ Espacios de 4, 8, 12, 16 y 24. Margen lateral de 16.
   vibración corta.
 - Marcar un hábito: su círculo se llena.
 - La racha sube: el número cambia rodando hacia arriba.
-- Nada más se mueve.
+- Semana se desliza hacia el lado al que se va.
+- El fondo pasa de un color a otro al cambiar de pestaña.
+- Nada más se mueve. Teki está quieto.
 
 ## Las pantallas
 
@@ -293,7 +322,8 @@ que Julio cumplió hasta abrir la app.
 
 ## Lo que no se hace
 
-Degradados, brillos, ilustraciones, sombras fuertes, bordes de color en las
+Degradados, brillos, dibujos que no sean Teki, dos Tekis en una pantalla o
+uno dentro de una fila, sombras fuertes, bordes de color en las
 tarjetas, más de una tarjeta grande por pantalla, texto por debajo de 13,
 íconos sin palabra en acciones importantes, emojis en lugar de íconos,
 animaciones decorativas, rojo para lo atrasado.

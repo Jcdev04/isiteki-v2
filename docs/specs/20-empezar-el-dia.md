@@ -27,6 +27,8 @@ terminar. Se podía llegar a 17 días de racha sin terminar una tarea.
 
 ## 2. Hoy muestra primero lo elegido
 
+**Cambió en la [spec 21](21-pantallas-con-caracter.md):** lo demás ya no se cierra; se ve entero debajo.
+
 Arriba, las elegidas en el orden en que se eligieron. Lo demás queda en una línea: "Lo demás de hoy (6) · próxima
 3:00 pm". Se abre con un toque, y sola si se acaba de anotar algo. Lo de días anteriores sigue abajo. Un día sin plan se
 ve como antes, y el calendario no cambia.

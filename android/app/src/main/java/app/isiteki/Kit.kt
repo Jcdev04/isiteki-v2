@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -78,6 +79,7 @@ object C {
     val line = Color(0xFFDDE2EA)
     val streakBg = Color(0xFFFFE7A3)
     val streakInk = Color(0xFF3D2600)
+    val fresh = Color(0xFFE9EDFF)   // what was written just now, for a moment: of Teki, and of nothing else
     val done = Color(0xFF15803D)
     val doneBg = Color(0xFFD3F5DE)
     val doneInk = Color(0xFF14532D)
@@ -310,33 +312,79 @@ fun Checkbox(priority: Int, done: Boolean, name: String, onClick: () -> Unit) {
     val quick = androidx.compose.animation.core.tween<Float>(150)
     val full by androidx.compose.animation.core.animateFloatAsState(if (done) 1f else 0f, quick, label = "check")
     val color = androidx.compose.ui.graphics.lerp(priorityColor(priority), C.done, full)
-    Box(Modifier.size(48.dp).named(name).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(26.dp).clip(CircleShape).background(color.copy(alpha = maxOf(full, if (priority < 4) 0.12f else 0f))).border(2.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).named(if (priority < 4 && !done) "$name. Prioridad ${priorityName(priority).lowercase()}" else name).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(26.dp).clip(CircleShape).background(androidx.compose.ui.graphics.lerp(priorityFill(priority), C.done, full)).border(2.5.dp, color, CircleShape), contentAlignment = Alignment.Center) {
             if (full > 0f) Icon(I.check, Color.White, 18.dp, Modifier.scale(full))
         }
     }
 }
 
+/** The keyboard is open: what is not the list nor the field gives them its room. */
+val LocalWriting = androidx.compose.runtime.compositionLocalOf { false }
+
 /** What the app has to say on every screen (no connection, an alarm that cannot ring): it goes under the title. */
 val LocalBanner = androidx.compose.runtime.compositionLocalOf<@Composable () -> Unit> { {} }
 
+/**
+ * What tells one screen from another at a glance: the color behind it, its
+ * accent, and Teki doing something else in each. The accent is only for what
+ * says where you are: never a row nor a circle, where colors mean areas and priorities.
+ */
+enum class Place(val bg: Color, val accent: Color, val art: Int? = null) {
+    Hoy(C.bg, Color(0xFF3447C9), R.drawable.teki_hoy),
+    Inbox(Color(0xFFF0ECF8), Color(0xFF6B3FC4), R.drawable.teki_inbox),
+    Semana(Color(0xFFE4F1F4), Color(0xFF0B6E83), R.drawable.teki_semana),
+    Racha(Color(0xFFF8F1DE), Color(0xFF8A5A00), R.drawable.teki_racha),
+    Day(Color(0xFFEEF5F6), Color(0xFF0B6E83)),
+    Other(C.bg, C.ink),
+}
+
+/** The drawings, kept once read: coming back to a screen never waits for one. `warm` reads them all before they are asked for. */
+object Art {
+    private val read = java.util.concurrent.ConcurrentHashMap<Int, androidx.compose.ui.graphics.ImageBitmap>()
+    fun of(c: android.content.Context, id: Int) = read.getOrPut(id) { android.graphics.BitmapFactory.decodeResource(c.resources, id).asImageBitmap() }
+    fun warm(c: android.content.Context) { kotlin.concurrent.thread(priority = Thread.MIN_PRIORITY) { (Place.entries.mapNotNull { it.art } + listOf(R.drawable.teki_listo, R.drawable.teki_libre, R.drawable.teki_vacio)).forEach { of(c, it) } } }
+}
+
+/** One of them. Only a drawing: whoever listens to the screen is told by the words beside it. */
 @Composable
-fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
+private fun Drawing(id: Int, size: Dp) = androidx.compose.foundation.Image(Art.of(androidx.compose.ui.platform.LocalContext.current, id), null, Modifier.size(size))
+
+/** Teki with nothing to do yet: a screen that is empty says it with a drawing, not with a void. */
+@Composable
+fun Empty(art: Int, title: String, text: String) {
+    if (LocalWriting.current) return   // the keyboard needs the room
+    Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Drawing(art, 180.dp)
+        Gap(8.dp)
+        Text(title, style = T.first, textAlign = TextAlign.Center)
+        Gap(4.dp)
+        Text(text, Modifier.padding(horizontal = 24.dp), style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp), textAlign = TextAlign.Center)
+    }
+}
+
+/** `art`: the drawing of this screen. It leaves while writing, and with big letters: the words go first. `under`: what goes in the place of `sub`. */
+@Composable
+fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, art: Int? = null, under: (@Composable () -> Unit)? = null, trailing: @Composable () -> Unit = {}) {
     Column {
-        HeaderRow(title, sub, onBack, trailing)
+        HeaderRow(title, sub, onBack, art.takeIf { !LocalWriting.current && LocalDensity.current.fontScale <= 1.15f }, under, trailing)
         LocalBanner.current()
     }
 }
 
 @Composable
-private fun HeaderRow(title: String, sub: String?, onBack: (() -> Unit)?, trailing: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun HeaderRow(title: String, sub: String?, onBack: (() -> Unit)?, art: Int?, under: (@Composable () -> Unit)?, trailing: @Composable () -> Unit) {
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380
+    Row(if (art != null) Modifier.fillMaxWidth().defaultMinSize(minHeight = 96.dp).padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+        else Modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (art != null) { androidx.compose.animation.Crossfade(art, animationSpec = tween(200), label = "art") { Drawing(it, if (narrow) 68.dp else 88.dp) }; GapW() }
         if (onBack != null) {
             Box(Modifier.size(48.dp).named("Atrás").clickable(onClick = onBack), contentAlignment = Alignment.Center) { Icon(I.back, C.ink) }
         }
         Column(Modifier.weight(1f)) {
             Text(title, style = if (onBack != null) T.inner else T.screen, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, style = T.second)
+            if (under != null) under()
+            else if (sub != null) Text(sub, style = T.second, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }
@@ -431,8 +479,15 @@ fun clock(hhmm: String): String {
     return "$h12:${m.toString().padStart(2, '0')} ${if (h < 12) "am" else "pm"}"
 }
 
-/** The color of a priority. 4 is the usual one: it says nothing. */
-fun priorityColor(p: Int): Color = when (p) { 1 -> C.danger; 2 -> Color(0xFFC2410C); 3 -> Color(0xFF1D4ED8); else -> C.soft }
+/** A priority is a color, like a traffic light: red, orange, yellow. 4 is the usual one: it says nothing. */
+fun priorityColor(p: Int): Color = when (p) { 1 -> Color(0xFFDC2626); 2 -> Color(0xFFEA580C); 3 -> Color(0xFFCA8A04); else -> C.soft }
+/** Inside its circle: what makes it seen from far. */
+fun priorityFill(p: Int): Color = when (p) { 1 -> Color(0xFFFCA5A5); 2 -> Color(0xFFFDBA74); 3 -> Color(0xFFFDE047); else -> C.card }
+/** The same circle the task carries, where it is only said. */
+@Composable
+fun PriorityDot(p: Int, size: Dp = 18.dp, modifier: Modifier = Modifier) = Box(modifier.size(size).clip(CircleShape).background(priorityFill(p)).border(if (size < 14.dp) 1.5.dp else 2.5.dp, priorityColor(p), CircleShape))
+/** Its name, where it is chosen and for whoever listens to the screen. */
+fun priorityName(p: Int): String = when (p) { 1 -> "Urgente"; 2 -> "Alta"; 3 -> "Media"; else -> "Normal" }
 
 /** Minutes of the day → "9:00 am". */
 fun clockAt(minutes: Int) = clock("%02d:%02d".format(minutes / 60 % 24, minutes % 60))
@@ -452,6 +507,20 @@ fun longDate(day: String): String = "${dayName(day)} de ${longMonths[LocalDate.p
 fun weekRange(monday: LocalDate): String = monday.plusDays(6).let { end ->
     val last = "${end.dayOfMonth} de ${longMonths[end.monthValue - 1]}"
     if (end.month == monday.month) "${monday.dayOfMonth} – $last" else "${monday.dayOfMonth} de ${longMonths[monday.monthValue - 1]} – $last"
+}
+
+/** "28 dic – 3 ene": the same, where there is little room. */
+fun shortRange(monday: LocalDate): String = monday.plusDays(6).let { end ->
+    "${monday.dayOfMonth}${if (end.month == monday.month) "" else " " + months[monday.monthValue - 1]} – ${end.dayOfMonth} ${months[end.monthValue - 1]}"
+}
+
+/** Which week it is, from this one: said with words, since all of them look the same. */
+fun weekName(shift: Int): String = when {
+    shift == 0 -> "Esta semana"
+    shift == -1 -> "La pasada"
+    shift == 1 -> "La próxima"
+    shift < 0 -> "Hace ${-shift} semanas"
+    else -> "En $shift semanas"
 }
 
 /** "Mié 23 dic". */

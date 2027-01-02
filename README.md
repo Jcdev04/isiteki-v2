@@ -23,22 +23,21 @@ cuál empezar. Se hace de cero: la versión anterior
 
 ## Estado
 
-**1 de enero de 2027: la app va en la 0.9.2** (Android, en `android/`) y el
-servicio está en `supabase/`. Lo último está en `develop`; unirla a `main` espera el sí de Jesús.
+**1 de enero de 2027: la app va en la 0.10.0** (Android, en `android/`) y el
+servicio está en `supabase/`. `develop` y `main` llevan lo mismo desde ese día (PR #3, con el sí de Jesús).
 
 - Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
-- Lo último que se hizo: [spec 20](docs/specs/20-empezar-el-dia.md): la alarma para empezar, lo elegido primero y el premio al terminar.
+- Lo último que se hizo: [spec 21](docs/specs/21-pantallas-con-caracter.md): cada pantalla con su color y su dibujo, Hoy más liviano y anotar viendo lo escrito.
 - Qué se probó y qué no: [pruebas/REGISTRO.md](pruebas/REGISTRO.md).
 
 **Lo que sigue, en orden:**
 
 1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). En la
    nube desde el 31 de diciembre; falta usarlas en chats reales.
-2. Usar la 0.9.2 unos días y anotar lo que moleste.
-3. Unir `develop` a `main` con un PR.
-4. Trabajar el plan que Jesús está armando. De ahí salen los hábitos ([spec 18](docs/specs/18-habitos-minimos.md), en pausa). La versión web, después.
-5. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.
-6. Música, al final.
+2. Usar la 0.10.0 unos días y anotar lo que moleste. Después, las categorías ([spec 22](docs/specs/22-categorias.md)).
+3. Trabajar el plan que Jesús está armando. De ahí salen los hábitos ([spec 18](docs/specs/18-habitos-minimos.md), en pausa). La versión web, después.
+4. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.
+5. Música, al final.
 
 El diseño está en [`diseno/`](diseno/README.md): 32 pantallas en el estilo
 que eligió Jesús, "Tarjetas suaves", dibujadas en un lienzo de Claude

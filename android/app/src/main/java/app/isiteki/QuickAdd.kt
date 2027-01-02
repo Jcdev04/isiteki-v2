@@ -7,6 +7,7 @@ import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -155,13 +157,17 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
     val shown = one ?: compose(Quick(""), w.picked, standing, today, store.minutesNow())
 
     fun clear() { onText(""); w.clear() }
+    // Enter may come twice before the field is seen empty: the same words are saved once.
+    val sent = remember { arrayOf<String?>(null) }
+    androidx.compose.runtime.SideEffect { if (text != sent[0]) sent[0] = null }
     fun send() {
+        if (sent[0] == text) return
         val tasks = composed(store.clockToday)   // by the hour it is now, not the one when it was written
         when {
             tasks.isEmpty() -> return
             tasks.size > 30 -> store.notice = "Son ${tasks.size} tareas. Pega hasta 30 a la vez."
             tasks.any { it.title.length > 200 } -> store.notice = "Una tarea lleva hasta 200 letras. Acórtala o pártela en líneas."
-            onSend(tasks) -> clear()   // the field is emptied only when the phone really saved it
+            onSend(tasks) -> { sent[0] = text; clear() }   // the field is emptied only when the phone really saved it
         }
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).clip(RoundedCornerShape(26.dp)).background(C.card)) {
@@ -195,14 +201,14 @@ fun QuickAdd(store: Store, hint: String, standing: String?, text: String, onText
         if (writing) {
             if (tasks.size > 1) Text("Son ${tasks.size} tareas, una por línea.", Modifier.padding(start = 18.dp, bottom = 4.dp), style = T.second)
             if (plain) Text("Va a tu Inbox. Para ponerle fecha, desbloquea.", Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp), style = T.second)
-            else TaskButtons(store, w, read, shown, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)) { focus.requestFocus(); keyboardControl?.show() }
+            else TaskButtons(store, w, read, shown, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp), line = true) { focus.requestFocus(); keyboardControl?.show() }
         }
     }
 }
 
-/** Fecha · Hora · Duración · Prioridad · Área: the same five where a task is written and where it is edited. */
+/** Fecha · Hora · Duración · Prioridad · Área: the same five where a task is written and where it is edited. `line`: in one row that slides, so what was written before stays in sight. */
 @Composable
-fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, modifier: Modifier = Modifier, editing: String? = null, onPicked: () -> Unit = {}) {
+fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, modifier: Modifier = Modifier, editing: String? = null, line: Boolean = false, onPicked: () -> Unit = {}) {
     val context = LocalContext.current
     val today = store.clockToday
     var areas by remember { mutableStateOf(false) }
@@ -210,7 +216,9 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
     // The one chosen for this task may have just been deleted: saving with it would be refused.
     androidx.compose.runtime.LaunchedEffect(store.areas) { if (store.savedAt > 0 && w.picked.areaId != null && store.areaById(w.picked.areaId) == null) w.picked = w.picked.copy(areaId = null) }
     fun pick(p: Picked) { w.picked = p; w.choosing = null; onPicked() }
-    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) {   // all in sight: nothing hidden to a side
+    val slide = rememberScrollState()
+    val choices = androidx.compose.runtime.key(w.choosing) { rememberScrollState() }   // each list of options from its beginning; the five, where they were left
+    val buttons: @Composable () -> Unit = {
         if (w.choosing != null) QuickButton(I.back, "", false, C.ink, null, "Volver") { w.choosing = null }
         when (w.choosing) {
             null -> Mark.entries.forEach { kind ->
@@ -218,7 +226,7 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
                     Mark.Day -> shown.day?.let { dayLabel(it, today) }
                     Mark.Time -> shown.startTime?.let { clock(it) }
                     Mark.Duration -> shown.durationMin?.let { durationText(it) }
-                    Mark.Priority -> shown.priority.takeIf { it < 4 }?.let { "P$it" }
+                    Mark.Priority -> shown.priority.takeIf { it < 4 }?.let { priorityName(it) }
                     Mark.Area -> store.areas.firstOrNull { it.id == shown.areaId }?.name
                 }
                 val (icon, label) = when (kind) {
@@ -229,13 +237,12 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
                     Mark.Area -> I.tag to "Área"
                 }
                 val ink = when {
-                    kind == Mark.Priority && value != null -> priorityColor(shown.priority)
                     kind == Mark.Area && value != null -> tone(store.areas.firstOrNull { it.id == shown.areaId }?.color).text
                     else -> C.ink
                 }
                 // The date of an hour is not taken away by itself: first the hour.
                 val removable = value != null && !(kind == Mark.Day && shown.startTime != null && w.picked.day == null && read.none { q -> q.day != null })
-                QuickButton(icon, value ?: label, value != null, ink, if (removable) ({ w.remove(kind, read) }) else null) { w.choosing = kind }
+                QuickButton(icon, value ?: label, value != null, ink, if (removable) ({ w.remove(kind, read) }) else null, name = if (kind == Mark.Priority && value != null) "Prioridad ${value.lowercase()}" else value ?: label, dot = shown.priority.takeIf { kind == Mark.Priority && value != null }) { w.choosing = kind }
             }
             Mark.Day -> {
                 (0L..6L).forEach { n ->
@@ -268,20 +275,22 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
                 }
             }
             Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(w.picked.copy(duration = m)) } }
-            Mark.Priority -> (1..4).forEach { n -> Option(if (n == 4) "P4 · Normal" else "P$n", shown.priority == n, priorityColor(n)) { pick(w.picked.copy(priority = n)) } }
+            Mark.Priority -> (1..4).forEach { n -> Option(priorityName(n), shown.priority == n, dot = n) { pick(w.picked.copy(priority = n)) } }
             Mark.Area -> store.areas.forEach { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text) { pick(w.picked.copy(areaId = a.id)) } }.also { if (store.areas.isEmpty()) Option("Crear un área", false, C.soft) { areas = true } }   // to change them: Perfil, one single place
         }
     }
+    if (line) Row(Modifier.fillMaxWidth().horizontalScroll(if (w.choosing == null) slide else choices).then(modifier), rowArrangement) { buttons() }
+    else FlowRow(modifier.fillMaxWidth(), horizontalArrangement = rowArrangement, verticalArrangement = rowArrangement) { buttons() }   // all in sight
 }
 
 /** One of the five buttons: what it is, or what it says now, with its × to take it away. */
 @Composable
-private fun QuickButton(icon: String, text: String, on: Boolean, ink: Color, onRemove: (() -> Unit)?, name: String = text, onClick: () -> Unit) {
+private fun QuickButton(icon: String, text: String, on: Boolean, ink: Color, onRemove: (() -> Unit)?, name: String = text, dot: Int? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     Row(Modifier.defaultMinSize(minHeight = 48.dp).clip(shape).background(if (on) C.bg else C.card).border(1.5.dp, if (on) C.bg else C.line, shape),
         verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.named(name).clickable(onClick = onClick).defaultMinSize(minHeight = 48.dp).padding(start = 10.dp, end = if (onRemove == null) 12.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, if (on) ink else C.soft, 20.dp)
+            if (dot != null) PriorityDot(dot) else Icon(icon, if (on) ink else C.soft, 20.dp)
             if (text.isNotEmpty()) { GapW(6.dp); Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (on) ink else C.soft, maxLines = 1) }
         }
         if (onRemove != null) Box(Modifier.size(width = 44.dp, height = 48.dp).named("Quitar $text").clickable(onClick = onRemove), contentAlignment = Alignment.Center) { Icon(I.close, C.soft, 16.dp) }
@@ -289,10 +298,13 @@ private fun QuickButton(icon: String, text: String, on: Boolean, ink: Color, onR
 }
 
 @Composable
-private fun Option(text: String, selected: Boolean, ink: Color = C.ink, onClick: () -> Unit) {
+private fun Option(text: String, selected: Boolean, ink: Color = C.ink, dot: Int? = null, onClick: () -> Unit) {
     Box(Modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) C.ink else C.bg).clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center) {
-        Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (selected) Color.White else ink, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (dot != null) { PriorityDot(dot); GapW() }
+            Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (selected) Color.White else ink, maxLines = 1)
+        }
     }
 }
 

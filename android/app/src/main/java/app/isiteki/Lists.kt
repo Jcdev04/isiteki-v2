@@ -37,18 +37,28 @@ fun List<Task>.blocks(): List<Block> {
     return out
 }
 
-/** The hours drawn: from the first thing still to do, or from now if that is before (null: it is not that day), to 11 pm; to midnight if something goes on. */
+/** The hours drawn: from the first thing still to do, or from now if that is before (null: it is not that day), to the hour after the last one. Nothing is drawn below it: hours of empty lines say nothing. */
 fun hoursDrawn(blocks: List<Block>, now: Int?): IntRange {
-    val last = (maxOf(23 * 60, blocks.maxOfOrNull { it.to } ?: 0, (now ?: 0) + 1) + 59) / 60
+    val last = (maxOf(blocks.maxOfOrNull { it.to } ?: 0, (now ?: 0) + 1) + 59) / 60
     return (blocks.map { it.from } + listOfNotNull(now)).min() / 60..minOf(last, 24)
 }
 
 /** An hour with nothing in it is drawn this small, so the next thing is not three screens below. */
 const val EMPTY_HOUR = 0.4f
 
+private fun List<Block>.busy(h: Int) = any { it.from < (h + 1) * 60 && it.to > h * 60 }
+
+/** The stretches of three hours or more with nothing in them: each is drawn as one, "Libre hasta las 5 pm". The hour of now is never inside. */
+fun List<Block>.folds(hours: IntRange, now: Int?): List<IntRange> {
+    val out = mutableListOf<IntRange>()
+    var from = hours.first
+    for (h in hours) if (h == hours.last || busy(h) || now != null && now / 60 == h) { if (h - from >= 3) out += from until h; from = h + 1 }
+    return out
+}
+
 /** How far down a minute goes from the first hour drawn, counted in whole hours. The hours with something keep all their height. */
-fun List<Block>.down(first: Int, minute: Int): Float {
-    fun height(h: Int) = if (any { it.from < (h + 1) * 60 && it.to > h * 60 }) 1f else EMPTY_HOUR
+fun List<Block>.down(first: Int, minute: Int, folds: List<IntRange> = emptyList()): Float {
+    fun height(h: Int) = if (busy(h)) 1f else if (folds.any { h in it && h != it.first }) 0f else EMPTY_HOUR
     return (first until minute / 60).fold(0f) { sum, h -> sum + height(h) } + height(minute / 60) * (minute % 60) / 60f
 }
 
@@ -58,10 +68,6 @@ fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && i
 
 /** What was chosen the night before, in the order it was chosen. */
 fun List<Task>.chosenOf(day: String) = filter { !it.done && it.chosen && it.day == day }.sortedBy { it.position ?: 9 }
-
-/** "Lo demás de hoy (6) · próxima 3:00 pm". `now`: minutes of today; null, it is the copy of another day. */
-fun restTitle(rest: List<Task>, now: Int?): String = if (now == null) "Lo demás (${rest.size})" else "Lo demás de hoy (${rest.size})" +
-    (rest.mapNotNull { it.startTime }.filter { minutes(it) >= now }.minOrNull()?.let { " · próxima ${clock(it)}" } ?: "")
 
 /** Its hour of today is over and it is still to do. While its stretch lasts it is not late: whoever is in the meeting is doing it. `now`: minutes of today. */
 fun Task.hourOver(today: String, now: Int): Boolean = !done && startTime != null && day == today && now >= minutes(startTime) + (durationMin ?: 60)
@@ -126,13 +132,12 @@ fun goalTitle(p: Progress, focusSec: Int): String = when {
     else -> (if (p.done == 1) "Ya va 1. " else "Ya van ${p.done}. ") + faltan(p.of - p.done)
 }
 
-/** What goes under it, if there is something to say. */
+/** What goes under it, if there is something to say. How many were chosen is said by the circles. */
 fun goalDetail(p: Progress): String? {
     fun hechas(n: Int) = if (n == 1) "1 hecha" else "$n hechas"
     return when {
-        p.planned -> listOfNotNull(if (p.won) "Por hoy, listo" else if (p.closed) "Lo demás pasó a otro momento" else if (p.done == 0) "Elegiste ${p.of} para hoy" else null, if (p.apart > 0) hechas(p.apart) + " aparte" else null).joinToString(" · ").ifEmpty { null }
+        p.planned -> listOfNotNull(if (p.won) "Por hoy, listo" else if (p.closed) "Lo demás pasó a otro momento" else null, if (p.apart > 0) hechas(p.apart) + " aparte" else null).joinToString(" · ").ifEmpty { null }
         p.done > GOAL || p.won && p.done < GOAL -> hechas(p.done)
-        p.done == 0 -> "Tu meta de hoy: $GOAL"
         else -> null
     }
 }

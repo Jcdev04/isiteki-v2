@@ -19,24 +19,21 @@ una spec o con el código, vale la spec o el código.
 
 ## Dónde está todo
 
-- GitHub: `Jcdev04/isiteki-v2`, privado.
-- `main` y `diseno/prototipo`: los documentos y el diseño. Jesús aprobó
-  que `main` sea igual a `diseno/prototipo`. Los documentos se siguen
-  cambiando en `diseno/prototipo`; `main` se pone al día cuando él lo
-  pida.
+- GitHub: `Jcdev04/isiteki-v2`, público.
+- `main`: lo que está en uso. Desde el 1 de enero de 2027 lleva la app
+  0.10.0, el servicio y los documentos.
+- `diseno/prototipo`: el prototipo y los documentos del comienzo.
 - `spec/01-servicio`: el código de la spec 01 (`supabase/`), sin los
   arreglos de la revisión de Codex.
 - `spec/02-racha`: sale de la anterior. Tiene la spec 02 **y** los cuatro
   arreglos de la spec 01.
 - `spec/03-app`: sale de `spec/02-racha`. La app Android. Codex la revisó
-  cinco veces (informes 8 a 12). Hoy la app va en la 0.9.2 (`versionCode`
-  14). El estado de cada spec está en `02-producto.md`, "Orden de
+  cinco veces (informes 8 a 12). Hoy la app va en la 0.10.0 (`versionCode`
+  15). El estado de cada spec está en `02-producto.md`, "Orden de
   construcción".
-- `develop`: todo lo hecho hasta la app 0.9.2, con las specs 16, 17, 19 y 20. `main` no se
-  ha unido: lo decide Jesús.
-- Rama de esta revisión de documentos: `fix/pantalla-y-permisos`.
-- PR #1 y #2: cerrados, los reemplaza el PR #3 (`develop` → `main`),
-  abierto y esperando el sí de Jesús.
+- `develop`: todo lo hecho hasta la app 0.10.0, con las specs 16, 17, 19, 20 y 21.
+- PR #1 y #2: cerrados, los reemplazó el PR #3 (`develop` → `main`),
+  unido el 1 de enero de 2027 con el sí de Jesús.
 - Copias: en la Mac de Jesús (documentos) y en su PC (código).
 
 Para clonarlo:
@@ -79,13 +76,13 @@ PR y con el sí de Jesús.
    (us-east-1, cuenta aparte de Tindivo). Las 23 migraciones están subidas
    y el conector `mcp` está desplegado. Detalle en `supabase/README.md` y
    `pruebas/REGISTRO.md`, "En la nube".
-2. **Usar la 0.9.2 unos días** y anotar lo que moleste.
-3. **Unir `develop` a `main`** con un PR, con el sí de Jesús.
-4. **Probar en un teléfono real.** `pruebas/REGISTRO.md` dice que la app
+2. **Usar la 0.10.0 unos días** y anotar lo que moleste. Después, las
+   categorías (spec 22).
+3. **Probar en un teléfono real.** `pruebas/REGISTRO.md` dice que la app
    se probó en emulador y tablet, y que falta el teléfono: las alarmas de
    planificar y de cada tarea. Entrar con Google espera el proyecto de
    Google (ver `android/README.md`).
-5. **Racha de dos con vidas y logros** (spec 17): en la nube y en la
+4. **Racha de dos con vidas y logros** (spec 17): en la nube y en la
    app desde la 0.7.0. Hábitos (spec 18) está en pausa hasta que
    Jesús traiga su plan. El conector de la spec 16 ya está en la nube. Hábitos y misiones (specs 06 y 04) siguen congelados.
 

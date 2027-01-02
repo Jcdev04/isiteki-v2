@@ -6,7 +6,7 @@ No explica botones. Las funciones están en la sección 4, y un resumen en
 la 4.1.
 
 Fuentes: el dueño de la app, `docs/02-producto.md` y las specs. Donde un
-documento y el código no coinciden, aquí manda el código (versión 0.9.2).
+documento y el código no coinciden, aquí manda el código (versión 0.10.0).
 
 ## 1. Qué es
 
@@ -68,8 +68,8 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 - **Áreas.** Categorías de la vida, con color. Se crean, editan y eliminan
   hasta 6. *Por qué:* el dueño se confundía de qué tarea era de cada parte
   de su vida.
-- **Prioridad.** Un número de 1 (lo más importante) a 4 (lo normal). Hoy
-  se ve en la app con un color. *Por qué:* ayuda a elegir lo primero.
+- **Prioridad.** Urgente, alta, media o normal. En la app es solo el color
+  del círculo: rojo, naranja, amarillo o sin color. *Por qué:* ayuda a elegir lo primero.
 - **Hora y alarma.** Una tarea puede tener hora y duración, y sonar a esa
   hora. La hora es opcional. Si dos tareas se cruzan, la app avisa y deja
   decidir.

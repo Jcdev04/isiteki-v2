@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Art.warm(applicationContext)   // while the day is being read, so no screen waits for its drawing
         // Only once: turning the phone, or coming back from the recent apps, must not open that day again.
         dayFromAlarm = when {
             savedInstanceState != null -> savedInstanceState.getString(PENDING_DAY)
@@ -114,7 +116,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab(val label: String, val icon: String) { Hoy("Hoy", I.sun), Inbox("Inbox", I.inbox), Semana("Semana", I.calendar), Racha("Racha", I.flame) }
+enum class Tab(val label: String, val icon: String, val place: Place) { Hoy("Hoy", I.sun, Place.Hoy), Inbox("Inbox", I.inbox, Place.Inbox), Semana("Semana", I.calendar, Place.Semana), Racha("Racha", I.flame, Place.Racha) }
 
 /** An inner screen on top of the tabs. */
 enum class Inner { None, Focus, Day, Profile, Connect, History }
@@ -127,6 +129,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     }
     var tab by rememberSaveable { mutableStateOf(Tab.Hoy) }
     var inner by rememberSaveable { mutableStateOf(Inner.None) }
+    var week by rememberSaveable { mutableStateOf(0) }   // how far from this one; a day opened from it comes back to it
     var day by rememberSaveable { mutableStateOf("") }   // the one open in Inner.Day
     val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
@@ -139,7 +142,8 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
         onPauseOrDispose { }
     }
     // Each time the app is in front again (from the settings, or from the bar where the phone is silenced), and when today's alarms change.
-    val inFront = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
+    val inFront = window.isWindowFocused
     LaunchedEffect(inFront, TaskAlarm.changes) { alarmProblem = PlanAlarm.problem(context) }
     // The permissions, asked in one sheet when opening. Not over a focus, nor a day or a task that an alarm just opened.
     // Read on each return, not by the focus: with the sheet open the focus is the sheet's.
@@ -156,10 +160,9 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     var askMorning by remember { mutableStateOf(!Morning.asked(context)) }
     if (askMorning && !Morning.asked(context) && needs.isNotEmpty() && !store.setupOpen && store.today.isNotEmpty() && inner == Inner.None && !store.beginning && dayFromAlarm == null && taskFromAlarm == null && Focusing.now == null)
         MorningSheet(store) { askMorning = false }
-    LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay() } }   // the day may change with the app open
+    LaunchedEffect(Unit) { while (true) { delay(30_000); store.checkDay(seen = window.isWindowFocused) } }   // the day may change with the app open
     var draft by rememberSaveable { mutableStateOf("") }   // what is half written survives a look at another screen
-    var fromProfile by rememberSaveable { mutableStateOf(false) }   // the history opens from two places
-    fun back() { inner = if (inner == Inner.Connect || inner == Inner.History && fromProfile) Inner.Profile else Inner.None }
+    fun back() { inner = if (inner == Inner.Connect || inner == Inner.History) Inner.Profile else Inner.None }
     BackHandler(inner != Inner.None) {
         back()
     }
@@ -188,21 +191,24 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     if (answered != null) FocusPicker(store, answered, onClose = onAlarmTaskSeen)
 
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
-    Box(Modifier.fillMaxSize().background(C.bg), contentAlignment = Alignment.TopCenter) {
+    val place = when (inner) { Inner.None -> tab.place; Inner.Day -> Place.Day; else -> Place.Other }
+    // Read only when painting: the screen is not made again for each step of the color.
+    val behind = androidx.compose.animation.animateColorAsState(place.bg, androidx.compose.animation.core.tween(220), label = "place")
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(behind.value) }, contentAlignment = Alignment.TopCenter) {
     Column(Modifier.widthIn(max = 600.dp).fillMaxSize().systemBarsPadding().imePadding()) {
         val banner: @Composable () -> Unit = { Banners(store, alarmProblem, missing = needs.count { !it.ok }) }
         Box(Modifier.weight(1f)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalBanner provides banner) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalBanner provides banner, LocalWriting provides keyboardOpen) {
             when (inner) {
                 Inner.Focus -> {}
                 Inner.Day -> DayScreen(store, day, onBack = { inner = Inner.None })
-                Inner.Profile -> ProfileScreen(store, needs.count { !it.ok }, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect }, onHistory = { fromProfile = true; inner = Inner.History })
+                Inner.Profile -> ProfileScreen(store, needs.count { !it.ok }, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect }, onHistory = { inner = Inner.History })
                 Inner.History -> HistoryScreen(store, onBack = ::back)
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
-                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onHistory = { fromProfile = false; inner = Inner.History }, onPlan = { openDay(store.tomorrow) })
+                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onPlan = { openDay(store.tomorrow) })
                     Tab.Inbox -> InboxScreen(store)
-                    Tab.Semana -> WeekScreen(store, onDay = ::openDay)
+                    Tab.Semana -> WeekScreen(store, week, { week = it }, onDay = ::openDay)
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })
                 }
             }
@@ -212,15 +218,15 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
         // A day carries its own field, which writes into that day.
         if (inner == Inner.None && tab != Tab.Racha) {
             // From Hoy it goes to today; from the Inbox, without a date. The button of the date says it, and changes it.
-            QuickAdd(store, "¿Qué tienes en la cabeza?", if (tab == Tab.Hoy) store.clockToday.toString() else null, draft, { draft = it }) { store.capture(it) }
+            QuickAdd(store, "¿Qué tienes en la cabeza?", if (tab == Tab.Hoy) store.clockToday.toString() else null, draft, { draft = it }) { new -> store.capture(new, seen = if (tab == Tab.Hoy) new.all { it.day == store.today } else tab == Tab.Inbox && new.all { it.day == null }) }
         }
         if (inner == Inner.None && !keyboardOpen) {
             Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
                 Tab.entries.forEach { t ->
-                    Column(Modifier.weight(1f).heightIn(min = 68.dp).selectable(tab == t, role = androidx.compose.ui.semantics.Role.Tab) { if (tab != t) { tab = t; if (System.currentTimeMillis() - store.savedAt > 60_000) store.refresh() /* Claude may have changed things meanwhile */ } },
+                    Column(Modifier.weight(1f).heightIn(min = 68.dp).selectable(tab == t, role = androidx.compose.ui.semantics.Role.Tab) { if (tab != t) { tab = t; week = 0; if (System.currentTimeMillis() - store.savedAt > 60_000) store.refresh() /* Claude may have changed things meanwhile */ } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-                        Icon(t.icon, if (tab == t) C.ink else C.hint)
-                        Text(t.label, style = T.small, color = if (tab == t) C.ink else C.hint,
+                        Icon(t.icon, if (tab == t) t.place.accent else C.hint)
+                        Text(t.label, style = T.small, color = if (tab == t) t.place.accent else C.hint,
                             fontWeight = if (tab == t) FontWeight.Bold else FontWeight.SemiBold)
                     }
                 }

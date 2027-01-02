@@ -64,9 +64,9 @@ fun Rolling(n: Int, style: TextStyle, color: Color) =
         (slideInVertically(tween(300)) { it * up } + fadeIn(tween(300))) togetherWith (slideOutVertically(tween(300)) { -it * up } + fadeOut(tween(200)))
     }, label = "number") { Text("$it", style = style, color = color) }
 
-/** One circle for each one of the goal, a line that says how it goes, and the way to begin. Nothing is chosen for the person. `slim`: over the calendar, which needs the room. */
+/** One circle for each one of the goal, a line that says how it goes, and the way to begin. Nothing is chosen for the person. `slim`: without the phrase for the doubt, over the calendar or beside the task the morning points at. */
 @Composable
-fun GoalCard(store: Store, p: Progress, slim: Boolean, onWin: () -> Unit, onHistory: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
+fun GoalCard(store: Store, p: Progress, slim: Boolean, onWin: () -> Unit, onPlan: () -> Unit, onFocus: () -> Unit) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val won = p.won
@@ -80,21 +80,27 @@ fun GoalCard(store: Store, p: Progress, slim: Boolean, onWin: () -> Unit, onHist
     }
     val ink = if (won) C.doneInk else C.ink
     Card(big = true, color = animateColorAsState(if (won) C.doneBg else C.card, tween(250), label = "goal").value) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Ver el historial", onClick = onHistory).padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.scale(beat.value).named("${minOf(p.done, p.of)} de ${p.of} de tu meta"), horizontalArrangement = Arrangement.spacedBy(6.dp)) { repeat(p.of) { Dot(it < p.done) } }
-            GapW(14.dp)
-            Column(Modifier.weight(1f)) {
-                Text(goalTitle(p, store.focusToday), style = T.row.copy(fontSize = 18.sp, lineHeight = 24.sp), color = ink)
-                goalDetail(p)?.let { Text(it, style = T.second, color = if (won) C.doneInk else C.soft) }
-            }
-            Icon(I.next, if (won) C.doneInk else C.soft, 20.dp)
-        }
-        if (push != null) Text(push, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp), style = T.row.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk)
         // What still waits to be sent has no id to focus on yet.
         val some = store.tasks.let { it.ofDay(store.today) + it.overdue(store.today) }.any { !it.waiting }
-        // Who kept their word is not asked for more.
-        if (some && !slim && !(won && p.planned) && Focusing.now == null) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { MainButton("Enfocarme", icon = I.play, onClick = onFocus) }
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.scale(beat.value).named("${minOf(p.done, p.of)} de ${p.of} de tu meta"), horizontalArrangement = Arrangement.spacedBy(5.dp)) { repeat(p.of) { Dot(it < p.done) } }
+            GapW(12.dp)
+            Column(Modifier.weight(1f)) {
+                Text(goalTitle(p, store.focusToday), style = T.row, color = ink, maxLines = 3)
+                goalDetail(p)?.let { Text(it, style = T.second, color = if (won) C.doneInk else C.soft) }
+            }
+            // Who kept their word is not asked for more.
+            if (some && !(won && p.planned) && Focusing.now == null) {
+                val words = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f   // with big letters the room is for how the day goes
+                GapW()
+                Row(Modifier.heightIn(min = 48.dp).clip(CircleShape).background(C.ink).named("Enfocar").clickable(onClick = onFocus).padding(start = 14.dp, end = if (words) 18.dp else 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(I.play, Color.White, if (words) 18.dp else 20.dp)
+                    if (words) GapW(6.dp)
+                    if (words) Text("Enfocar", style = T.second, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                }
+            }
+        }
+        if (push != null) Text(push, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), style = T.second.copy(fontWeight = FontWeight.SemiBold), color = C.streakInk, maxLines = 3)
         // What is left of a good day, only once it is one.
         if ((won || p.closed) && !store.tomorrowConfirmed) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { EdgeButton("Preparar mañana", icon = I.sunrise, edge = false, onClick = onPlan) }
     }
@@ -103,8 +109,8 @@ fun GoalCard(store: Store, p: Progress, slim: Boolean, onWin: () -> Unit, onHist
 @Composable
 private fun Dot(full: Boolean) {
     val size by animateFloatAsState(if (full) 1f else 0f, tween(200), label = "dot")
-    Box(Modifier.size(26.dp).border(2.5.dp, if (full) C.done else C.line, CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(26.dp).scale(size).clip(CircleShape).background(C.done), contentAlignment = Alignment.Center) { Icon(I.check, Color.White, 16.dp) }
+    Box(Modifier.size(20.dp).border(2.5.dp, if (full) C.done else C.line, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(20.dp).scale(size).clip(CircleShape).background(C.done), contentAlignment = Alignment.Center) { Icon(I.check, Color.White, 13.dp) }
     }
 }
 

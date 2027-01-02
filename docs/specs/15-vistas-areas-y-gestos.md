@@ -6,6 +6,7 @@ Lo pidió Jesús el 30 y 31 de diciembre de 2026. Donde esto y una spec anterior
 
 ## 1. Tres formas de ver Hoy
 
+- **Cambió en la [spec 21](21-pantallas-con-caracter.md):** ahora es una fila sobre las tareas.
 - Un solo ícono arriba, junto a la llama. Muestra la vista elegida; al tocarlo sale un menú con **Prioridad**, **Hora** y **Calendario**. Jesús descartó los tres botones: abrumaban.
 - Se recuerda en cada aparato. Sin nada pendiente hoy, el ícono no sale.
 - **Prioridad** es la de siempre. **Hora** pone primero lo que tiene hora, y después lo demás por prioridad.

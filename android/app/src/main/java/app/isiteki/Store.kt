@@ -404,8 +404,14 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         return if (dayNow(timezone) == loadedOn) null else today
     }
 
-    /** Midnight passed with the app open: what is on screen is of yesterday now. */
-    fun checkDay() { minute = minutesNow(); if (oldCopyDay != null && !loading) refresh() }
+    /**
+     * Midnight passed with the app open: what is on screen is of yesterday now. And `seen`, in front of the person: what could
+     * not be sent is tried again, since a Wi-Fi without internet never says that it came back.
+     */
+    fun checkDay(seen: Boolean) {
+        minute = minutesNow()
+        if (!loading && (oldCopyDay != null || seen && pendingPlan == null && (offline || unsent > 0))) refresh()
+    }
 
     private fun dayNow(zoneName: String) = dayAt(java.time.Instant.now(), zoneName)
 
@@ -577,9 +583,24 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
      * the app is closed meanwhile. False: the phone could not save it, and
      * the text must stay in the field.
      */
-    fun capture(tasks: List<NewTask>): Boolean {
+    fun capture(tasks: List<NewTask>, seen: Boolean = false): Boolean {
+        val before = this.tasks.mapTo(HashSet()) { it.id }
         val saved = queue.addAll(tasks.map { captureArgs(it.item()) })
-        return queued(saved, tasks.map { it.day }.distinct().singleOrNull(), tasks.size, tasks.all { it.day == null })
+        if (saved) light(tasks.map { it.title }, before)
+        return queued(saved, tasks.map { it.day }.distinct().singleOrNull(), tasks.size, tasks.all { it.day == null }, seen)
+    }
+
+    /** The titles just written, for a moment: their rows come into sight and are lit. By title, since the id changes when the service answers; what was there `before` with the same title is not new. */
+    private var fresh by mutableStateOf(listOf<String>())
+    private var before = setOf<String>()
+    fun isFresh(task: Task) = task.title in fresh && task.id !in before
+    /** Of several written at once, the last one of its own day: the list shown may not have the others. */
+    fun isNewest(task: Task) = isFresh(task) && task.title == fresh.last { title -> tasks.any { it.title == title && it.day == task.day } }
+    private var lighting: kotlinx.coroutines.Job? = null
+    private fun light(titles: List<String>, before: Set<String>) {
+        this.before = before; fresh = titles
+        lighting?.cancel()
+        lighting = viewModelScope.launch { kotlinx.coroutines.delay(2_500); fresh = emptyList() }
     }
 
     /** Today by the real clock, in the person's zone: what "mañana" is measured from, even if the screen is of yesterday. */
@@ -588,7 +609,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     /** What the service had to say about what was just sent: two tasks that cross, an alarm that is too near. */
     private var captureSaid: String? = null
 
-    private fun queued(saved: Boolean, day: String?, count: Int = 1, inbox: Boolean = day == null): Boolean {
+    private fun queued(saved: Boolean, day: String?, count: Int = 1, inbox: Boolean = day == null, seen: Boolean = false): Boolean {
         if (!saved) {
             notice = "No se pudo guardar en este teléfono. Tu texto sigue en el campo."
             return false
@@ -596,11 +617,13 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         showQueue()   // from here it is on screen
         val what = if (count == 1) "Anotada" else "$count anotadas"
         // Say where it went: from Hoy the Inbox is not on screen.
+        // And if it is in the list being looked at, its row says it: a notice would cover it.
         notice = when {
+            seen -> null
             inbox -> "$what en tu Inbox."
             day == null -> "$what."
-            day == today -> "$what para hoy."
-            day == tomorrow -> "$what para mañana."
+            day == clockToday.toString() -> "$what para hoy."
+            day == clockToday.plusDays(1).toString() -> "$what para mañana."
             else -> "$what para el ${dayName(day)}."
         }
         run {
@@ -610,7 +633,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
                 captureSaid = null
             } catch (e: Offline) {
                 wentOffline()
-                notice = when (waiting) {
+                notice = if (seen && waiting > 0) null else when (waiting) {
                     0 -> "Anotada. Sin conexión para actualizar la pantalla."
                     1 -> "Guardada en este teléfono. Se enviará al volver la conexión."
                     else -> "$waiting anotaciones pendientes de enviar"

@@ -15,9 +15,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,6 +75,16 @@ fun TaskRow(store: Store, task: Task, day: Boolean = false, big: Boolean = false
     }
 }
 
+/** Written just now: the list goes to it by itself, so it is always seen where it landed. */
+@Composable
+fun Modifier.inSight(store: Store, task: Task): Modifier {
+    val sight = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    // Also when the service answers: the row is another one then, and the first may not have had the time.
+    val last = store.isNewest(task)
+    LaunchedEffect(last) { if (last) { kotlinx.coroutines.delay(60); sight.bringIntoView() } }
+    return bringIntoViewRequester(sight)
+}
+
 @Composable
 private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpen: (Task) -> Unit) {
     val haptic = LocalHapticFeedback.current
@@ -78,7 +93,8 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
     fun options() { if (task.waiting) store.sayUnsent() else hold = true }
     SwipeRow(!task.done, onAway = { if (task.waiting) { store.sayUnsent(); false } else store.sweep(task) },
         onFocus = { if (task.waiting) store.sayUnsent() else if (Focusing.now?.taskId == task.id) Focusing.open() else begin = true }) {
-    Row(Modifier.padding(start = 6.dp, end = if (task.done) 16.dp else 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    val lit by androidx.compose.animation.animateColorAsState(if (store.isFresh(task)) C.fresh else C.card, androidx.compose.animation.core.tween(600), label = "lit")
+    Row(Modifier.inSight(store, task).background(lit).padding(start = 6.dp, end = if (task.done) 16.dp else 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(task.priority, task.done, (if (task.done) "Devolver a pendientes: " else "Marcar como hecha: ") + task.title) {
             if (task.waiting) store.sayUnsent() else { if (!task.done) haptic.performHapticFeedback(HapticFeedbackType.Confirm); store.complete(task, !task.done) }
         }
@@ -109,7 +125,6 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
                 }
             }
         }
-        if (task.priority < 4 && !task.done) { GapW(8.dp); Text("P${task.priority}", Modifier.named("Prioridad ${task.priority}"), style = T.small, color = priorityColor(task.priority), fontWeight = FontWeight.Bold) }
         if (!task.done) Box(Modifier.size(width = 44.dp, height = 48.dp).clip(CircleShape).named("Opciones: " + task.title).clickable { options() }, contentAlignment = Alignment.Center) { Icon(I.dots, C.soft, 20.dp) }
     }
     }
@@ -117,9 +132,15 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
     if (begin) FocusPicker(store, task, byHand = true) { begin = false }
 }
 
+/** `rest`: what goes after, apart but in sight, under a line that says it. */
 @Composable
-fun TaskCard(store: Store, tasks: List<Task>, day: Boolean = false, onOpen: (Task) -> Unit) = Card {
+fun TaskCard(store: Store, tasks: List<Task>, day: Boolean = false, rest: List<Task> = emptyList(), onOpen: (Task) -> Unit) = Card {
     tasks.forEachIndexed { i, t -> key(t.id) { if (i > 0) Divider(); TaskRow(store, t, day, onOpen = onOpen) } }
+    if (rest.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Lo demás · ${rest.size}", style = T.small); GapW()
+        Box(Modifier.weight(1f).height(1.dp).background(C.line))
+    }
+    rest.forEachIndexed { i, t -> key(t.id) { if (i > 0) Divider(); TaskRow(store, t, day, onOpen = onOpen) } }
 }
 
 /** The done ones, folded under one line. */
@@ -144,20 +165,23 @@ private fun NothingYet(store: Store) {
 // ------------------------------------------------------------------ Hoy
 
 @Composable
-fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHistory: () -> Unit, onPlan: () -> Unit) {
+fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onPlan: () -> Unit) {
     var sheet by remember { mutableStateOf<Task?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var first by remember { mutableStateOf<Task?>(null) }   // the one the morning points at, touched to begin
     var party by remember { mutableStateOf(false) }
-    var all by rememberSaveable { mutableStateOf(false) }   // also what was not chosen
     val today = store.today
+    val writing = LocalWriting.current
     val activity = LocalContext.current as? android.app.Activity
     DisposableEffect(Unit) { onDispose { if (activity?.isChangingConfigurations != true) store.beginning = false } }   // turning the phone is not leaving
+    // Counted from what is true now: the circle of the goal fills while the row is still leaving.
+    val progress = store.tasks.progress(today, store.doneToday, store.pickedToday)
+    val nothing = today.isNotEmpty() && progress.done + progress.apart == 0 && store.shown.ofDay(today).isEmpty() && store.shown.overdue(today).isEmpty()
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize()) {
         // A copy of another day is never shown under the word "Hoy".
-        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { longDate(it) }) {
-            if (store.shown.ofDay(today).isNotEmpty()) { ViewButton(store); GapW(4.dp) }
+        Header(if (store.oldCopyDay != null) "Última copia" else "Hoy", today.ifEmpty { null }?.let { if (store.oldCopyDay != null) longDate(it) else headerDate(it) },
+            art = if (store.oldCopyDay != null || nothing) null else if (progress.won && progress.done > 0) R.drawable.teki_listo else Place.Hoy.art) {
             // Off while the plan of tomorrow is missing, soft while the partner's is, and lit when both are there.
             val s = store.streak
             val alone = s?.optBoolean("has_partner") != true
@@ -183,15 +207,11 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
         val planned = store.tasks.any { it.chosen && it.day == today }
         val rest = if (planned) now.filter { !it.chosen } else emptyList()
         val calendar = store.view == DayView.Calendar && now.isNotEmpty()
-        // Counted from what is true now: the circle of the goal fills while the row is still leaving.
-        val progress = store.tasks.progress(today, store.doneToday, store.pickedToday)
         val pointed = if (store.beginning && store.oldCopyDay == null) (if (planned) chosen else now).firstOrNull { !it.waiting && it.id !in store.leaving } else null
-        // Written just now: it must be seen, wherever it goes.
-        LaunchedEffect(rest.any { it.waiting }) { if (rest.any { it.waiting }) all = true }
         Screen {
             // With a copy of another day there is no "today" to count.
-            if (store.oldCopyDay == null && (progress.done > 0 || progress.apart > 0 || progress.left > 0)) { GoalCard(store, progress, slim = calendar || pointed != null, { party = true }, onHistory, onPlan) { choosing = true }; Gap() }
-            if (pointed != null && Focusing.now == null) {
+            if (!writing && store.oldCopyDay == null && (progress.done > 0 || progress.apart > 0 || progress.left > 0)) { GoalCard(store, progress, slim = calendar || pointed != null, { party = true }, onPlan) { choosing = true }; Gap() }
+            if (pointed != null && Focusing.now == null && !writing) {
                 Card(big = true, color = C.streakBg) {
                     Column(Modifier.padding(20.dp)) {
                         Text("Empieza por esta", style = T.second, color = C.streakInk)
@@ -202,21 +222,10 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
                 }
                 Gap()
             }
+            if (now.isNotEmpty() && !writing) { ViewRow(store); Gap() }
             if (calendar) CalendarView(store, now, late) { sheet = it }
-            else if (rest.isNotEmpty()) {
-                if (chosen.isNotEmpty()) TaskCard(store, chosen) { sheet = it }
-                Gap(4.dp)
-                Unfold(restTitle(rest, store.minute.takeIf { store.oldCopyDay == null }), all) { all = !all }
-                if (all) TaskCard(store, rest) { sheet = it }
-            }
-            else if (now.isNotEmpty()) TaskCard(store, if (chosen.isNotEmpty()) chosen else now) { sheet = it }
-            else if (late.isEmpty() && progress.done + progress.apart == 0) Card(big = true) {
-                Column(Modifier.padding(20.dp)) {
-                    Text("Nada para hoy", style = T.first)
-                    Gap(4.dp)
-                    Text("Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".", style = T.second.copy(fontSize = 16.sp, lineHeight = 22.sp))
-                }
-            }
+            else if (now.isNotEmpty()) TaskCard(store, if (chosen.isEmpty()) now else if (store.view == DayView.Hour) chosen.ordered(DayView.Hour) else chosen, rest = if (chosen.isNotEmpty()) rest else emptyList()) { sheet = it }   // all of it, what was chosen first
+            else if (nothing) Empty(R.drawable.teki_libre, "Nada para hoy", "Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".")
             if (late.isNotEmpty() && !calendar) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Label("De días anteriores") }
@@ -224,8 +233,6 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onHis
                 }
                 TaskCard(store, late, day = true) { sheet = it }
             }
-            Gap(4.dp)
-            Quiet("Ver lo que hice en $HISTORY_DAYS días", C.soft, Modifier.fillMaxWidth(), onClick = onHistory)
         }
     }
     if (party) Confetti { party = false }
@@ -279,7 +286,7 @@ fun InboxScreen(store: Store) {
             store.rejected.isNotEmpty() -> plural(store.rejected.size, "anotación sin guardar", "anotaciones sin guardar")
             tasks.isEmpty() -> "Todo tiene su día"
             else -> "${tasks.size} sin fecha"
-        })
+        }, art = Place.Inbox.art.takeIf { tasks.isNotEmpty() || store.rejected.isNotEmpty() })
         Screen {
             // What the service did not accept stays here until it is corrected or discarded.
             store.rejected.forEach { r ->
@@ -297,6 +304,7 @@ fun InboxScreen(store: Store) {
                 Gap()
             }
             if (tasks.isNotEmpty()) TaskCard(store, tasks) { sheet = it }
+            else if (store.today.isNotEmpty() && store.rejected.isEmpty()) Empty(R.drawable.teki_vacio, "Nada pendiente de ordenar", "Lo que anotes sin fecha espera aquí.")
         }
     }
     sheet?.let { TaskSheet(store, it) { sheet = null } }
@@ -307,21 +315,37 @@ fun InboxScreen(store: Store) {
 
 /** Seven days in a list. The ones that passed in one line; today with its edge; the rest with up to three tasks. */
 @Composable
-fun WeekScreen(store: Store, onDay: (String) -> Unit) {
-    var shift by rememberSaveable { mutableStateOf(0) }
-    if (store.today.isEmpty()) { Column { Header("Semana"); NothingYet(store) }; return }
+fun WeekScreen(store: Store, shift: Int, onShift: (Int) -> Unit, onDay: (String) -> Unit) {
+    if (store.today.isEmpty()) { Column { Header("Semana", art = Place.Semana.art); NothingYet(store) }; return }
     val today = LocalDate.parse(store.today)
     val monday = today.minusDays(today.dayOfWeek.value - 1L).plusWeeks(shift.toLong())
-    val week = store.weeks[monday.toString()]
+    val haptic = LocalHapticFeedback.current
+    val far = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.toPx() }
+    val at = remember { androidx.compose.runtime.mutableIntStateOf(shift) }.also { it.intValue = shift }   // the gesture was made once: it reads the week of now
+    fun go(by: Int) { onShift(at.intValue + by); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     // What comes is already here. What was done in a week that passed has to be asked.
     LaunchedEffect(monday, store.savedAt) { if (shift < 0) store.loadWeek(monday.toString()) }
     Column(Modifier.fillMaxSize()) {
-        Header("Semana", weekRange(monday)) {
-            RoundButton(I.back, "Semana anterior") { shift-- }
+        Header("Semana", art = Place.Semana.art, under = {
+            WeekBadge(shift)
+            Text(shortRange(monday), Modifier.named(weekRange(monday)), style = T.second)
+        }) {
+            RoundButton(I.back, "Semana anterior") { go(-1) }
             GapW()
-            RoundButton(I.next, "Semana siguiente") { shift++ }
+            RoundButton(I.next, "Semana siguiente") { go(1) }
         }
+        // To the sides, from one week to another: it moves the way it goes, so it is never the same screen.
+        androidx.compose.animation.AnimatedContent(shift, Modifier.weight(1f).pointerInput(Unit) {
+            var x = 0f
+            detectHorizontalDragGestures(onDragStart = { x = 0f }, onDragEnd = { if (x <= -far) go(1) else if (x >= far) go(-1) }) { _, by -> x += by }
+        }, transitionSpec = {
+            val way = if (targetState > initialState) 1 else -1
+            (androidx.compose.animation.slideInHorizontally { it / 3 * way } + androidx.compose.animation.fadeIn()) togetherWith (androidx.compose.animation.slideOutHorizontally { -it / 3 * way } + androidx.compose.animation.fadeOut())
+        }, label = "week") { at ->
+        val monday = today.minusDays(today.dayOfWeek.value - 1L).plusWeeks(at.toLong())
+        val week = store.weeks[monday.toString()]
         Screen {
+            if (at != 0) { EdgeButton("Volver a esta semana", icon = I.undo, edge = false) { go(-shift) }; Gap() }
             if (week != null && week.done > 0) {
                 Card {
                     Column(Modifier.padding(16.dp)) {
@@ -351,8 +375,19 @@ fun WeekScreen(store: Store, onDay: (String) -> Unit) {
                     WeekDay(store, day, today, if (week == null) null else week.doneByDay[day.toString()] ?: 0) { onDay(day.toString()) }
                 }
             }
-            if (shift != 0) { Gap(4.dp); Quiet("Volver a esta semana", C.soft, Modifier.fillMaxWidth()) { shift = 0 } }
         }
+        }
+    }
+}
+
+/** Which week is on screen: full for this one, gray for the ones that passed, only its edge for the ones to come. */
+@Composable
+private fun WeekBadge(shift: Int) {
+    val shape = CircleShape
+    val accent = Place.Semana.accent
+    Box(Modifier.padding(vertical = 2.dp).clip(shape).background(if (shift == 0) accent else if (shift < 0) C.line else C.card)
+        .then(if (shift > 0) Modifier.border(1.5.dp, accent, shape) else Modifier).padding(horizontal = 10.dp, vertical = 3.dp)) {
+        Text(weekName(shift), style = T.small, fontWeight = FontWeight.Bold, color = if (shift == 0) Color.White else if (shift < 0) C.ink else accent, maxLines = 1)
     }
 }
 
@@ -362,18 +397,18 @@ private fun WeekDay(store: Store, day: LocalDate, today: LocalDate, done: Int?, 
     val past = day.isBefore(today)
     val tasks = store.tasks.ofDay(day.toString())
     val edge = RoundedCornerShape(18.dp)
-    Row(Modifier.fillMaxWidth().then(if (isToday) Modifier.padding(4.dp).border(2.dp, C.ink, edge).clip(edge) else Modifier)
+    Row(Modifier.fillMaxWidth().then(if (isToday) Modifier.padding(4.dp).border(2.dp, Place.Semana.accent, edge).clip(edge) else Modifier)
         .clickable(onClick = onClick).padding(horizontal = if (isToday) 8.dp else 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (isToday) "Hoy" else shortDay(day.toString()).substringBefore(' '), style = T.small, color = if (isToday) C.ink else C.soft)
-            Text("${day.dayOfMonth}", style = T.row.copy(fontSize = 20.sp, lineHeight = 24.sp))
+            Text(if (isToday) "Hoy" else shortDay(day.toString()).substringBefore(' '), style = T.small, color = if (isToday) Place.Semana.accent else C.soft)
+            Text("${day.dayOfMonth}", style = T.row.copy(fontSize = 20.sp, lineHeight = 24.sp), color = if (past) C.soft else C.ink)
         }
         GapW(12.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val shown = if (past) emptyList() else tasks.take(3)
             shown.forEach { t ->
                 Row {
-                    Dot(tone(store.areaOf(t)?.color).strong, Modifier.padding(top = 7.dp)); GapW(8.dp)
+                    PriorityDot(t.priority, 10.dp, Modifier.offset(y = 6.dp).then(if (t.priority < 4) Modifier.named("Prioridad ${priorityName(t.priority).lowercase()}") else Modifier)); GapW(8.dp)
                     Text(t.title, Modifier.weight(1f), style = T.row.copy(fontSize = 15.sp, lineHeight = 21.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (t.startTime != null) { GapW(8.dp); Text(clock(t.startTime), if (store.isLate(t)) Modifier.named("${clock(t.startTime)}, ya pasó") else Modifier, style = T.second, color = if (store.isLate(t)) C.danger else C.soft) }
                 }
@@ -409,13 +444,16 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(day) { mutableStateOf("") }
     val tasks = store.shown.ofDay(day)
+    val writing = LocalWriting.current
+    val missing = if (store.tomorrowConfirmed) 0 else store.planMin - tasks.size
     LaunchedEffect(day, store.savedAt) { if (past) store.lookBack(day) }
     Column(Modifier.fillMaxSize()) {
-        Header(dayName(day).replaceFirstChar { it.uppercase() }, if (isToday) "Hoy" else if (isTomorrow) "Mañana" else null, onBack)
+        Header(dayName(day).replaceFirstChar { it.uppercase() }, if (isToday) "Hoy" else if (isTomorrow) "Mañana" + (if (writing && missing > 0) " · falta${if (missing == 1) "" else "n"} $missing" else "") else null, onBack)
         Box(Modifier.weight(1f)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = 16.dp)) {
             if (tasks.isNotEmpty()) TaskCard(store, tasks, day = past) { sheet = it }
-            else Text(if (past) "Nada quedó pendiente." else "Libre. Nada anotado para este día.", Modifier.padding(start = 4.dp, top = 8.dp), style = T.second)
+            else if (past) Text("Nada quedó pendiente.", Modifier.padding(start = 4.dp, top = 8.dp), style = T.second)
+            else if (store.doneOf(day).isEmpty()) Empty(R.drawable.teki_libre, "Día libre", "Escribe abajo lo que quieras hacer.")
             DoneTasks(store, store.doneOf(day))
             if (!past) {
                 Gap()
@@ -433,8 +471,8 @@ fun DayScreen(store: Store, day: String, onBack: () -> Unit) {
         Notice(store, Modifier.align(Alignment.BottomCenter))
         }
         // Below, fixed: the field writes straight into this day.
-        if (!past) QuickAdd(store, if (isToday) "Para hoy" else "Para el ${dayName(day).substringBefore(' ')}", day, draft, { draft = it }) { store.capture(it) }
-        if (isTomorrow && !store.tomorrowConfirmed) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
+        if (!past) QuickAdd(store, if (isToday) "Para hoy" else "Para el ${dayName(day).substringBefore(' ')}", day, draft, { draft = it }) { new -> store.capture(new, seen = new.all { it.day == day }) }
+        if (isTomorrow && !store.tomorrowConfirmed && !writing) Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp)) {
             ReadyButton(store)
             if (store.pendingPlan == null) Quiet("Mañana descanso", C.soft, Modifier.fillMaxWidth()) { askRest = true }
         }
@@ -461,7 +499,7 @@ fun StreakScreen(store: Store, onPlan: () -> Unit) {
     val has = s?.optBoolean("has_partner") == true
     val partnerName = s?.str("partner_name") ?: ""
     Column(Modifier.fillMaxSize()) {
-        Header("Racha", lastUpdate(store) ?: if (s == null) null else if (has) "Tú y $partnerName" else "Todavía sin compañero")
+        Header("Racha", lastUpdate(store) ?: if (s == null) null else if (has) "Tú y $partnerName" else "Todavía sin compañero", art = Place.Racha.art)
         if (s == null) { NothingYet(store); return@Column }
         val n = s.optInt("streak")
         val me = s.getJSONObject("me")

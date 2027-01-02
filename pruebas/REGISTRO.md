@@ -1104,6 +1104,22 @@ Redmi Note 13, Android 15, HyperOS 2, teléfono en inglés y sin PIN. 144 de 144
 
 **Sin probar:** el teléfono de Julio, y la alarma de la mañana a su hora real con el teléfono toda la noche quieto.
 
+## App 0.10.0: pantallas con carácter (1 de enero de 2027)
+
+Spec 21. 145 de 145 pruebas de la app. Emulador con datos inventados, y el Redmi de Jesús por cable.
+
+- Anotar: la lista baja a la nota y la ilumina, también sin internet, en el calendario y en el día de mañana. Cada nota se guardó una vez.
+- Teléfono angosto, letra a 1,3 y a 2: todo se lee. Con letra grande no sale Teki, y a 2 las vistas son solo íconos.
+- Meta cumplida, Hoy vacío, Inbox vacío, día libre, semanas de ida y vuelta, y calendario con tres tareas cruzadas.
+- **Arreglado, venía de antes:** con Wi-Fi pero sin internet, lo escrito esperaba hasta tocar la app. Ahora reintenta cada 30 segundos mientras se está viendo.
+- Auditoría de Opus 5.6: 12 hallazgos. Se corrigieron 11. Del otro, solo el aviso: con la copia de ayer y sin internet dice bien
+  "para hoy", pero la nota no se ve en la lista hasta que vuelve la red.
+- En el Redmi abre en unos 0,65 s (8 veces) y sin cierres inesperados.
+- Al saltar entre pestañas en el Redmi, entre 11 y 14 de unos 87 cuadros llegan tarde (8 cambios, 3 veces). Pintar solo el fondo bajó el cuadro
+  típico de 23 a 19 ms, pero no los tardíos. No se midió la 0.9.2 igual, así que no se sabe si es nuevo.
+
+**Sin probar:** el lector de pantalla en marcha, girar el teléfono en el calendario, y el teléfono de Julio.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:
