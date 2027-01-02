@@ -226,6 +226,13 @@ class ListsTest {
         assertEquals(1f + EMPTY_HOUR, b.down(7, 17 * 60, b.folds(7..18, null)), 0.001f)
     }
 
+    @Test fun `what is written over a copy of yesterday is seen apart`() {
+        val yesterday = Task("a", "Ayer", null, null, "day", "2026-12-31", null, null, null, false)
+        val now = yesterday.copy(id = "waiting:1", title = "Hoy", day = "2027-01-01", waiting = true)
+        assertEquals(listOf(now), listOf(yesterday, now).apart("2026-12-31", "2027-01-01"))
+        assertEquals(emptyList<Task>(), listOf(yesterday, now).apart("2027-01-01", "2027-01-01"))   // today's list has it already
+    }
+
     @Test fun `every week says which one it is`() {
         assertEquals(listOf("Hace 2 semanas", "La pasada", "Esta semana", "La próxima", "En 2 semanas"), (-2..2).map { weekName(it) })
         assertEquals("28 dic – 3 ene", shortRange(java.time.LocalDate.parse("2026-12-28")))
@@ -239,7 +246,7 @@ class ListsTest {
         assertEquals(null, areaNameProblem("TRABAJO", areas, "1"))
         assertEquals(false, areaIdeas(areas).any { it.name == "Trabajo" })   // only what is missing
         assertEquals(true, areaIdeas(areas).any { it.name == "Hogar" })
-        assertEquals(0, areaIdeas((1..10).map { Area("$it", "Área $it", "blue", "book") }).size)   // ten are enough
+        assertEquals(0, areaIdeas((1..7).map { Area("$it", "Área $it", "blue", "book") }).size)   // seven are enough
     }
 
     // ---- history (spec 19)

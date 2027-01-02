@@ -19,7 +19,7 @@ await client.connect(new StreamableHTTPClientTransport(new URL(url), {
 
 
 const { tools } = await client.listTools();
-check(tools.length === 10, `discovers 10 tools (${tools.map((t) => t.name).join(", ")})`);
+check(tools.length === 12, `discovers 12 tools (${tools.map((t) => t.name).join(", ")})`);
 
 // Each call throws if the answer does not match the declared output schema.
 async function run(name, args) {
@@ -65,6 +65,10 @@ good(made, "AREA_SAVED");
 const area = made.areas?.find((x) => x.name === "Área de prueba");
 good(await run("guardar_area", { request_id: randomUUID(), id: area?.id, name: "Otra de prueba" }), "AREA_SAVED");
 good(await run("guardar_area", { request_id: randomUUID(), id: area?.id, delete: true }), "AREA_SAVED");
+const habit = await run("guardar_habito", { request_id: randomUUID(), name: "De prueba", goal: "Un minuto", icon: "🎸" });
+good(habit, "HABIT_SAVED");
+good(await run("marcar_habito", { request_id: randomUUID(), id: habit?.id, mark: "parte" }), "HABIT_MARKED");
+good(await run("guardar_habito", { request_id: randomUUID(), id: habit?.id, archived: true }), "HABIT_SAVED");
 await run("companero_racha", { action: "invitar" });
 // A business rejection must also pass the schema (isError: true).
 await run("completar_tarea", { request_id: randomUUID(), id: randomUUID() });

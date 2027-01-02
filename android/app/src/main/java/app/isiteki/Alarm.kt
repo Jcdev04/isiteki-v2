@@ -135,6 +135,7 @@ object PlanAlarm {
         setAt(c, DAILY, at)
         Nudges.schedule(c)
         Morning.schedule(c)
+        HabitAlarm.schedule(c)
     }
 
     fun scheduleRepeat(c: Context, day: String) {
@@ -178,6 +179,7 @@ object PlanAlarm {
         c.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION)
         Nudges.cancel(c)
         Morning.cancel(c)
+        HabitAlarm.cancelAll(c)
         TaskAlarm.cancelAll(c)
         Focusing.clear(c)
     }
@@ -209,7 +211,7 @@ object PlanAlarm {
             return Problem("Las alarmas no pueden sonar: los avisos están apagados o en silencio.",
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName), permission = !nm.areNotificationsEnabled())
         // Before the two permissions below: without them it still sounds. Forgotten in silence after a meeting: the likeliest way for the rest of the day to go by without a sound. Vibrating is a choice, and it is felt.
-        if (TaskAlarm.ringsToday(c)) {
+        if (TaskAlarm.ringsToday(c) || HabitAlarm.ringsToday(c)) {
             val audio = c.getSystemService(android.media.AudioManager::class.java)
             if (nm.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL)
                 return Problem("No molestar está activado: puede que tus alarmas de hoy no se oigan.", Intent(Settings.ACTION_SOUND_SETTINGS))

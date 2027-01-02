@@ -1134,6 +1134,27 @@ Spec 22. 145 de 145 pruebas de la app y 495 de 495 de la base.
 
 **Sin probar:** el teléfono de Julio, y una auditoría aparte de esta versión.
 
+## App 0.12.0: hábitos (2 de enero de 2027)
+
+Spec 23. 156 de 156 pruebas de la app y 566 de 566 de la base (71 nuevas, de hábitos). Todo en local, con datos inventados.
+
+- Emulador: 0, 1, 6, 7, 8 y 20 hábitos; pantalla de 320 dp con letra a 1,3, 1,5 y 2; crear desde una idea, buscar ícono, emoji, archivar y recuperar;
+  gráfico de 7 y 30 días, calendario, ayer y una fecha antigua.
+- Sin conexión: marcar, cerrar la app, volver y que llegue a su día. Medianoche sin conexión: el día empieza en cero y ayer queda en la línea.
+- Avisos: el suave y la alarma, con la pantalla apagada y con PIN. Bloqueado no dice cuál. Si ya está completo, no suena. Si la hora cambió, no suena a la vieja.
+- Conector, con el cliente oficial: 12 herramientas, todo bien. Solo marca hoy y ayer.
+- La app optimizada (R8) recorrida entera, sin cierres.
+- Revisión aparte de Opus 5.6: 4 fallas serias y 9 menores. Corregidas todas.
+
+También va en esta versión: una nota hecha sin conexión después de medianoche ya se ve en Hoy, y la app abre antes (0,54 s contra 0,66 s en el Redmi) y pesa un tercio.
+
+**En la nube (2 de enero, con el sí de Jesús):** copia antes; migración `20270102000100_habits.sql` aplicada; las 11 tablas que había quedaron iguales y
+las 3 nuevas, vacías y cerradas desde afuera. Conector publicado: sin clave responde 401 y con la clave de Jesús lee bien. Inicio y hábitos responden
+bien para las 3 cuentas. En el Redmi se instaló encima de la anterior y abre sin cierres, con la pantalla bloqueada: falta mirarla en la mano.
+
+**Sin probar:** el lector de pantalla en marcha, entrar con la cuenta en la app optimizada, y el teléfono de Julio. El cambio de pestaña
+sigue saltándose un cuadro (unos 70 ms); arreglarlo pide rehacer la navegación.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

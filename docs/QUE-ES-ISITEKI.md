@@ -6,7 +6,7 @@ No explica botones. Las funciones están en la sección 4, y un resumen en
 la 4.1.
 
 Fuentes: el dueño de la app, `docs/02-producto.md` y las specs. Donde un
-documento y el código no coinciden, aquí manda el código (versión 0.10.0).
+documento y el código no coinciden, aquí manda el código (versión 0.12.0).
 
 ## 1. Qué es
 
@@ -35,7 +35,6 @@ otra persona sí mueven.
 
 **Para quién no sirve (hoy):**
 - Quien necesita tareas que se repiten solas (no existen).
-- Quien quiere seguir hábitos (no existen).
 - Quien quiere compartir tareas con otros o trabajar en equipo.
 - Quien usa iPhone, computador o web (solo hay app de Android; la web y la
   Mac están en specs sin construir).
@@ -66,7 +65,7 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
   mañana u otro día.
   *Por qué:* capturar no debe obligar a decidir.
 - **Áreas.** Categorías de la vida, con color e ícono. Se crean, editan y
-  eliminan; entre 6 y 10 es lo más cómodo, sin límite. *Por qué:* el dueño se confundía de qué tarea era de cada parte
+  eliminan; entre 5 y 7 es lo más cómodo, sin límite. *Por qué:* el dueño se confundía de qué tarea era de cada parte
   de su vida.
 - **Prioridad.** Urgente, alta, media o normal. En la app es solo el color
   del círculo: rojo, naranja, amarillo o sin color. *Por qué:* ayuda a elegir lo primero.
@@ -94,6 +93,9 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
   solo falta el compañero. Aparte, una alarma diaria para planear mañana que suena solo si aún no se planeó,
   y otra para empezar el día, que dice si anoche los dos cumplieron.
   *Por qué:* el plan de mañana es lo que sostiene la racha.
+- **Hábitos.** Algo pequeño que se repite los días que uno elige. Se marca completo o una parte, y se ve la
+  constancia de 7 o 30 días. Van aparte: no cuentan para la meta ni para la racha. Sin puntos.
+  *Por qué:* el dueño quiere repetir cosas sin volver a anotarlas ni llenar su lista.
 - **Historial.** Lo que se terminó en los últimos 7 días, con su hora, para verlo o corregirlo. *Por
   qué:* ver lo avanzado da ganas de seguir.
 - **Claude como asistente.** Por el conector, Claude puede ver y cambiar
@@ -109,17 +111,16 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 | **Hoy** | Ver primero lo elegido, marcar hechas, moverlas a otro día, pasar a hoy lo atrasado y cambiar la vista |
 | **Inbox** | Guardar lo que no tiene día y darle uno después |
 | **Semana** | Ver los días que vienen y cuánto se hizo |
+| **Hábitos** | Marcarlos desde Hoy o su pestaña, ver cómo va hoy y los días anteriores, crear, cambiar, archivar y recuperar, con aviso suave o alarma |
 | **Racha** | Ver los días juntos, las vidas que quedan y los logros, e invitar a un compañero |
 | **Enfoque** | Trabajar en una sola tarea, con pausas o con cuenta regresiva |
 | **Alarmas** | Una para empezar el día, una para planear mañana y una por cada tarea con hora. Se pueden probar en 10 segundos |
 | **Perfil** | Historial, eliminadas (se recuperan), áreas, sonidos, permisos, compañero, conexión con Claude y la antivisión: cómo sería la vida en 5 años si todo sigue igual, escrita por la persona |
-| **Sin internet** | Anotar y marcar hechas; se envía solo al volver la conexión |
-| **Claude** | Agregar, ver, organizar y completar tareas; planear el día; empezar o terminar un Enfoque; cambiar el perfil y las áreas; ver la racha e invitar al compañero |
+| **Sin internet** | Anotar, marcar hechas y marcar hábitos; se envía solo al volver la conexión |
+| **Claude** | Agregar, ver, organizar y completar tareas; planear el día; empezar o terminar un Enfoque; cambiar el perfil y las áreas; crear y marcar hábitos; ver la racha e invitar al compañero |
 
 ## 5. Lo que NO tiene hoy
 
-- **No hay hábitos.** No existe la pestaña ni el código. Están descritos en
-  `docs/specs/06-habitos.md` y sin construir.
 - **No hay tareas que se repiten.** Está fuera por ahora
   (`docs/02-producto.md`, lista "Fuera por ahora"). En el código no hay
   nada que cree tareas repetidas.
@@ -153,8 +154,6 @@ Ninguna mejora debe romper estas reglas. Vienen de `AGENTS.md` y de
 
 ## 7. Pendiente o en ideas (no construido)
 
-- **Hábitos** (spec 06): tareas que se repiten cada día o días elegidos.
-  Estaban en el plan, pero no están en el código.
 - **Misiones** (spec 04): fechas fijas con pasos antes. No construidas.
 - **Racha en grupo** (spec 13): backlog, sin aprobar. Hoy solo es entre dos.
 - **Música y otras cosas de concentración** (spec 09): quedaron fuera.
@@ -168,8 +167,8 @@ Ninguna mejora debe romper estas reglas. Vienen de `AGENTS.md` y de
    mirar?
 3. ¿Qué vista de Hoy (prioridad, hora o calendario) sirve más en la
    práctica, y qué le falta a cada una?
-4. Sin hábitos ni tareas repetidas, ¿qué se pierde? ¿Cómo se podrían
-   sugerir sin volver la app una agenda pesada?
+4. ¿Marcar un hábito en dos toques es suficientemente rápido? ¿Cuántos
+   hábitos a la vez ayudan, y desde cuántos pesan?
 5. ¿La racha da ganas de planear, o se siente como presión? ¿Qué cambiaría?
 6. Eliminar deslizando con "Deshacer": ¿alguien lo hace sin querer?
    ¿Hace falta otra forma de borrar?

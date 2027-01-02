@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
     private var taskFromAlarm by mutableStateOf<String?>(null)
     /** "Empezar" on the alarm of the morning. */
     private var begin by mutableStateOf(false)
+    /** The notice of a habit, touched: which one, and of what day. */
+    private var habit by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,10 +70,10 @@ class MainActivity : ComponentActivity() {
             val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
             if (savedInstanceState == null) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (savedInstanceState == null) { openFocus(intent); openTask(intent); openDay(intent) } else taskFromAlarm = savedInstanceState.getString(PENDING_TASK)
+        if (savedInstanceState == null) { openFocus(intent); openTask(intent); openDay(intent); openHabits(intent) } else taskFromAlarm = savedInstanceState.getString(PENDING_TASK)
         val store = Store.get(this)
         // Another person, another screen from the start: nothing half written passes from one to the next.
-        setContent { androidx.compose.runtime.key(store.signedIn, store.api.userId) { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }, begin = begin, onBegun = { begin = false }) } }
+        setContent { androidx.compose.runtime.key(store.signedIn, store.api.userId) { App(store, dayFromAlarm = dayFromAlarm, onAlarmDayOpened = { dayFromAlarm = null }, taskFromAlarm = taskFromAlarm, onAlarmTaskSeen = { taskFromAlarm = null }, begin = begin, onBegun = { begin = false }, habit = habit, onHabit = { habit = null }) } }
     }
 
     /** A day still not opened (nobody signed in yet) is kept; one already opened is not. */
@@ -89,8 +91,9 @@ class MainActivity : ComponentActivity() {
         openFocus(intent)
         openTask(intent)
         openDay(intent)
+        openHabits(intent)
         // Something was asked for, and it goes first: the sheet of the permissions leaves, and this once does not ask.
-        if (dayFromAlarm != null || taskFromAlarm != null || begin || intent.getBooleanExtra(Focusing.EXTRA_OPEN, false)) { Setup.quiet = true; Store.get(this).setupOpen = false }
+        if (dayFromAlarm != null || taskFromAlarm != null || begin || habit != null || intent.getBooleanExtra(Focusing.EXTRA_OPEN, false)) { Setup.quiet = true; Store.get(this).setupOpen = false }
     }
 
     /** Another app may open this one with anything written in it: only a real date counts. */
@@ -107,6 +110,10 @@ class MainActivity : ComponentActivity() {
         if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && intent.getBooleanExtra(Morning.EXTRA_BEGIN, false)) { Morning.silence(this); begin = true }
     }
 
+    private fun openHabits(intent: android.content.Intent) {
+        if (intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && intent.hasExtra(HabitAlarm.EXTRA_OPEN)) habit = intent.getStringExtra(HabitAlarm.EXTRA_OPEN)
+    }
+
     /** Touched on the fixed notice. Not when coming back from the recent apps. */
     private fun openFocus(intent: android.content.Intent) {
         if (intent.getBooleanExtra(Focusing.EXTRA_OPEN, false) && intent.flags and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && Focusing.load(this) != null) {
@@ -116,13 +123,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-enum class Tab(val label: String, val icon: String, val place: Place) { Hoy("Hoy", I.sun, Place.Hoy), Inbox("Inbox", I.inbox, Place.Inbox), Semana("Semana", I.calendar, Place.Semana), Racha("Racha", I.flame, Place.Racha) }
+enum class Tab(val label: String, val icon: String, val place: Place) { Hoy("Hoy", I.sun, Place.Hoy), Inbox("Inbox", I.inbox, Place.Inbox), Semana("Semana", I.calendar, Place.Semana), Habitos("Hábitos", I.repeat, Place.Habitos), Racha("Racha", I.flame, Place.Racha) }
 
 /** An inner screen on top of the tabs. */
-enum class Inner { None, Focus, Day, Profile, Connect, History }
+enum class Inner { None, Focus, Day, Profile, Connect, History, Habits }
 
 @Composable
-fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}, taskFromAlarm: String? = null, onAlarmTaskSeen: () -> Unit = {}, begin: Boolean = false, onBegun: () -> Unit = {}) {
+fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit = {}, taskFromAlarm: String? = null, onAlarmTaskSeen: () -> Unit = {}, begin: Boolean = false, onBegun: () -> Unit = {}, habit: String? = null, onHabit: () -> Unit = {}) {
     if (!store.signedIn) {
         SignIn(store)
         return
@@ -156,6 +163,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     }
     if (store.setupOpen) SetupSheet(needs, onOpen = { Setup.open(context, it) }) { Setup.leave(context, needs); store.setupOpen = false }
     LaunchedEffect(begin) { if (begin) { tab = Tab.Hoy; inner = Inner.None; store.beginning = true; onBegun() } }
+    LaunchedEffect(habit) { if (habit != null) { tab = Tab.Habitos; inner = Inner.None } }
     // The hour of the morning, asked once: with the day already here, and nothing else open or asked for.
     var askMorning by remember { mutableStateOf(!Morning.asked(context)) }
     if (askMorning && !Morning.asked(context) && needs.isNotEmpty() && !store.setupOpen && store.today.isNotEmpty() && inner == Inner.None && !store.beginning && dayFromAlarm == null && taskFromAlarm == null && Focusing.now == null)
@@ -191,7 +199,7 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
     if (answered != null) FocusPicker(store, answered, onClose = onAlarmTaskSeen)
 
     if (inner == Inner.Focus) { FocusScreen(store) { inner = Inner.None }; return }
-    val place = when (inner) { Inner.None -> tab.place; Inner.Day -> Place.Day; else -> Place.Other }
+    val place = when (inner) { Inner.None -> tab.place; Inner.Day -> Place.Day; Inner.Habits -> Place.Habitos; else -> Place.Other }
     // Read only when painting: the screen is not made again for each step of the color.
     val behind = androidx.compose.animation.animateColorAsState(place.bg, androidx.compose.animation.core.tween(220), label = "place")
     Box(Modifier.fillMaxSize().drawBehind { drawRect(behind.value) }, contentAlignment = Alignment.TopCenter) {
@@ -203,12 +211,14 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
                 Inner.Focus -> {}
                 Inner.Day -> DayScreen(store, day, onBack = { inner = Inner.None })
                 Inner.Profile -> ProfileScreen(store, needs.count { !it.ok }, onBack = { inner = Inner.None }, onConnect = { inner = Inner.Connect }, onHistory = { inner = Inner.History })
+                Inner.Habits -> MyHabitsScreen(store, onBack = ::back)
                 Inner.History -> HistoryScreen(store, onBack = ::back)
                 Inner.Connect -> ConnectScreen(store, onBack = { inner = Inner.Profile })
                 Inner.None -> when (tab) {
-                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onPlan = { openDay(store.tomorrow) })
+                    Tab.Hoy -> TodayScreen(store, onStreak = { tab = Tab.Racha }, onProfile = { inner = Inner.Profile }, onPlan = { openDay(store.tomorrow) }, onHabits = { tab = Tab.Habitos })
                     Tab.Inbox -> InboxScreen(store)
                     Tab.Semana -> WeekScreen(store, week, { week = it }, onDay = ::openDay)
+                    Tab.Habitos -> HabitsScreen(store, habit, onHabit, onManage = { inner = Inner.Habits }, onPlan = { openDay(store.tomorrow) })
                     Tab.Racha -> StreakScreen(store, onPlan = { openDay(store.tomorrow) })
                 }
             }
@@ -216,17 +226,19 @@ fun App(store: Store, dayFromAlarm: String? = null, onAlarmDayOpened: () -> Unit
             if (inner != Inner.Day) Notice(store, Modifier.align(Alignment.BottomCenter))   // a day has its own, above its buttons
         }
         // A day carries its own field, which writes into that day.
-        if (inner == Inner.None && tab != Tab.Racha) {
+        if (inner == Inner.None && tab != Tab.Racha && tab != Tab.Habitos) {
             // From Hoy it goes to today; from the Inbox, without a date. The button of the date says it, and changes it.
-            QuickAdd(store, "¿Qué tienes en la cabeza?", if (tab == Tab.Hoy) store.clockToday.toString() else null, draft, { draft = it }) { new -> store.capture(new, seen = if (tab == Tab.Hoy) new.all { it.day == store.today } else tab == Tab.Inbox && new.all { it.day == null }) }
+            QuickAdd(store, "¿Qué tienes en la cabeza?", if (tab == Tab.Hoy) store.clockToday.toString() else null, draft, { draft = it }) { new -> store.capture(new, seen = if (tab == Tab.Hoy) new.all { it.day == store.clockToday.toString() } else tab == Tab.Inbox && new.all { it.day == null }) }
         }
         if (inner == Inner.None && !keyboardOpen) {
+            // Five names in one line: with big letters they grow only to what fits, and never break.
+            val most = (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / 5f - 4f) / 3.9f / androidx.compose.ui.platform.LocalDensity.current.fontScale
             Row(Modifier.fillMaxWidth().background(C.card).heightIn(min = 68.dp)) {
                 Tab.entries.forEach { t ->
                     Column(Modifier.weight(1f).heightIn(min = 68.dp).selectable(tab == t, role = androidx.compose.ui.semantics.Role.Tab) { if (tab != t) { tab = t; week = 0; if (System.currentTimeMillis() - store.savedAt > 60_000) store.refresh() /* Claude may have changed things meanwhile */ } },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
                         Icon(t.icon, if (tab == t) t.place.accent else C.hint)
-                        Text(t.label, style = T.small, color = if (tab == t) t.place.accent else C.hint,
+                        Text(t.label, style = T.small.copy(fontSize = minOf(13f, most).sp), maxLines = 1, softWrap = false, color = if (tab == t) t.place.accent else C.hint,
                             fontWeight = if (tab == t) FontWeight.Bold else FontWeight.SemiBold)
                     }
                 }

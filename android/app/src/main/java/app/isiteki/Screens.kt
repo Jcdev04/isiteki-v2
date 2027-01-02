@@ -157,7 +157,7 @@ private fun plural(n: Int, one: String, many: String) = if (n == 1) "1 $one" els
 
 /** Opened without connection and without a kept copy: say it instead of a blank page. */
 @Composable
-private fun NothingYet(store: Store) {
+fun NothingYet(store: Store) {
     if (store.offline && !store.loading)
         Text("Se verá al volver la conexión. Lo que anotes se guarda en este teléfono.", Modifier.fillMaxWidth().padding(24.dp), style = T.second, textAlign = TextAlign.Center)
 }
@@ -165,7 +165,7 @@ private fun NothingYet(store: Store) {
 // ------------------------------------------------------------------ Hoy
 
 @Composable
-fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onPlan: () -> Unit) {
+fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onPlan: () -> Unit, onHabits: () -> Unit) {
     var sheet by remember { mutableStateOf<Task?>(null) }
     var choosing by rememberSaveable { mutableStateOf(false) }
     var first by remember { mutableStateOf<Task?>(null) }   // the one the morning points at, touched to begin
@@ -208,7 +208,9 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onPla
         val rest = if (planned) now.filter { !it.chosen } else emptyList()
         val calendar = store.view == DayView.Calendar && now.isNotEmpty()
         val pointed = if (store.beginning && store.oldCopyDay == null) (if (planned) chosen else now).firstOrNull { !it.waiting && it.id !in store.leaving } else null
+        val apart = store.tasks.apart(today, store.clockToday.toString())
         Screen {
+            if (apart.isNotEmpty()) { Label("Recién anotado para hoy"); TaskCard(store, apart) {}; if (now.isNotEmpty()) Label("Del ${dayName(today)}") }
             // With a copy of another day there is no "today" to count.
             if (!writing && store.oldCopyDay == null && (progress.done > 0 || progress.apart > 0 || progress.left > 0)) { GoalCard(store, progress, slim = calendar || pointed != null, { party = true }, onPlan) { choosing = true }; Gap() }
             if (pointed != null && Focusing.now == null && !writing) {
@@ -225,7 +227,7 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onPla
             if (now.isNotEmpty() && !writing) { ViewRow(store); Gap() }
             if (calendar) CalendarView(store, now, late) { sheet = it }
             else if (now.isNotEmpty()) TaskCard(store, if (chosen.isEmpty()) now else if (store.view == DayView.Hour) chosen.ordered(DayView.Hour) else chosen, rest = if (chosen.isNotEmpty()) rest else emptyList()) { sheet = it }   // all of it, what was chosen first
-            else if (nothing) Empty(R.drawable.teki_libre, "Nada para hoy", "Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".")
+            else if (nothing && apart.isEmpty()) Empty(R.drawable.teki_libre, "Nada para hoy", "Escríbelo abajo. También con hora: \"Llamar al banco 3pm\".")
             if (late.isNotEmpty() && !calendar) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Label("De días anteriores") }
@@ -233,6 +235,8 @@ fun TodayScreen(store: Store, onStreak: () -> Unit, onProfile: () -> Unit, onPla
                 }
                 TaskCard(store, late, day = true) { sheet = it }
             }
+            // After everything else: the tasks go first.
+            if (!writing && store.habitsToday.isNotEmpty()) { Gap(16.dp); HabitsCard(store, onHabits, onPlan) }
         }
     }
     if (party) Confetti { party = false }

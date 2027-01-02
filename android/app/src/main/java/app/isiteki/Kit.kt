@@ -137,6 +137,8 @@ object I {
     const val plus = "M12 5v14M5 12h14"
     const val back = "M15 6l-6 6l6 6"
     const val next = "M9 6l6 6l-6 6"
+    const val repeat = "M4 12v-3a3 3 0 0 1 3 -3h13M17 3l3 3l-3 3M20 12v3a3 3 0 0 1 -3 3h-13M7 21l-3 -3l3 -3"
+    const val sliders = "M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 6h8M16 6h4M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12h2M10 12h10M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 18h11M19 18h1"
     const val undo = "M9 14l-4 -4l4 -4M5 10h11a4 4 0 1 1 0 8h-1"
     const val down = "M6 9l6 6l6 -6"
     const val up = "M6 15l6 -6l6 6"
@@ -210,9 +212,13 @@ object I {
     }
 }
 
+/** Read once: every screen carries many, and reading them again at each change of tab is what makes it late. */
+private val drawn = HashMap<String, androidx.compose.ui.graphics.Path>()
+private fun pathOf(text: String) = drawn.getOrPut(text) { PathParser().parsePathString(text).toPath() }
+
 @Composable
 fun Icon(path: String, color: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
-    val parsed = remember(path) { PathParser().parsePathString(path).toPath() }
+    val parsed = pathOf(path)
     Canvas(modifier.size(size)) {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
@@ -224,7 +230,7 @@ fun Icon(path: String, color: Color, size: Dp = 24.dp, modifier: Modifier = Modi
 /** The icon of an area: its line, over its own shape in a soft fill. */
 @Composable
 fun AreaIcon(icon: String?, color: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
-    val body = remember(icon) { PathParser().parsePathString(I.areaFill(icon)).toPath() }
+    val body = pathOf(I.areaFill(icon))
     Icon(I.area(icon), color, size, modifier.drawBehind {
         val k = this.size.width / 24f
         scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawPath(body, color, alpha = .24f) }
@@ -382,6 +388,7 @@ enum class Place(val bg: Color, val accent: Color, val art: Int? = null) {
     Hoy(C.bg, Color(0xFF3447C9), R.drawable.teki_hoy),
     Inbox(Color(0xFFF0ECF8), Color(0xFF6B3FC4), R.drawable.teki_inbox),
     Semana(Color(0xFFE4F1F4), Color(0xFF0B6E83), R.drawable.teki_semana),
+    Habitos(Color(0xFFEAF4E4), Color(0xFF3A7420)),
     Racha(Color(0xFFF8F1DE), Color(0xFF8A5A00), R.drawable.teki_racha),
     Day(Color(0xFFEEF5F6), Color(0xFF0B6E83)),
     Other(C.bg, C.ink),

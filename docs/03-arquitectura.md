@@ -39,8 +39,7 @@ TypeScript y en SQL. Tres copias son tres lugares donde equivocarse.
 | `day_picks` | Qué tareas se eligieron para cada día, para comparar con lo que se hizo (spec 16) |
 | `focus_sessions` | Sesiones de enfoque (spec 09): una abierta a la vez por persona, en qué parte va y cuándo termina. La ven todos los aparatos de la persona |
 | `missions` | **No construida** (spec 04, congelada desde el 27 de diciembre). No existe en las migraciones |
-| `habits` | **No construida** (spec 06, congelada). Lo que sigue describe el diseño: título, área, ícono opcional, qué días se repite (`days`), hora opcional (`start_time`), duración (`duration_min`), orden, desde qué día existe (`starts_on`) y desde cuándo dejó de repetirse (`ended_on`). Hasta 6 activos |
-| `habit_checks` | **No construida** (spec 06). Diseño: una fila por hábito y fecha en que pasó algo. Puede ser una fecha futura. Guarda `done` (hecho), `skipped` (saltado), `start_time` (otra hora, solo ese día) y `no_time` (ese día va sin hora **porque la persona lo pidió**; un cruce con una tarea no se guarda aquí) |
+| `habits`, `habit_versions`, `habit_marks` | Los hábitos (spec 23). Ver "Hábitos", abajo |
 | `day_plans` | La **primera** confirmación válida de cada persona para cada día: a qué hora exacta se confirmó (`confirmed_at`) y si fue un descanso (`rest`) |
 | `duos` | Una pareja de racha: dos personas cualesquiera, desde qué día (`starts_on`), hasta cuándo (`ended_on`) y desde qué día valen las vidas (`lives_from`, spec 17). Una persona tiene como máximo una sin terminar |
 | `duo_invites` | Invitaciones a ser compañero: quién invitó, la huella del código, cuándo vence (7 días), quién aceptó y si se anuló |
@@ -165,64 +164,19 @@ Es una sola regla, escrita una sola vez en el servicio.
 
 ### Hábitos
 
-> **Congelado desde el 27 de diciembre (spec 06) y no construido.** No hay
-> tablas de hábitos en `supabase/migrations/` ni herramientas para ellos en
-> el conector. Lo de esta sección es el diseño para cuando se descongele.
+Tres tablas (spec 23): `habits` dice quién es (nombre, ícono, color, aviso); `habit_versions`, desde qué día
+vale cada meta, mínimo, días de la semana y si está activo; `habit_marks`, una fila por hábito y día.
 
-- `habits.days` guarda los días de la semana en que toca (de lunes a
-  domingo). "Todos los días" son los siete.
-- Un hábito toca en una fecha si `starts_on <= fecha`, si `ended_on` está
-  vacío o `fecha < ended_on`, y si su día de la semana está en `days`. Así
-  un hábito creado el miércoles no aparece como pendiente el lunes, y uno
-  que se deja de repetir hoy ya no sale hoy.
-- **El hábito de un día es como una tarea de ese día.** Lo normal sale de
-  `habits`. La fila de `habit_checks` de esa fecha, si existe, lo cambia
-  solo ese día:
-  - `done`: hecho.
-  - `skipped`: saltado ("Hoy no"). No ocupa su rato y baja el contador.
-  - `start_time`: va a otra hora ese día.
-  - `no_time`: ese día va sin hora porque la persona lo pidió. Sigue
-    apareciendo, pero no ocupa rato.
-- `done` y `skipped` nunca van juntos.
-- **Hora efectiva.** Es la hora a la que el hábito va de verdad un día. El
-  servicio la calcula cada vez que lee ese día; no se guarda:
-  1. Parte de la hora del hábito, o de la otra hora de ese día si la hay.
-  2. Si ese día tiene `no_time`, queda vacía.
-  3. Si una tarea pendiente con hora se cruza con su rato, queda vacía.
-     Cuando desaparece el último cruce, vuelve sola.
-  Con eso: una tarea que ocupa dos hábitos seguidos deja a los dos sin
-  hora; si dos tareas pisan partes de un hábito largo, quitar una todavía
-  no lo recupera; completar, eliminar, acortar o mover la tarea libera el
-  rato; un hábito movido hoy de 4 a 6 recupera las 6; uno que la persona
-  dejó sin hora sigue sin hora; deshacer una tarea hecha vuelve a dejarlo
-  sin hora. Un hábito sin hora efectiva sale en "Sin hora".
-- **Desmarcar no borra la fila:** solo apaga `done`. Si ese día tenía otra
-  hora, la conserva. La fila se borra cuando ya no dice nada.
-- `habits.duration_min` dice cuánto dura (múltiplo de 30, por defecto 30).
-  El cambio de un día no cambia la duración.
-- **Guardar un hábito con hora** (`save_habit`): si choca con otro hábito
-  en un día que comparten, se rechaza y pide otra hora. Si choca con
-  tareas ya anotadas de hoy en adelante, no se rechaza: se guarda, y la
-  respuesta dice en qué fechas el hábito sale sin hora.
-- **Una tarea que necesita el rato de un hábito, en cualquier fecha:** se
-  guarda. La respuesta dice qué hábito queda sin hora ese día. Si después
-  la tarea se mueve o se quita, el hábito recupera su hora de ese día. No
-  hay nada que borrar: es la hora efectiva.
-- Un hábito creado sin hora que recibe una hora por primera vez toma 30
-  minutos de duración.
-- No hay historial en pantalla en la primera versión. Las marcas se
-  guardan igual, por si después se quiere mostrar.
-- Cambiar un hábito vale desde hoy. No se guardan las versiones
-  anteriores: como no se muestra historial, no hace falta.
-- "Dejar de repetir" no borra: guarda la fecha en `ended_on` y conserva
-  las marcas anteriores.
-- Los hábitos no tocan `tasks`, `day_plans` ni la racha.
+- Cambiar, archivar o recuperar agrega una versión: el pasado no se toca. Vale desde hoy, o desde mañana si
+  hoy ya está marcado.
+- Los días cerrados y los promedios los cuenta el servicio. Solo el día de hoy se vuelve a contar en el
+  teléfono, para que una marca se vea al instante y sin conexión.
+- Una marca hecha sin conexión lleva su día. Espera una sola por hábito y día: la última gana.
+- "Plan" no guarda marcas: está completo si el plan del día siguiente se confirmó a tiempo.
 
 ## Funciones (las reglas)
 
-Las funciones de misiones y hábitos (`save_mission`, `mission`, `missions`,
-`save_habit`, `check_habit`, `adjust_habit_day`, `habits`, y sus partes en
-`day`, `week` y `summary`) describen specs congeladas: hoy no existen. Lo
+Las funciones de misiones (`save_mission`, `mission`, `missions`) son de una spec congelada y no existen. Lo
 demás sí está en la base (en `app.op_*` y `app.run`, con los nombres de
 `supabase/migrations/`).
 
@@ -241,10 +195,9 @@ demás sí está en la base (en `app.op_*` y `app.run`, con los nombres de
 | `summary()` | Las fechas (ver "Fechas", abajo); lo primero de hoy, las elegidas de hoy y de mañana, cantidad en Inbox y en Para después, próxima misión, hábitos de hoy, racha y contexto. Es corta: no trae todas las tareas |
 | `streak()` | Días seguidos (de la pareja, o de la persona sola si no tiene compañero), si cada uno ya cumplió hoy y mañana con su hora de confirmación, el nombre del compañero, y las últimas siete fechas con la hora de cada uno o "reiniciada" |
 | `invite_partner()`, `accept_invite(code)`, `leave_duo()` | Invitar a un compañero con un código, aceptar una invitación y salir de la racha (spec 02) |
-| `save_habit(...)` | Crea o cambia un hábito, o lo deja de repetir. Rechaza el séptimo activo |
-| `check_habit(id, done)` | Marca o desmarca un hábito **para hoy**. No se marcan otros días. Desmarcar conserva la hora cambiada de hoy |
-| `adjust_habit_day(id, date, cambio)` | El cambio de un solo día: otra hora (solo hoy), saltarlo (solo hoy), dejarlo sin hora (hoy o una fecha futura), o volver a lo normal. Rechaza una hora ocupada diciendo qué la ocupa |
-| `habits()` | Los hábitos activos, con lo de hoy: si toca, si está hecho o saltado y a qué hora va |
+| `save_habit(...)` | Crea, cambia, archiva o recupera un hábito |
+| `mark_habit(id, day, mark)` | Completo, una parte o sin marcar. De hoy hasta 7 días atrás, para lo marcado sin conexión |
+| `habits(day, to)` | Los de hoy, todos, un día cualquiera y los 30 días hasta una fecha, con sus promedios |
 | `save_area(...)` | Crea o cambia un área (nombre, color, ícono), o la elimina. Rechaza la séptima y un nombre repetido |
 | `areas()` | Las áreas de la persona, con cuántas tareas, hábitos y misiones tiene cada una (para avisar antes de eliminar) |
 | `profile()` y `save_profile(...)` | Lee el perfil y cambia el nombre o el texto de contexto (hasta 4 000 caracteres) |
@@ -453,7 +406,7 @@ su quinta auditoría, corrigió tres y agregó cinco.
    Claude. Lo que depende del aparato se queda en el teléfono: entrar a la
    cuenta, las alarmas, la cola sin conexión y las preferencias de la
    pantalla.
-2. **Pocas herramientas, una por intención.** No una por tabla. Hoy son diez
+2. **Pocas herramientas, una por intención.** No una por tabla. Hoy son doce
    (tabla de abajo). No hay un número máximo: lo que se mira es si Claude
    entiende cuál usar y con qué datos.
 3. **Cada respuesta trae lo que cambió.** Las tareas tocadas, también las
@@ -517,7 +470,8 @@ fecha ni de posición.
 | 01 | `agregar_tareas`, `listar_tareas`, `organizar_tareas`, `completar_tarea`, `planificar_dia` | 5 |
 | 02 | `ver_racha`, `companero_racha` | 7 |
 | 16 | `enfoque`, `guardar_perfil` (nombre, contexto y antivisión), `guardar_area` | 10 |
-| 04 y 06, congeladas | `guardar_mision`, `guardar_habito`, `ajustar_habito`: no existen | |
+| 23 | `guardar_habito`, `marcar_habito` | 12 |
+| 04, congelada | `guardar_mision`: no existe | |
 
 `listar_tareas` es la única que lee. Sus vistas, por spec:
 
@@ -526,7 +480,8 @@ fecha ni de posición.
 | 01 | `resumen`, `inbox`, `dia`, `candidatas`, `eliminadas`, `areas`, `perfil` |
 | 08 | `semana` |
 | 16 | `ahora`, `revision`; y `dia` con `finished` |
-| 04 y 06, congeladas | `misiones`, `mision`, `habitos`: no existen |
+| 23 | `habitos` |
+| 04, congelada | `misiones`, `mision`: no existen |
 
 Las vistas `areas` y `perfil` nacen en la spec 01 porque Claude necesita
 saber qué áreas existen para usarlas. Las columnas `icon` y `position` de

@@ -38,7 +38,9 @@ class Pending(c: android.content.Context) {
     private val ticks = runCatching { JSONArray(prefs.getString("done_$owner", "[]")).objects() }.getOrDefault(emptyList())
     /** Marked done here: the service may still name them. The last word about each one counts. */
     val done: Set<String> = ticks.associate { it.getString("id") to it.getBoolean("done") }.filterValues { it }.keys
-    val any = tasks.isNotEmpty() || ticks.isNotEmpty()
+    /** How each habit went, marked here and not sent yet. */
+    val habits: List<JSONObject> = runCatching { JSONArray(prefs.getString("habits_$owner", "[]")).objects() }.getOrDefault(emptyList())
+    val any = tasks.isNotEmpty() || ticks.isNotEmpty() || habits.isNotEmpty()
 }
 
 /** Everything the screens show. Loaded from the service; the app decides nothing. One for the whole app: writing from outside and the app itself see the same. */
@@ -88,6 +90,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             if (asked.owner.isNotEmpty()) copies(c).edit().putString("home_" + asked.owner, home.toString()).apply()
             // The alarm keeps the last thing the service said, for when it cannot ask.
             PlanAlarm.remember(c, home.getString("tomorrow"), zone, home.getJSONObject("summary").getJSONObject("tomorrow_plan").getJSONObject("confirmation").getBoolean("confirmed"))
+            home.optJSONObject("habits")?.let { HabitAlarm.sync(c, it, home.getString("today")) }
             Nudges.settle(c, Nudges.evening(home.getJSONObject("summary")))   // confirmed from Claude, or by the partner: also with the app closed
         }
 
@@ -125,14 +128,19 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     var rejected by mutableStateOf(queue.rejected()); private set
     private fun showQueue() { queued = waitingTasks(); rejected = queue.rejected(); TaskAlarm.queued(getApplication()) }
     private fun waitingTasks() = queue.waiting().map(::waitingTask)
-    private fun openQueue() { queue = CaptureQueue(slot, api.userId); showQueue(); completing = keptDone() }
+    private fun openQueue() { queue = CaptureQueue(slot, api.userId); showQueue(); completing = keptDone(); marking = keptMarks() }
 
     // What was marked done (or not) also waits here until the service knows it: a tick never bounces back for lack of signal.
     private fun keptDone(): List<JSONObject> = if (!queue.usable) emptyList() else runCatching { JSONArray(queuePrefs.getString("done_" + queue.owner, "[]")).objects() }.getOrDefault(emptyList())
     private var completing by mutableStateOf(keptDone())
     private fun keepDone(list: List<JSONObject>): Boolean = (queue.usable && slot.write("done_" + queue.owner, JSONArray(list).toString())).also { if (it) completing = list }
     /** Changes still only in this phone. */
-    val unsent: Int get() = waiting + completing.size
+    val unsent: Int get() = waiting + completing.size + marking.size
+
+    // And how each habit went: one for each habit and day, the last one said.
+    private fun keptMarks(): List<JSONObject> = if (!queue.usable) emptyList() else runCatching { JSONArray(queuePrefs.getString("habits_" + queue.owner, "[]")).objects() }.getOrDefault(emptyList())
+    private var marking by mutableStateOf(keptMarks())
+    private fun keepMarks(list: List<JSONObject>): Boolean = (queue.usable && slot.write("habits_" + queue.owner, JSONArray(list).toString())).also { if (it) marking = list }
 
     // One reload at a time. Asked again meanwhile: one more when it ends,
     // never several at once.
@@ -219,6 +227,35 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     var areas by mutableStateOf(listOf<Area>()); private set
     var streak by mutableStateOf<JSONObject?>(null); private set
     var name by mutableStateOf(""); private set
+
+    /** The habits as the service last said. Null: nothing was ever loaded, or the service does not know them yet. */
+    var habits by mutableStateOf<Habits?>(null); private set
+    /** The ones of today by the clock, with what was marked here. Also if the day began without connection. */
+    val habitsToday: List<Habit> by derivedStateOf {
+        minute   // the day may change with the app open
+        habits?.let { h -> ofDay(h.askedOn(clockToday.toString()), clockToday.toString()) }.orEmpty()
+    }
+    private fun ofDay(list: List<Habit>, day: String) = list.with(marking, day).map { if (it.plan && day == today && oldCopyDay == null) it.copy(did = if (tomorrowConfirmed) Did.Full else null) else it }
+    /** The days already asked for, each one counted. Today is always counted here. */
+    private var daysAsked by mutableStateOf(mapOf<String, HabitDay>())
+    val habitDays: List<HabitDay> by derivedStateOf {
+        // With what waits to be sent, also if it is of another day.
+        val here = (marking.map { it.getString("day") } + listOfNotNull(habits?.day) + clockToday.toString()).distinct().mapNotNull { d -> habitsOf(d)?.counted(d) }
+        (daysAsked + habits?.days.orEmpty().associateBy { it.day } + here.associateBy { it.day }).values.toList()
+    }
+    private var daysSeen by mutableStateOf(mapOf<String, List<Habit>>())
+    /** What was asked on one day and how it went. Null: it is being asked, or it could not be. */
+    fun habitsOf(day: String): List<Habit>? = if (day == clockToday.toString()) habitsToday else (daysSeen[day] ?: habits?.takeIf { it.day == day }?.today /* the copy of before midnight */)?.let { ofDay(it, day) }
+    /** `to`: the thirty days that end there come too. */
+    fun lookHabits(day: String, to: String? = null) = look {
+        var before: Int
+        var r: JSONObject
+        do {   // written meanwhile: the answer is of before
+            before = writes
+            r = try { api.call("habits", JSONObject().put("day", day).apply { if (to != null) put("to", to) }) } catch (e: Offline) { wentOffline(); throw e }
+        } while (before != writes)
+        if (r.optBoolean("ok")) { daysSeen = daysSeen + (day to r.optJSONArray("of_day").habits()); daysAsked = daysAsked + r.optJSONArray("days").habitDays().associateBy { it.day } }
+    }
     init {
         if (copyPrefs.all.keys.any { it.startsWith("copy_") }) copyPrefs.edit().clear().apply()   // the copy of an older version: it had another shape
         if (signedIn) {
@@ -317,7 +354,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
     private fun forget() {
         queued = emptyList(); rejected = emptyList(); pendingPlan = null; today = ""; tomorrow = ""; saved = emptyList(); changing = emptyList(); weeks = emptyMap(); doneThere = null; past = null
         completing = emptyList(); ticks = emptyMap(); leaving = emptySet(); swept = emptySet(); focusToday = 0; focusByTask = emptyMap(); antivision = ""
-        tomorrowConfirmed = false; tomorrowRest = false; deleted = null; areas = emptyList()
+        tomorrowConfirmed = false; tomorrowRest = false; deleted = null; areas = emptyList(); habits = null; marking = emptyList(); daysAsked = emptyMap(); daysSeen = emptyMap()
         streak = null; name = ""; savedAt = 0L; timezone = ""; fromCopy = false; loadedOn = ""; inviteCode = null; connectorKey = null; notice = null; captureSaid = null; undo = null; streakStale = false
     }
 
@@ -376,6 +413,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         weeks = weeks + (week.start to week)
         ticks = unsentTicks()   // the rest is already in that count
         areas = home.areas()
+        habits = home.optJSONObject("habits")?.toHabits(today)
         name = home.getJSONObject("profile").getString("name")
         antivision = home.getJSONObject("profile").optString("antivision")
         focusToday = home.optJSONObject("focus")?.optInt("today_sec") ?: 0
@@ -648,7 +686,7 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
      * leaves the queue only when the service answered about it. One the
      * service rejects is kept apart to be corrected, and the rest go on.
      */
-    private suspend fun send() = sending.withLock { sendCaptures(); sendDone() }
+    private suspend fun send() = sending.withLock { sendCaptures(); sendDone(); sendMarks() }
 
     private suspend fun sendDone() {
         while (queue.usable && queue.owner == api.userId) {
@@ -664,6 +702,31 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
             if (r.optBoolean("ok")) { heard(r); TaskAlarm.changed(getApplication(), r, timezone, session) }
             else notice = saying(r)
             if (!keepDone(completing.filter { it.getString("request_id") != d.getString("request_id") })) break
+        }
+    }
+
+    /** What a write of the habits answered: on screen, and in their notices. */
+    private fun heardHabits(r: JSONObject) {
+        habits = r.getJSONObject("habits").toHabits(r.getString("today"))
+        HabitAlarm.sync(getApplication(), r.getJSONObject("habits"), r.getString("today"))
+    }
+
+    private suspend fun sendMarks() {
+        val early = mutableSetOf<String>()
+        while (queue.usable && queue.owner == api.userId) {
+            val m = marking.firstOrNull { it.getString("request_id") !in early } ?: break
+            val day = m.getString("day")
+            val r = try { api.call("mark_habit", JSONObject(m.toString()), write = true) } catch (e: Api.HttpError) {
+                if (!refusesCapture(e.status)) throw e
+                JSONObject().put("ok", false).put("message", "El servicio no pudo guardar ese hábito.")
+            }
+            // The clock of this phone goes ahead, and for the service it is not that day yet: it waits.
+            if (!r.optBoolean("ok") && r.optString("today").let { it.isNotEmpty() && day > it }) { early += m.getString("request_id"); continue }
+            writes++
+            if (r.optBoolean("ok")) { heardHabits(r); daysSeen[day]?.let { daysSeen = daysSeen + (day to it.with(listOf(m), day)) } }
+            else notice = (habits?.all?.firstOrNull { it.habit.id == m.getString("id") }?.let { "${it.habit.name}, ${dayWord(day)}: " } ?: "") + saying(r)
+            // Found by its request: what was said again meanwhile stays, and goes next.
+            if (!keepMarks(marking.filter { it.getString("request_id") != m.getString("request_id") })) break
         }
     }
 
@@ -729,6 +792,30 @@ class Store private constructor(app: Application) : AndroidViewModel(app) {
         } else leaving = leaving - id
         refresh()
         return true
+    }
+
+    /** How a habit went: kept in the phone first, and sent behind. Null takes the mark away. False: the phone could not keep it. */
+    fun mark(id: String, day: String, did: Did?): Boolean {
+        if (!keepMarks(marking.marked(markOf(id, day, did, java.util.UUID.randomUUID().toString())))) {
+            notice = "No se pudo guardar en este teléfono. Prueba otra vez."
+            return false
+        }
+        HabitAlarm.marked(getApplication(), id)
+        refresh()
+        return true
+    }
+
+    /** `then` gets why it could not be, or null: the sheet says it itself. */
+    fun saveHabit(args: JSONObject, then: (String?) -> Unit) = run(quiet = true) {
+        var why: String? = "Algo falló. Prueba otra vez."
+        val r = try {
+            send()   // what was marked here goes first: from which day the change counts depends on it
+            writing.withLock { write("save_habit", args) }.also { r ->
+                why = if (r == null) notice else if (r.optBoolean("ok")) null else if (r.optString("message").startsWith("No existe la operación")) "Todavía no se puede: falta actualizar el servicio." else r.optString("message")
+                if (r != null && why == null) { heardHabits(r); notice = r.optString("message") }
+            }
+        } catch (e: Offline) { why = "Sin conexión. Eso necesita conexión."; throw e } finally { then(why) }
+        if (r != null) reloadAfterWrite()
     }
 
     /** Written here and not sent yet: it has no place in the service to change. */

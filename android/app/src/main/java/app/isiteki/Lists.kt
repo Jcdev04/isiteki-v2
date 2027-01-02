@@ -63,6 +63,8 @@ fun List<Block>.down(first: Int, minute: Int, folds: List<IntRange> = emptyList(
 }
 
 fun List<Task>.ofDay(day: String) = filter { !it.done && it.day == day }.sortedWith(taskOrder)
+/** Written here for today while what is on screen is still of another day: it has no place in that list, and it is never out of sight. */
+fun List<Task>.apart(shown: String, today: String) = if (shown == today) emptyList() else filter { it.waiting && it.day == today }
 fun List<Task>.doneOf(day: String) = filter { it.done && it.day == day }
 fun List<Task>.overdue(today: String) = filter { !it.done && it.day != null && it.day < today }.sortedWith(compareBy<Task>({ it.priority }, { it.day }).then(taskOrder))
 

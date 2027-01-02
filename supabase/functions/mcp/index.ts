@@ -46,6 +46,7 @@ Reglas de trato:
 - Al planificar mañana, propone tres (hacen falta 3, o un descanso). Para hoy puede bastar una. No exijas limpiar el Inbox. Muestra la propuesta y espera el sí antes de confirmar.
 - En día laboral, si hay candidatas del área de trabajo (mira el campo area en los grupos 1 y 2), pregunta si alguna entra antes de proponer otra cosa.
 - La racha premia planificar: cuenta si los dos confirman su plan de mañana (o un descanso) antes de las 11:59 pm. Si planificar_dia dice que los dos cumplieron, celébralo en una línea. La pareja tiene 5 vidas por mes: si falta un plan se usa una sola (lives) y la racha sigue; a la quinta falta vuelve a 0. Si queda 1, avísalo. Nunca digas quién falló: "Faltó un plan y se usó una vida." Celebra en una línea un logro nuevo (achievements); next_goal dice cuánto falta para el próximo. Si no hay compañero, dilo y ofrece invitar a uno.
+- Hábitos (vista "habitos"): son aparte de las tareas; no cuentan para la meta del día ni para la racha. Créalos o cámbialos solo si la persona lo pide: muestra nombre, meta y días, y espera el sí. Marca uno si dice que lo hizo ("ya leí"): completo si cumplió la meta, una parte si hizo algo. Al contar cómo va, usa average_7 y average_30 (de los días ya cerrados), sin reproches.
 - Cada escritura lleva un request_id nuevo. Si reintentas la misma llamada, usa el mismo request_id.
 - Si la respuesta trae "message", puedes repetirlo tal cual.`;
 
@@ -84,6 +85,7 @@ const answer = z.looseObject({
 });
 
 type Args = Record<string, unknown>;
+const MARKS: Record<string, string> = { completo: "full", parte: "half", sin_marcar: "none" };
 
 function buildServer(key: string): McpServer {
   const server = new McpServer(
@@ -133,12 +135,12 @@ function buildServer(key: string): McpServer {
       "\"ahora\" (para \"¿qué hago ahora?\": la hora, lo pendiente de hoy en orden, lo que toca en este momento, minutos hasta la próxima cita, lo atrasado y el enfoque abierto), " +
       "\"revision\" (para \"¿cómo voy?\": por día, qué eligió y si lo hizo; qué terminó, qué quedó atascado y el tiempo de enfoque; esta semana, o la de day), " +
       "\"inbox\" (lo que no tiene fecha), \"semana\" (los siete días de lunes a domingo con lo pendiente, y lo hecho por día y por área; con day, la semana de ese día), \"dia\" (con day: todo ese día, su confirmación; con duration_min, los ratos libres; con finished, lo que terminó ese día), " +
-      "\"candidatas\" (con day: qué proponer al planificar, en orden), \"eliminadas\" (para encontrar una tarea borrada y recuperarla), \"areas\" y \"perfil\". " +
+      "\"candidatas\" (con day: qué proponer al planificar, en orden), \"eliminadas\" (para encontrar una tarea borrada y recuperarla), \"areas\", \"perfil\" y \"habitos\" (los de hoy y cómo van, todos con su id, los últimos treinta días y el promedio; con day, cómo fue ese día). " +
       "Con \"text\" o \"id\" busca una tarea: úsalo antes de cambiar algo que la persona nombró. Sin view busca en todas las que existen; con \"inbox\", \"candidatas\", \"eliminadas\" o \"dia\" (con day), solo ahí. " +
       "Las listas traen 20 por defecto (máximo 50), con total y next_cursor: si hay next_cursor, la lista sigue.",
     inputSchema: z.strictObject({
-      view: z.enum(["resumen", "ahora", "revision", "inbox", "dia", "semana", "candidatas", "eliminadas", "areas", "perfil"]).default("resumen"),
-      day: date.optional().describe("Para las vistas \"dia\", \"semana\", \"revision\" y \"candidatas\", o para buscar solo en ese día."),
+      view: z.enum(["resumen", "ahora", "revision", "inbox", "dia", "semana", "candidatas", "eliminadas", "areas", "perfil", "habitos"]).default("resumen"),
+      day: date.optional().describe("Para las vistas \"dia\", \"semana\", \"revision\", \"habitos\" y \"candidatas\", o para buscar solo en ese día."),
       duration_min: duration.optional().describe("Con la vista \"dia\": devuelve los ratos libres donde cabe entera."),
       finished: z.boolean().optional().describe("Con la vista \"dia\": trae también lo que se terminó ese día, aunque fuera de otro."),
       text: z.string().max(200).optional().describe("Busca tareas cuyo título contenga este texto (sin importar tildes)."),
@@ -165,6 +167,7 @@ function buildServer(key: string): McpServer {
         if (a.view === "semana") return call("week", { day: a.day });
         if (a.view === "areas") return call("areas", {});
         if (a.view === "perfil") return call("profile", {});
+        if (a.view === "habitos") return call("habits", { day: a.day });
         return call("summary", {});
     }
   });
@@ -266,7 +269,7 @@ function buildServer(key: string): McpServer {
   server.registerTool("guardar_area", {
     title: "Guardar área",
     description:
-      "Crea, cambia o elimina un área (entre 6 y 10 es lo más cómodo; no es un límite). Sin id crea una: lleva name, color e icon. Con id cambia solo lo que viene. Con id y delete: true la elimina; sus tareas siguen, sin área. " +
+      "Crea, cambia o elimina un área (entre 5 y 7 es lo más cómodo; no es un límite). Sin id crea una: lleva name, color e icon. Con id cambia solo lo que viene. Con id y delete: true la elimina; sus tareas siguen, sin área. " +
       "Los ids están en la vista \"areas\" de listar_tareas. Usa las que ya existen; crea o elimina una solo si la persona lo pide, y antes de eliminar espera el sí.",
     inputSchema: z.strictObject({
       request_id: requestId,
@@ -279,6 +282,44 @@ function buildServer(key: string): McpServer {
     outputSchema: answer,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true },
   }, (a) => call("save_area", a as Args));
+
+  server.registerTool("guardar_habito", {
+    title: "Guardar hábito",
+    description:
+      "Crea, cambia, archiva o recupera un hábito. Sin id crea uno: lleva name y goal (cuándo está completo: \"Leer 20 minutos\"); sin days es todos los días. Con id cambia solo lo que viene. " +
+      "archived: true lo archiva sin borrar lo marcado; false lo recupera. Los ids están en la vista \"habitos\" de listar_tareas. " +
+      "Lo que se pide cada día vale desde hoy, o desde mañana si hoy ya está marcado (la respuesta lo dice); el pasado no cambia. Úsala solo después de mostrar la propuesta y recibir el sí.",
+    inputSchema: z.strictObject({
+      request_id: requestId,
+      id: z.string().optional(),
+      name: z.string().min(1).max(20).optional().describe("Corto, de una palabra si se puede: \"Leer\"."),
+      goal: z.string().min(1).max(80).optional().describe("Cuándo está completo."),
+      minimum: z.string().max(80).optional().describe("La versión mínima, que cuenta como una parte: \"Una página\"."),
+      days: z.array(z.number().int().min(1).max(7)).min(1).max(7).optional().describe("Días de la semana: 1 es lunes y 7 es domingo."),
+      icon: z.string().min(1).max(32).optional().describe("Un emoji, o uno de estos: moon, focus, book, dumbbell, wallet, calendar, mic, music, water, run, calm, pill, teeth, food, plant, language, pencil, ban, heart, pulse, bulb, palette, code, home, people, coin, sun, star."),
+      color: z.enum(["blue", "orange", "green", "purple", "pink", "teal", "sky", "lime", "brown", "fuchsia"]).optional(),
+      remind: z.enum(["none", "soft", "alarm"]).optional().describe("Sin aviso, aviso suave o alarma. Solo si la persona lo pide."),
+      remind_at: time.optional(),
+      archived: z.boolean().optional(),
+    }),
+    outputSchema: answer,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  }, (a) => call("save_habit", a as Args));
+
+  server.registerTool("marcar_habito", {
+    title: "Marcar hábito",
+    description:
+      "Dice cómo fue un hábito hoy: \"completo\", \"parte\" (hizo algo) o \"sin_marcar\" (lo quita). Cambiar la marca reemplaza la anterior. " +
+      "Con day, solo ayer, si la persona dice que lo hizo ayer. El de planear mañana no se marca: se completa solo con planificar_dia.",
+    inputSchema: z.strictObject({
+      request_id: requestId,
+      id: z.string(),
+      mark: z.enum(["completo", "parte", "sin_marcar"]),
+      day: date.optional(),
+    }),
+    outputSchema: answer,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  }, (a) => call("mark_habit", { request_id: a.request_id, id: a.id, day: a.day, recent: true, mark: MARKS[a.mark] }));
 
   server.registerTool("ver_racha", {
     title: "Ver la racha",

@@ -16,26 +16,26 @@ cuál empezar. Se hace de cero: la versión anterior
 | 2 | [docs/02-producto.md](docs/02-producto.md) | Qué es el producto y qué queda fuera |
 | 3 | [docs/03-arquitectura.md](docs/03-arquitectura.md) | Piezas técnicas y datos |
 | 4 | [docs/04-diseno.md](docs/04-diseno.md) | Cómo se ve: el estilo "Tarjetas suaves", colores, letra, íconos y piezas |
-| 5 | [docs/specs/](docs/specs/) | Veinte specs (de la 01 a la 20), una por etapa o cambio. El orden de construcción y el estado de cada una están en `02-producto.md` |
+| 5 | [docs/specs/](docs/specs/) | Veintitrés specs (de la 01 a la 23), una por etapa o cambio. El orden de construcción y el estado de cada una están en `02-producto.md` |
 | 6 | [docs/AUDITORIA.md](docs/AUDITORIA.md) | Revisiones de Codex y de Claude, y qué se cambió |
 | 7 | [diseno/](diseno/README.md) | Las pantallas dibujadas, sus capturas y las auditorías de diseño |
 | 8 | [docs/REGLAS.md](docs/REGLAS.md) | Las siete reglas de trabajo: ramas, `main`, PR, qué nunca se sube |
 
 ## Estado
 
-**2 de enero de 2027: la app va en la 0.11.0** (Android, en `android/`) y el
+**2 de enero de 2027: la app va en la 0.12.0** (Android, en `android/`) y el
 servicio está en `supabase/`. `main` llega hasta la 0.10.0 (PR #3, con el sí de Jesús).
 
 - Para entender el producto rápido: [docs/QUE-ES-ISITEKI.md](docs/QUE-ES-ISITEKI.md).
-- Lo último que se hizo: [spec 22](docs/specs/22-categorias.md): las áreas que uno quiera, con íconos propios. Antes, la [spec 21](docs/specs/21-pantallas-con-caracter.md): cada pantalla con su carácter.
+- Lo último que se hizo: [spec 23](docs/specs/23-habitos.md): los hábitos. Antes, la [spec 22](docs/specs/22-categorias.md): áreas con íconos propios.
 - Qué se probó y qué no: [pruebas/REGISTRO.md](pruebas/REGISTRO.md).
 
 **Lo que sigue, en orden:**
 
 1. Conector: las cinco conversaciones ([spec 16](docs/specs/16-conector-cinco-conversaciones.md)). En la
    nube desde el 31 de diciembre; falta usarlas en chats reales.
-2. Usar la 0.11.0 unos días y anotar lo que moleste.
-3. Trabajar el plan que Jesús está armando. De ahí salen los hábitos ([spec 18](docs/specs/18-habitos-minimos.md), en pausa). La versión web, después.
+2. Usar la 0.12.0 unos días y anotar lo que moleste.
+3. Llegar a la 1.0: desde ahí, solo arreglos. La versión web, después.
 4. Red social: idea de Jesús para después, anotada en la [spec 17](docs/specs/17-racha-con-vidas.md). Sin construir.
 5. Música, al final.
 

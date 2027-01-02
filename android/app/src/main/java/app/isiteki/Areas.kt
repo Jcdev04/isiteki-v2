@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** The service takes these and no others. The names are for whoever listens to the screen. */
-private val COLORS = listOf("blue" to "Azul", "orange" to "Naranja", "green" to "Verde", "purple" to "Morado", "pink" to "Rosado", "teal" to "Turquesa",
+val COLORS = listOf("blue" to "Azul", "orange" to "Naranja", "green" to "Verde", "purple" to "Morado", "pink" to "Rosado", "teal" to "Turquesa",
     "sky" to "Celeste", "lime" to "Oliva", "brown" to "Café", "fuchsia" to "Fucsia")
 private val ICONS = listOf("briefcase" to "Maletín", "rocket" to "Cohete", "coin" to "Moneda", "heart" to "Corazón", "home" to "Casa", "book" to "Libro",
     "cap" to "Birrete", "growth" to "Crecimiento", "pulse" to "Latido", "bulb" to "Foco", "palette" to "Paleta", "music" to "Música",
@@ -46,17 +46,14 @@ private val ICONS = listOf("briefcase" to "Maletín", "rocket" to "Cohete", "coi
 data class AreaIdea(val name: String, val what: String, val color: String, val icon: String)
 private val IDEAS = listOf(
     AreaIdea("Trabajo", "Empleo y responsabilidades", "blue", "briefcase"),
-    AreaIdea("Carrera profesional", "Tu oficio, inglés y postulaciones", "sky", "growth"),
-    AreaIdea("Universidad", "Cursos, trabajos y evaluaciones", "fuchsia", "cap"),
+    AreaIdea("Estudios", "Cursos, inglés, lectura y postulaciones", "fuchsia", "cap"),
     AreaIdea("Finanzas", "Presupuesto, pagos, compras y ahorro", "green", "coin"),
     AreaIdea("Hogar", "Reparaciones y limpieza", "brown", "home"),
     AreaIdea("Salud", "Ejercicio, descanso y cuidado personal", "pink", "pulse"),
-    AreaIdea("Aprendizaje", "Lectura y cosas nuevas", "teal", "book"),
-    AreaIdea("Creación", "Música, escritura y contenido", "purple", "palette"),
-    AreaIdea("Relaciones", "Familia, pareja y amistades", "lime", "people"),
+    AreaIdea("Personal", "Familia, amistades y lo que te gusta", "purple", "heart"),
 )
-/** The ideas the person does not have yet, by name. With ten areas there is enough: no more are offered. */
-fun areaIdeas(areas: List<Area>): List<AreaIdea> = if (areas.size >= 10) emptyList() else IDEAS.filter { i -> areas.none { it.name.trim().equals(i.name, ignoreCase = true) } }
+/** The ideas the person does not have yet, by name. With seven areas there is enough: no more are offered. */
+fun areaIdeas(areas: List<Area>): List<AreaIdea> = if (areas.size >= 7) emptyList() else IDEAS.filter { i -> areas.none { it.name.trim().equals(i.name, ignoreCase = true) } }
 
 /** Why this name cannot be used, or null. Said here so the sheet does not close to find out. */
 fun areaNameProblem(name: String, areas: List<Area>, id: String?): String? = when {
@@ -72,7 +69,7 @@ fun AreasSheet(store: Store, onClose: () -> Unit) {
     var new by remember { mutableStateOf(false) }
     var idea by remember { mutableStateOf<AreaIdea?>(null) }
     if (new || editing != null || idea != null) { AreaSheet(store, editing, idea) { new = false; editing = null; idea = null }; return }
-    Sheet("Áreas", "Toca una para cambiarla. Entre 6 y 10 es lo más cómodo.", onClose = onClose) {
+    Sheet("Áreas", "Toca una para cambiarla. Entre 5 y 7 es lo más cómodo.", onClose = onClose) {
         store.areas.forEach { a ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Editar") { editing = a }.heightIn(min = 60.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tone(a.color).soft), contentAlignment = Alignment.Center) { AreaIcon(a.icon, tone(a.color).text, 24.dp) }
@@ -92,6 +89,17 @@ fun AreasSheet(store: Store, onClose: () -> Unit) {
                 Column(Modifier.weight(1f)) { Text(i.name, style = T.row); Text(i.what, style = T.small) }
                 Icon(I.plus, C.soft, 20.dp)
             }
+        }
+    }
+}
+
+/** The ten colors, to touch one. */
+@Composable
+fun ColorRow(color: String, onPick: (String) -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    COLORS.forEach { (c, label) ->
+        val on = c == color
+        Box(Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { onPick(c) }.named(label).then(if (on) Modifier.border(3.dp, C.ink, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).clip(CircleShape).background(tone(c).strong), contentAlignment = Alignment.Center) { if (on) Icon(I.check, Color.White, 22.dp) }
         }
     }
 }
@@ -119,14 +127,7 @@ private fun AreaSheet(store: Store, area: Area?, idea: AreaIdea?, onClose: () ->
             decorationBox = { field -> Box { if (name.isEmpty()) Text("Nombre", style = T.row.copy(fontSize = 18.sp), color = C.hint); field() } })
         why?.let { Gap(8.dp); Text(it, style = T.second, color = C.danger) }
         Label("Color")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            COLORS.forEach { (c, label) ->
-                val on = c == color
-                Box(Modifier.size(48.dp).clip(CircleShape).selectable(on, role = Role.RadioButton) { color = c }.named(label).then(if (on) Modifier.border(3.dp, C.ink, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(38.dp).clip(CircleShape).background(tone(c).strong), contentAlignment = Alignment.Center) { if (on) Icon(I.check, Color.White, 22.dp) }
-                }
-            }
-        }
+        ColorRow(color) { color = it }
         Label("Ícono")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ICONS.forEach { (i, label) ->

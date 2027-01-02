@@ -100,46 +100,14 @@ Una misión es **una fecha que no se mueve** y lo que hay que hacer antes.
 
 ## Hábitos
 
-> **Congelado desde el 27 de diciembre (spec 06) y no construido.** No hay
-> hábitos en la base ni en la app, ni pestaña Hábitos. Lo de abajo es la
-> idea, no lo que hoy existe.
+Algo pequeño que se repite: dormir 7 horas, leer 20 minutos. La regla completa está en la
+[spec 23](specs/23-habitos.md), que reemplaza lo que decía aquí y las specs 06 y 18.
 
-Un hábito es **una tarea programada que se repite** (palabras de Jesús):
-tomar agua al despertar, caminar 20 minutos, revisar los números de
-Tindivo.
-
-- Se define una vez: qué es, qué días se repite (todos los días, de lunes a
-  viernes, o los días que elija) y, si quiere, una hora con su duración,
-  un área y un ícono para reconocerlo.
-- **Aparece solo en Hoy los días que toca.** No hay que volver a anotarlo.
-- Se marca con un toque en su círculo, desde Hoy o desde la pestaña
-  Hábitos.
-- **El de hoy se acomoda como una tarea.** Tocar su nombre abre una hoja
-  con cuatro acciones: "Hecho", "Cambiar hora solo hoy", "Hoy no" y "Editar
-  el hábito". Si hoy no puedo caminar a las 4:00, lo muevo a otra hora
-  **solo por hoy**, o digo "Hoy no". Mañana vuelve a su hora de siempre.
-  Para cambiarlo para siempre se edita el hábito, y eso vale desde hoy en
-  adelante.
-- **"Hoy no" no es fallar** y se puede deshacer. El hábito sigue a la
-  vista en la pestaña Hábitos, en gris, y tocarlo lo recupera.
-- **Su hora es sugerida, no fija** (palabras de Jesús: "son horas
-  sugeridas, por ejemplo leer 8 pm, pero se puede modificar"). El hábito
-  se dibuja en su hora y la app no propone esa hora para otra cosa. Pero
-  **una tarea manda:** si pongo una tarea justo ahí, se guarda. La hoja
-  avisa antes, sin rojo —'A esta hora sueles caminar. Hoy "Caminar 20
-  minutos" queda sin hora.'— y ese día el hábito sigue apareciendo, sin
-  hora. Nunca se ven dos cosas a la vez.
-- **No entra en el plan de 3.** No ocupa ninguno de los 3 lugares, no
-  cuenta para la racha con Julio, no cambia "Listo por hoy" y no entra en
-  las tareas hechas de la semana. Por qué: el plan es lo que elijo cada
-  noche, y un hábito no se elige, viene solo. Si contaran, cuatro hábitos
-  diarios llenarían los tres lugares todos los días y no quedaría sitio
-  para decidir nada.
-- **No se acumula.** Si ayer no lo hice, hoy aparece una sola vez. No hay
-  deuda, ni rojo, ni racha propia del hábito.
-- Máximo 6 hábitos activos. Es un límite para obligar a elegir.
-- **Sin historial por ahora.** La pestaña Hábitos no muestra los siete
-  días de cada hábito. Se quitó de la primera versión (decisión 24).
+- Cada hábito tiene nombre, cuándo está completo y los días que toca. Lo demás es opcional: versión mínima, ícono, color y aviso.
+- Se marca completo o una parte, que vale la mitad. También sin conexión.
+- **No son tareas.** No entran en la meta del día, ni en la racha, ni en Semana.
+- No se acumulan, y no hay puntos. La pestaña muestra hoy, la constancia de 7 o 30 días y cada fecha anterior.
+- El pasado no cambia al editar o archivar.
 
 ## Las reglas
 
@@ -242,11 +210,7 @@ Tindivo.
 
 ## Las cinco pestañas
 
-**Hoy · Inbox · Semana · Hábitos · Racha**, con ícono y palabra. Hábitos se
-queda como pestaña "por ahora" (decisión de Jesús, 2026-12-19); se revisa
-después de la primera semana de uso. **Estado al 31 de diciembre:** la app
-tiene cuatro pestañas: Hoy, Inbox, Semana y Racha. Hábitos no existe (spec
-06 congelada). El perfil no es pestaña: se abre desde
+**Hoy · Inbox · Semana · Hábitos · Racha**, con ícono y palabra. El perfil no es pestaña: se abre desde
 el círculo con la inicial, arriba a la derecha en Hoy.
 
 ### Hoy

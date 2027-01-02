@@ -1,6 +1,6 @@
 # Spec 06 · Hábitos
 
-**Reemplazada por la [spec 18](18-habitos-minimos.md), mucho más pequeña (31 de diciembre de 2026). Esta no se construye.**
+**Reemplazada por la [spec 23](23-habitos.md) (2 de enero de 2027). Esta no se construye.**
 
 **Rama:** `spec/06-habitos` · **Día 6** · **Cubre:** R14
 
