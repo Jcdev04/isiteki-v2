@@ -88,7 +88,7 @@ racha, contexto) llega con su herramienta en la spec de cada cosa.
 | `capture(items[])` | Título de 1 a 200 caracteres, área opcional, día opcional, hora opcional (solo con día) y duración (por defecto 60 minutos). Sin día va al Inbox. Máximo 30 por llamada. No duplica un `client_id` repetido. **Todas juntas o ninguna** |
 | `organize(changes[])` | Cada cambio dice su acción: `editar` (título, área, duración, si suena), `mover` (lugar, día, hora; quitar la hora), `elegir`, `sacar`, `reemplazar`, `eliminar` o `recuperar`. Las elegidas solo se tocan en un día ya confirmado; no vuelve a confirmar. Todo junto o nada. Las horas se revisan sobre el resultado final; el límite de 3 se revisa cambio por cambio, en orden (para cambiar una elegida por otra está `reemplazar`). `recuperar` con el rato ocupado devuelve la tarea sin hora y lo avisa. Anotar en un día no tiene límite. Cambiar de día conserva la hora y deja la tarea como anotada allá; si allá el rato lo ocupa otra tarea, rechaza y dice cuál. Salir al Inbox o a Para después borra la hora. Eliminar marca la tarea y se puede recuperar |
 | `complete(id, done)` | Marca o deshace. Al marcar una elegida, las que siguen suben de posición. Al deshacer: vuelve a su posición de antes si cabe; si el plan ya tiene 3 pendientes, vuelve como anotada; si su rato ya lo ocupa otra tarea, vuelve sin hora. La respuesta lo dice |
-| `plan_day(day, task_ids[], rest)` | `day` es una fecha concreta, y tiene que ser hoy o mañana en el momento de validar; si ya no lo es, rechaza con `DATE_CHANGED`. **Mañana:** mínimo 2 tareas distintas y pendientes, o `rest` (descanso, sin tareas). **Hoy:** basta 1. Máximo 3. Las anota en ese día con posición 1 a 3. Las que eran elegidas y no vinieron quedan anotadas, sin posición; las hechas no se tocan. Guarda la primera confirmación en `day_plans` y no la repite |
+| `plan_day(day, task_ids[], rest, expected_today)` | `day` es una fecha concreta, y tiene que ser hoy o mañana en el momento de validar. `expected_today` es el "hoy" que traía el resumen al hacer la propuesta: si ya no es hoy, rechaza con `DATE_CHANGED`. La hora con que se valida es la misma que se guarda. **Mañana:** mínimo 2 tareas distintas y pendientes, o `rest` (descanso, sin tareas). **Hoy:** basta 1. Máximo 3. Las anota en ese día con posición 1 a 3. Las que eran elegidas y no vinieron quedan anotadas, sin posición; las hechas no se tocan. Guarda la primera confirmación en `day_plans` y no la repite |
 | `candidates(day)` | 1) Anotadas en ese día. 2) Pendientes del área de trabajo, si el día es laboral. 3) Otras pendientes de días anteriores. 4) El resto del Inbox. Nunca tareas de días futuros, de Para después, hechas o eliminadas. El mismo orden para Claude y para la app |
 | `day(date)`, `inbox()`, `later()` | Lecturas: un día, el Inbox (lo más nuevo arriba) y Para después. `day` trae también las hechas, la confirmación propia (`confirmed_at`, `rest`), el estado de Hoy y, si se pide una duración, los ratos libres donde cabe entera |
 | `areas()`, `profile()` | Las áreas de la persona (nombre, color, ícono, cuál es la de trabajo) y su perfil (nombre, zona horaria) |
@@ -99,7 +99,7 @@ racha, contexto) llega con su herramienta en la spec de cada cosa.
 | Herramienta | Llama a | Notas |
 |---|---|---|
 | `agregar_tareas` | `capture` | Recibe una lista. Claude parte lo dictado en tareas, propone área y pone día y hora solo si Jesús los dijo |
-| `listar_tareas` | lectura | `view`: `resumen`, `inbox`, `dia` (con `day`), `despues`, `candidatas` (con `day`), `areas`, `perfil`. Filtros `text` e `id` para encontrar una tarea. 20 por defecto, 50 como máximo (`limit`), con `total` y `next_cursor` |
+| `listar_tareas` | lectura | `view`: `resumen`, `inbox`, `dia` (con `day`), `despues`, `candidatas` (con `day`), `areas`, `perfil`, `eliminadas` (las eliminadas recientes, para poder recuperarlas desde otro chat). Filtros `text` e `id` para encontrar una tarea. 20 por defecto, 50 como máximo (`limit`), con `total` y `next_cursor` |
 | `organizar_tareas` | `organize` | Varias tareas en una llamada. Cada cambio dice su acción |
 | `completar_tarea` | `complete` | Sirve también para deshacer |
 | `planificar_dia` | `plan_day` | Confirma. Recibe la fecha concreta (`day`). Con `rest` confirma un descanso para mañana. Los ajustes de después van por `organizar_tareas` |
@@ -117,7 +117,17 @@ Vale para las cinco. Es lo que hace que Claude no tenga que adivinar.
 - **Identificadores.** Cada tarea y cada área tiene un `id` fijo. Las
   escrituras usan el `id`. El título sirve para buscar (filtro `texto`).
 - **Campos.** Uno que no viene se conserva. `null` lo borra cuando se
-  puede (por ejemplo `start_time: null` quita la hora).
+  puede (por ejemplo `start_time: null` quita la hora). **Un campo que no
+  existe, o que no va con esa acción, se rechaza** con `INVALID_INPUT`.
+  Nunca se ignora en silencio: si Claude manda `fecha` en vez de `day`,
+  tiene que enterarse.
+- **Lo que el conector no recibe.** `client_id`: la base lo arma sola con
+  el `request_id` y el lugar en el lote; el campo es para la app. `rings` sí
+  se recibe desde el 22 de diciembre (decisión 14): sin él, una tarea con
+  hora suena; `false` la apaga.
+- **Lo que publica cada herramienta** tiene que aceptar lo que de verdad
+  devuelve. Se prueba con el cliente oficial de MCP, no solo con pedidos
+  HTTP sueltos.
 - **Fechas y horas.** Fecha `2026-12-24`. Hora `15:00`, de 24 horas, en
   la zona de la persona. Duración en minutos, múltiplo de 30.
 - **`request_id`.** Toda escritura lo lleva. Es el mismo si se reintenta.
@@ -202,16 +212,16 @@ Las instrucciones del conector le piden a Claude:
   tomar un día vacío como descanso.
 - Las tareas se muestran en el orden del plan. La hora no cambia cuál es lo
   primero.
-- Claude no prende la alarma de una tarea. Eso se hace en la app. Si
-  mueve, completa, elimina o le quita la hora a una tarea que ya tiene
-  alarma, lo dice: "Abre Isiteki para actualizar la alarma del teléfono."
-  (El teléfono no se entera hasta abrir la app; se acepta en la primera
-  versión.)
+- Una tarea con hora suena sola; si Jesús no quiere, Claude manda
+  `rings: false`. El teléfono busca cambios cada 15 minutos o más, así que
+  Claude no promete el minuto exacto de algo para dentro de poco y repite
+  los avisos de la respuesta.
 - Al planificar mañana, proponer dos o tres y preguntar cuál va primero.
   Para hoy puede bastar una. No exigir limpiar el Inbox antes.
 - Mostrar la propuesta y esperar el sí antes de confirmar un plan.
 - **En día laboral, si hay pendientes del área de trabajo, preguntar si
-  alguno va primero antes de elegir otra cosa.** (el caso real de Jesús:
+  alguno va primero antes de elegir otra cosa.** Cuenta también una tarea
+  de trabajo que ya estaba anotada para ese día, no solo las atrasadas. (el caso real de Jesús:
   tenía trabajo pendiente y eligió otra cosa). El área de trabajo es la
   que tiene la marca `is_work`, se llame como se llame. Si Jesús la
   elimina, esta regla deja de aplicarse.
@@ -229,7 +239,9 @@ Las instrucciones del conector le piden a Claude:
   `verify_jwt = false`. Sin eso, según Codex, Supabase rechaza la clave
   `isk_…` antes de llegar al código.
 - No se guardan claves, cabeceras ni contenidos privados en los registros.
-- El registro de cuentas nuevas queda cerrado: solo las creadas a mano.
+- El registro de cuentas nuevas queda cerrado mientras no exista la app:
+  solo las creadas a mano. Se abre con el acceso con Google (spec 03,
+  decisión 36).
 - Jesús agrega el conector en Claude con la URL y la clave. Pega `isk_…`
   sola, sin escribir "Bearer".
 - Dos cuentas ficticias para las pruebas de privacidad, desde esta spec.

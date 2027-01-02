@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="capture" android:enabled="true" android:icon="@drawable/ic_shortcut_add" android:shortcutShortLabel="@string/capture" android:shortcutLongLabel="@string/capture_long">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.isiteki" android:targetClass="app.isiteki.CaptureActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The planning alarm: exact, on the lock screen, and back after a restart. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Android 12 has no USE_EXACT_ALARM yet: there it is this one. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- The battery saver of some brands closes apps, and their alarms with them. The phone itself asks, once: yes or no. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- To light the screen when the phone lets an alarm sound and does not open it. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Android 16: the focus countdown also on the status bar and the lock screen. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <application
+        android:label="Isiteki"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Isiteki">
+        <activity
+            android:name=".MainActivity"
+            android:launchMode="singleTop"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+        <!-- Only the field: from the volume buttons, the shortcut, the quick settings and "Compartir". -->
+        <activity android:name=".CaptureActivity" android:exported="true" android:theme="@style/Theme.Isiteki.Capture" android:taskAffinity="" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:label="Anotar en Isiteki" android:windowSoftInputMode="adjustResize|stateAlwaysVisible">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- Both volume buttons held (Android 11+). The system calls it; the app reads no keys. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.ACCESSIBILITY_SHORTCUT_TARGET" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityshortcut.target" android:resource="@xml/volume_shortcut" />
+        </activity>
+        <service android:name=".CaptureTile" android:exported="true" android:label="@string/capture" android:icon="@drawable/ic_tile_add"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <receiver android:name=".FocusReceiver" android:exported="false" />
+        <activity android:name=".AlarmActivity" android:exported="false" android:showWhenLocked="true"
+            android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" />
+        <activity android:name=".TaskAlarmActivity" android:exported="false" android:showWhenLocked="true"
+            android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" android:taskAffinity="app.isiteki.taskalarm" />
+        <!-- The focus seen from afar, over the lock. On its own: nothing else of the app is behind it. -->
+        <activity android:name=".DeskActivity" android:exported="false" android:showWhenLocked="true" android:excludeFromRecents="true"
+            android:launchMode="singleTask" android:taskAffinity="app.isiteki.desk" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout" />
+        <activity android:name=".MorningActivity" android:exported="false" android:showWhenLocked="true"
+            android:turnScreenOn="true" android:excludeFromRecents="true" android:launchMode="singleTask" />
+        <receiver android:name=".MorningReceiver" android:exported="false" />
+        <receiver android:name=".AlarmReceiver" android:exported="false" />
+        <receiver android:name=".NudgeReceiver" android:exported="false" />
+        <receiver android:name=".PlanLaterReceiver" android:exported="false" />
+        <receiver android:name=".TaskAlarmReceiver" android:exported="false" />
+        <receiver android:name=".TaskAnswerReceiver" android:exported="false" />
+        <receiver android:name=".TaskRefreshReceiver" android:exported="false" />
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

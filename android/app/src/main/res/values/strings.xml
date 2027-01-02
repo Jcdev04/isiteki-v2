@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture">Anotar</string>
+    <string name="capture_long">Anotar una tarea</string>
+    <string name="volume_summary">Anota una tarea desde cualquier app</string>
+    <string name="volume_description">Abre el campo para anotar encima de lo que estés viendo. Isiteki no lee tus teclas ni lo que hay en la pantalla.</string>
+</resources>

@@ -1,0 +1,38 @@
+-- Two "Crear mi clave" at the same time: one active key only.
+-- Needs real connections. Uses its own fictitious person and deletes it.
+-- Run only against the local base:
+--   docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/concurrency/two_keys.psql
+\set QUIET on
+create temp table results (msg text);
+create extension if not exists dblink with schema extensions;
+
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('00000000-0000-0000-0000-0000000000e9', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'llaves@test.invalid');
+
+select extensions.dblink_connect('c1', 'host=127.0.0.1 dbname=postgres user=postgres password=postgres');
+select extensions.dblink_connect('c2', 'host=127.0.0.1 dbname=postgres user=postgres password=postgres');
+select extensions.dblink_exec('c1', $q$ set "request.jwt.claims" = '{"sub":"00000000-0000-0000-0000-0000000000e9","role":"authenticated"}' $q$);
+select extensions.dblink_exec('c2', $q$ set "request.jwt.claims" = '{"sub":"00000000-0000-0000-0000-0000000000e9","role":"authenticated"}' $q$);
+
+-- c1 makes a key and does not commit yet. The key itself is never shown.
+select extensions.dblink_exec('c1', 'begin');
+insert into results select case when ok then 'ok: the first key is made' else 'FAIL: first key' end
+  from extensions.dblink('c1', $q$ select public.isiteki_new_key() ~ '^isk_' $q$) as r(ok boolean);
+
+-- c2 asks for another; it must wait.
+select extensions.dblink_send_query('c2', $q$ select public.isiteki_new_key() ~ '^isk_' $q$);
+select pg_sleep(0.5);
+insert into results select case when extensions.dblink_is_busy('c2') = 1 then 'ok: the second one waits'
+                                else 'FAIL: the second one did not wait' end;
+select extensions.dblink_exec('c1', 'commit');
+insert into results select case when ok then 'ok: the second key is made' else 'FAIL: second key' end
+  from extensions.dblink_get_result('c2') as r(ok boolean);
+insert into results select case when count(*) = 1 then 'ok: one active key only' else 'FAIL: ' || count(*) || ' active keys' end
+  from public.mcp_tokens where user_id = '00000000-0000-0000-0000-0000000000e9' and revoked_at is null;
+
+select extensions.dblink_disconnect('c1');
+select extensions.dblink_disconnect('c2');
+delete from auth.users where id = '00000000-0000-0000-0000-0000000000e9';
+
+select msg from results;
+do $$ begin if exists (select 1 from results where msg like 'FAIL%') or (select count(*) from results) <> 4 then raise exception 'checks failed'; end if; end $$;

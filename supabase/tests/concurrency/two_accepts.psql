@@ -1,0 +1,47 @@
+-- Two people accept the same invitation at the same time: one pair only.
+-- Needs real connections. Uses its own three fictitious people and deletes
+-- them at the end. Run only against the local base:
+--   docker exec -i supabase_db_isiteki-v2 psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 < supabase/tests/concurrency/two_accepts.psql
+\set QUIET on
+create temp table results (msg text);
+create extension if not exists dblink with schema extensions;
+
+insert into auth.users (id, instance_id, aud, role, email) values
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'inv@test.invalid'),
+  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'uno@test.invalid'),
+  ('00000000-0000-0000-0000-0000000000e3', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'dos@test.invalid');
+create temp table inv as
+  select (app.run('00000000-0000-0000-0000-0000000000e1', 'invite', '{}')) ->> 'invite_code' as code;
+
+select extensions.dblink_connect('c1', 'host=127.0.0.1 dbname=postgres user=postgres password=postgres');
+select extensions.dblink_connect('c2', 'host=127.0.0.1 dbname=postgres user=postgres password=postgres');
+
+-- c1 accepts and does not commit yet.
+select extensions.dblink_exec('c1', 'begin');
+insert into results select case when code = 'PARTNER_JOINED' then 'ok: the first one joins' else 'FAIL: first answered ' || coalesce(code, 'null') end
+  from extensions.dblink('c1', format($q$
+    select (app.run('00000000-0000-0000-0000-0000000000e2', 'accept_invite', %L)) ->> 'code'
+  $q$, jsonb_build_object('code', (select code from inv)))) as r(code text);
+
+-- c2 accepts the same code; it must wait.
+select extensions.dblink_send_query('c2', format($q$
+    select (app.run('00000000-0000-0000-0000-0000000000e3', 'accept_invite', %L)) ->> 'code'
+  $q$, jsonb_build_object('code', (select code from inv))));
+select pg_sleep(0.5);
+insert into results select case when extensions.dblink_is_busy('c2') = 1 then 'ok: the second one waits'
+                                else 'FAIL: the second one did not wait' end;
+
+select extensions.dblink_exec('c1', 'commit');
+insert into results select case when code = 'INVALID_CODE' then 'ok: the second one is told the code does not work'
+                                else 'FAIL: second answered ' || coalesce(code, 'null') end
+  from extensions.dblink_get_result('c2') as r(code text);
+insert into results select case when count(*) = 1 then 'ok: one pair only' else 'FAIL: ' || count(*) || ' pairs' end
+  from public.duos where user_a = '00000000-0000-0000-0000-0000000000e1' and ended_on is null;
+
+select extensions.dblink_disconnect('c1');
+select extensions.dblink_disconnect('c2');
+delete from auth.users where id in ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3');
+
+-- Show the results and fail the process if any check failed.
+select msg from results;
+do $$ begin if exists (select 1 from results where msg like 'FAIL%') or (select count(*) from results) <> 4 then raise exception 'checks failed'; end if; end $$;
