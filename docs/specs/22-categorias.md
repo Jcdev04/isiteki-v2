@@ -1,6 +1,6 @@
 # Spec 22 · Más categorías, con íconos propios
 
-**Estado:** en el backlog. Pedida por Jesús el 1 de enero de 2027. Sin construir. Va después de la spec 21.
+**Estado:** construida el 2 de enero de 2027, app 0.11.0. Pedida por Jesús el 1 de enero.
 
 ## Qué pidió
 
@@ -21,14 +21,23 @@
 | Creación | Música, escritura y contenido |
 | Relaciones | Familia, pareja, amistades y experiencias |
 
-## Lo que hay que tocar
+## Cómo quedó
 
-- **Base:** la función que guarda áreas rechaza la séptima, y la tabla solo acepta 6 colores y 6 íconos. Pide una
-  migración nueva, con copia de los datos antes.
+- **Sin límite que se note.** El servicio solo para en 30, por si un error se repite. La app dice "Entre 6 y 10 es lo más
+  cómodo" y no obliga.
+- **Cuatro colores más** (celeste, oliva, café, fucsia): las diez categorías tienen cada una el suyo.
+- **Doce íconos más**, 18 en total: una línea redondeada como la letra, sobre su propia forma en un tono suave. Uno es un
+  robot, por Teki. Se dibujan con código: no pesan ni cargan.
+- **Ideas para agregar**, en Perfil → Áreas: las categorías que la persona aún no tiene, con su color y su ícono puestos.
+  Con diez áreas ya no se ofrecen más. Tindivo no está entre las ideas: es de Jesús.
+- **Al anotar:** cada área sale con su ícono; si son más de 6, en dos filas que se deslizan juntas.
+- **Las áreas que Jesús tenía:** Bienestar pasa a Salud y Crecimiento a Aprendizaje, con sus tareas. "Vida personal" se
+  queda como está: lo suyo puede ser de Hogar o de Relaciones, y eso lo decide él.
+
+## Lo que se tocó
+
+- **Base:** la función que guarda áreas rechazaba la séptima, y la tabla solo aceptaba 6 colores y 6 íconos. Migración
+  `20270101000200_more_areas.sql`, con copia de los datos antes.
 - **App:** el límite en `Areas.kt`, más colores y más íconos.
 - **Conector:** los mismos colores e íconos.
-- Una app anterior debe poder mostrar un ícono que no conoce.
-
-## Por decidir
-
-Si las categorías de hoy se renombran o se crean las diez desde cero.
+- Una app anterior muestra una etiqueta gris donde no conoce el ícono o el color.

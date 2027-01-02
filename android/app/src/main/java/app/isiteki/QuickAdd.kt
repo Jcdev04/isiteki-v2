@@ -234,7 +234,7 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
                     Mark.Time -> I.clock to "Hora"
                     Mark.Duration -> I.hourglass to "Duración"
                     Mark.Priority -> I.flag to "Prioridad"
-                    Mark.Area -> I.tag to "Área"
+                    Mark.Area -> (if (value != null) I.area(store.areaById(shown.areaId)?.icon) else I.tag) to "Área"
                 }
                 val ink = when {
                     kind == Mark.Area && value != null -> tone(store.areas.firstOrNull { it.id == shown.areaId }?.color).text
@@ -276,7 +276,13 @@ fun TaskButtons(store: Store, w: Writing, read: List<Quick>, shown: NewTask, mod
             }
             Mark.Duration -> listOf(15, 30, 45, 60, 90, 120, 180, 240).forEach { m -> Option(durationText(m), shown.durationMin == m) { pick(w.picked.copy(duration = m)) } }
             Mark.Priority -> (1..4).forEach { n -> Option(priorityName(n), shown.priority == n, dot = n) { pick(w.picked.copy(priority = n)) } }
-            Mark.Area -> store.areas.forEach { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text) { pick(w.picked.copy(areaId = a.id)) } }.also { if (store.areas.isEmpty()) Option("Crear un área", false, C.soft) { areas = true } }   // to change them: Perfil, one single place
+            Mark.Area -> {
+                val each: @Composable (Area) -> Unit = { a -> Option(a.name, shown.areaId == a.id, tone(a.color).text, icon = a.icon) { pick(w.picked.copy(areaId = a.id)) } }
+                // Many in one single line are far away: then two lines, that slide together.
+                if (line && store.areas.size > 6) Column(verticalArrangement = rowArrangement) { store.areas.chunked((store.areas.size + 1) / 2).forEach { half -> Row(horizontalArrangement = rowArrangement) { half.forEach { each(it) } } } }
+                else store.areas.forEach { each(it) }
+                if (store.areas.isEmpty()) Option("Crear un área", false, C.soft) { areas = true }   // to change them: Perfil, one single place
+            }
         }
     }
     if (line) Row(Modifier.fillMaxWidth().horizontalScroll(if (w.choosing == null) slide else choices).then(modifier), rowArrangement) { buttons() }
@@ -298,11 +304,12 @@ private fun QuickButton(icon: String, text: String, on: Boolean, ink: Color, onR
 }
 
 @Composable
-private fun Option(text: String, selected: Boolean, ink: Color = C.ink, dot: Int? = null, onClick: () -> Unit) {
+private fun Option(text: String, selected: Boolean, ink: Color = C.ink, dot: Int? = null, icon: String? = null, onClick: () -> Unit) {
     Box(Modifier.defaultMinSize(minHeight = 48.dp).clip(RoundedCornerShape(14.dp)).background(if (selected) C.ink else C.bg).clickable(onClick = onClick).padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (dot != null) { PriorityDot(dot); GapW() }
+            if (icon != null) { AreaIcon(icon, if (selected) Color.White else ink, 20.dp); GapW(6.dp) }
             Text(text, style = T.second, fontWeight = FontWeight.Bold, color = if (selected) Color.White else ink, maxLines = 1)
         }
     }

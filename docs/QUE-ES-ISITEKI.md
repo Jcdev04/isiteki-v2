@@ -65,8 +65,8 @@ El camino central debe tomar menos de un minuto: soltar, elegir, confirmar.
 - **Inbox.** Lo que se soltó y aún no tiene día. Desde ahí se manda a hoy,
   mañana u otro día.
   *Por qué:* capturar no debe obligar a decidir.
-- **Áreas.** Categorías de la vida, con color. Se crean, editan y eliminan
-  hasta 6. *Por qué:* el dueño se confundía de qué tarea era de cada parte
+- **Áreas.** Categorías de la vida, con color e ícono. Se crean, editan y
+  eliminan; entre 6 y 10 es lo más cómodo, sin límite. *Por qué:* el dueño se confundía de qué tarea era de cada parte
   de su vida.
 - **Prioridad.** Urgente, alta, media o normal. En la app es solo el color
   del círculo: rojo, naranja, amarillo o sin color. *Por qué:* ayuda a elegir lo primero.

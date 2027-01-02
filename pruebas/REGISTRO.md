@@ -1120,6 +1120,20 @@ Spec 21. 145 de 145 pruebas de la app. Emulador con datos inventados, y el Redmi
 
 **Sin probar:** el lector de pantalla en marcha, girar el teléfono en el calendario, y el teléfono de Julio.
 
+## App 0.11.0: más categorías, con íconos propios (2 de enero de 2027)
+
+Spec 22. 145 de 145 pruebas de la app y 495 de 495 de la base.
+
+- Emulador, con datos inventados: agregar una idea, anotar con área, 11 áreas en las tareas y en Semana, y letra a 1,3.
+- Conector en local, con el cliente oficial: crea áreas con los colores e íconos nuevos y rechaza uno que no existe.
+- **En la nube, con el sí de Jesús.** Copia antes, y `db push --dry-run` con solo lo esperado. Después, las 29 tareas y las otras
+  8 tablas comparadas quedaron idénticas a la copia; en `areas`, 2 cambiadas y 5 nuevas, las de Jesús. Nadie de fuera ejecuta funciones de `app`.
+  Conector desplegado; sin clave y con clave falsa, 401.
+- `db push` volvió a mostrar un error de su herramienta auxiliar (`pg-delta`); la migración quedó aplicada, 24 de 24.
+- En el Redmi abre en 0,70 a 0,94 s (3 veces, con la pantalla apagada), sin cierres.
+
+**Sin probar:** el teléfono de Julio, y una auditoría aparte de esta versión.
+
 ## Cómo repetir todo
 
 Desde la raíz del repositorio, con Docker abierto:

@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -97,6 +98,10 @@ fun tone(color: String?): Tone = when (color) {
     "purple" -> Tone(Color(0xFF6D28D9), Color(0xFF5B21B6), Color(0xFFE9DDFF))
     "pink" -> Tone(Color(0xFFBE185D), Color(0xFF9D174D), Color(0xFFFCE7F3))
     "teal" -> Tone(Color(0xFF0F766E), Color(0xFF115E59), Color(0xFFCCFBF1))
+    "sky" -> Tone(Color(0xFF0284C7), Color(0xFF075985), Color(0xFFD8F1FF))
+    "lime" -> Tone(Color(0xFF5E8C0A), Color(0xFF3F6212), Color(0xFFE8F7C8))
+    "brown" -> Tone(Color(0xFF8A5A33), Color(0xFF6B4324), Color(0xFFF3E6DA))
+    "fuchsia" -> Tone(Color(0xFFB01FC0), Color(0xFF86198F), Color(0xFFFBE2FF))
     else -> Tone(Color(0xFF4B5565), Color(0xFF4B5565), Color(0xFFE2E6EE))
 }
 
@@ -168,7 +173,40 @@ object I {
 
     fun area(icon: String?) = when (icon) {
         "briefcase" -> briefcase; "rocket" -> rocket; "coin" -> coin
-        "heart" -> heart; "home" -> home; "book" -> book; else -> tag
+        "heart" -> heart; "home" -> home; "book" -> book; "people" -> users
+        "cap" -> "M22 9l-10 -4l-10 4l10 4l10 -4v6M6 10.6v5.4a6 3 0 0 0 12 0v-5.4"
+        "growth" -> "M3 17l6 -6l4 4l8 -8M14 7h7v7"
+        "pulse" -> "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572M7 11.5h2.5l1.5 -2.5l2 4.5l1.2 -2h2.8"
+        "bulb" -> "M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3M9.7 17h4.6M3 12h1M12 3v1M20 12h1M5.6 5.6l.7 .7M18.4 5.6l-.7 .7"
+        "palette" -> "M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25M8 11v.01M12 7.5v.01M16 11v.01"
+        "music" -> "M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0M9 17v-13h10v13M9 8h10"
+        "star" -> "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"
+        "plane" -> "M16 10h4a2 2 0 0 1 0 4h-4l-4 7h-3l2 -7h-4l-2 2h-3l2 -4l-2 -4h3l2 2h4l-2 -7h3z"
+        "code" -> "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3zM10 9l-3 3l3 3M14 9l3 3l-3 3"
+        "dumbbell" -> "M7 6a1.5 1.5 0 0 1 3 0v12a1.5 1.5 0 0 1 -3 0zM14 6a1.5 1.5 0 0 1 3 0v12a1.5 1.5 0 0 1 -3 0zM10 12h4M7 8.5h-2a1 1 0 0 0 -1 1v5a1 1 0 0 0 1 1h2M17 8.5h2a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-2"
+        "robot" -> "M8 8h8a4 4 0 0 1 4 4v3a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4v-3a4 4 0 0 1 4 -4zM12 8v-3M12 3.5v.01M9 12.5v1.5M15 12.5v1.5M1.5 12.5v2M22.5 12.5v2"
+        else -> tag   // one of a newer app
+    }
+
+    /** What is filled softly behind the line, so the icon of an area has body. */
+    fun areaFill(icon: String?): String = when (icon) {
+        "briefcase" -> "M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2z"
+        "rocket" -> "M4 13a8 8 0 0 1 7 7a6 6 0 0 0 3 -5a9 9 0 0 0 6 -8a3 3 0 0 0 -3 -3a9 9 0 0 0 -8 6a6 6 0 0 0 -5 3z"
+        "coin" -> "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z"
+        "home" -> "M12 3l-9 9h2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7h2z"
+        "book" -> "M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0v13a9 9 0 0 0 -9 0a9 9 0 0 0 -9 0z"
+        "cap" -> "M12 5l10 4l-4 1.6v5.4a6 3 0 0 1 -12 0v-5.4l-4 -1.6z"
+        "growth" -> "M3 17l6 -6l4 4l8 -8v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"
+        "heart", "pulse" -> heart + "z"
+        "bulb" -> "M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3z"
+        "palette" -> "M12 21a9 9 0 0 1 0 -18c4.97 0 9 3.582 9 8c0 1.06 -.474 2.078 -1.318 2.828c-.844 .75 -1.989 1.172 -3.182 1.172h-2.5a2 2 0 0 0 -1 3.75a1.3 1.3 0 0 1 -1 2.25z"
+        "music" -> "M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0M9 4h10v4h-10z"
+        "people" -> "M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2z"
+        "star", "plane" -> area(icon)
+        "code" -> "M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3z"
+        "dumbbell" -> "M7 6a1.5 1.5 0 0 1 3 0v12a1.5 1.5 0 0 1 -3 0zM14 6a1.5 1.5 0 0 1 3 0v12a1.5 1.5 0 0 1 -3 0z"
+        "robot" -> "M8 8h8a4 4 0 0 1 4 4v3a4 4 0 0 1 -4 4h-8a4 4 0 0 1 -4 -4v-3a4 4 0 0 1 4 -4z"
+        else -> ""
     }
 }
 
@@ -181,6 +219,16 @@ fun Icon(path: String, color: Color, size: Dp = 24.dp, modifier: Modifier = Modi
             drawPath(parsed, color, style = Stroke(width = 2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
     }
+}
+
+/** The icon of an area: its line, over its own shape in a soft fill. */
+@Composable
+fun AreaIcon(icon: String?, color: Color, size: Dp = 24.dp, modifier: Modifier = Modifier) {
+    val body = remember(icon) { PathParser().parsePathString(I.areaFill(icon)).toPath() }
+    Icon(I.area(icon), color, size, modifier.drawBehind {
+        val k = this.size.width / 24f
+        scale(k, k, pivot = androidx.compose.ui.geometry.Offset.Zero) { drawPath(body, color, alpha = .24f) }
+    })
 }
 
 @Composable

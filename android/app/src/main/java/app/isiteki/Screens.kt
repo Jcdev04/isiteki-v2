@@ -120,7 +120,7 @@ private fun TaskLine(store: Store, task: Task, day: Boolean, big: Boolean, onOpe
                 if (task.rings) { GapW(4.dp); Icon(I.alarm, C.soft, 16.dp, Modifier.named("Con alarma")) }
                 if (area != null) {
                     if (facts.isNotEmpty()) Text(" · ", style = T.small)
-                    Icon(I.area(area.icon), tone(area.color).text, 15.dp); GapW(4.dp)
+                    AreaIcon(area.icon, tone(area.color).text, 15.dp); GapW(4.dp)
                     Text(area.name, style = T.small, color = tone(area.color).text)
                 }
             }
@@ -674,7 +674,7 @@ fun ProfileScreen(store: Store, missing: Int, onBack: () -> Unit, onConnect: () 
             }
             Gap()
             Card {
-                SettingRow(I.tag, "Áreas", store.areas.size.takeIf { it > 0 }?.let { "$it de $MOST_AREAS" }) { areas = true }
+                SettingRow(I.tag, "Áreas", store.areas.size.takeIf { it > 0 }?.toString()) { areas = true }
                 Divider()
                 SettingRow(I.link, "Conectar con Claude", onClick = onConnect)
                 Divider()

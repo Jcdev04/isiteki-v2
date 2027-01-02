@@ -237,6 +237,9 @@ class ListsTest {
         assertEquals("Ponle un nombre.", areaNameProblem("  ", areas, null))
         assertEquals("Ya tienes un área con ese nombre.", areaNameProblem(" trabajo", areas, null))
         assertEquals(null, areaNameProblem("TRABAJO", areas, "1"))
+        assertEquals(false, areaIdeas(areas).any { it.name == "Trabajo" })   // only what is missing
+        assertEquals(true, areaIdeas(areas).any { it.name == "Hogar" })
+        assertEquals(0, areaIdeas((1..10).map { Area("$it", "Área $it", "blue", "book") }).size)   // ten are enough
     }
 
     // ---- history (spec 19)

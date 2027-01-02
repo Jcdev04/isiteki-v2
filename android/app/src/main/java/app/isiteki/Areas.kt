@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,10 +35,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The service takes these six and no others. The names are for whoever listens to the screen. */
-private val COLORS = listOf("blue" to "Azul", "orange" to "Naranja", "green" to "Verde", "purple" to "Morado", "pink" to "Rosado", "teal" to "Turquesa")
-private val ICONS = listOf("briefcase" to "Maletín", "rocket" to "Cohete", "coin" to "Moneda", "heart" to "Corazón", "home" to "Casa", "book" to "Libro")
-const val MOST_AREAS = 6
+/** The service takes these and no others. The names are for whoever listens to the screen. */
+private val COLORS = listOf("blue" to "Azul", "orange" to "Naranja", "green" to "Verde", "purple" to "Morado", "pink" to "Rosado", "teal" to "Turquesa",
+    "sky" to "Celeste", "lime" to "Oliva", "brown" to "Café", "fuchsia" to "Fucsia")
+private val ICONS = listOf("briefcase" to "Maletín", "rocket" to "Cohete", "coin" to "Moneda", "heart" to "Corazón", "home" to "Casa", "book" to "Libro",
+    "cap" to "Birrete", "growth" to "Crecimiento", "pulse" to "Latido", "bulb" to "Foco", "palette" to "Paleta", "music" to "Música",
+    "people" to "Personas", "star" to "Estrella", "plane" to "Avión", "code" to "Código", "dumbbell" to "Pesa", "robot" to "Robot")
+
+/** One that is offered already made: nobody has to think of a name, a color and an icon. */
+data class AreaIdea(val name: String, val what: String, val color: String, val icon: String)
+private val IDEAS = listOf(
+    AreaIdea("Trabajo", "Empleo y responsabilidades", "blue", "briefcase"),
+    AreaIdea("Carrera profesional", "Tu oficio, inglés y postulaciones", "sky", "growth"),
+    AreaIdea("Universidad", "Cursos, trabajos y evaluaciones", "fuchsia", "cap"),
+    AreaIdea("Finanzas", "Presupuesto, pagos, compras y ahorro", "green", "coin"),
+    AreaIdea("Hogar", "Reparaciones y limpieza", "brown", "home"),
+    AreaIdea("Salud", "Ejercicio, descanso y cuidado personal", "pink", "pulse"),
+    AreaIdea("Aprendizaje", "Lectura y cosas nuevas", "teal", "book"),
+    AreaIdea("Creación", "Música, escritura y contenido", "purple", "palette"),
+    AreaIdea("Relaciones", "Familia, pareja y amistades", "lime", "people"),
+)
+/** The ideas the person does not have yet, by name. With ten areas there is enough: no more are offered. */
+fun areaIdeas(areas: List<Area>): List<AreaIdea> = if (areas.size >= 10) emptyList() else IDEAS.filter { i -> areas.none { it.name.trim().equals(i.name, ignoreCase = true) } }
 
 /** Why this name cannot be used, or null. Said here so the sheet does not close to find out. */
 fun areaNameProblem(name: String, areas: List<Area>, id: String?): String? = when {
@@ -51,28 +70,38 @@ fun areaNameProblem(name: String, areas: List<Area>, id: String?): String? = whe
 fun AreasSheet(store: Store, onClose: () -> Unit) {
     var editing by remember { mutableStateOf<Area?>(null) }
     var new by remember { mutableStateOf(false) }
-    if (new || editing != null) { AreaSheet(store, editing) { new = false; editing = null }; return }
-    Sheet("Áreas", "Toca una para cambiarla.", onClose = onClose) {
+    var idea by remember { mutableStateOf<AreaIdea?>(null) }
+    if (new || editing != null || idea != null) { AreaSheet(store, editing, idea) { new = false; editing = null; idea = null }; return }
+    Sheet("Áreas", "Toca una para cambiarla. Entre 6 y 10 es lo más cómodo.", onClose = onClose) {
         store.areas.forEach { a ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Editar") { editing = a }.heightIn(min = 60.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tone(a.color).soft), contentAlignment = Alignment.Center) { Icon(I.area(a.icon), tone(a.color).text, 24.dp) }
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tone(a.color).soft), contentAlignment = Alignment.Center) { AreaIcon(a.icon, tone(a.color).text, 24.dp) }
                 GapW(14.dp)
                 Text(a.name, Modifier.weight(1f), style = T.row, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Icon(I.pencil, C.soft, 20.dp)
             }
         }
         Gap()
-        if (store.areas.size < MOST_AREAS) EdgeButton("Nueva área", icon = I.plus) { new = true }
-        else Text("Son 6 como máximo. Cambia o elimina una para crear otra.", style = T.second)
+        EdgeButton("Nueva área", icon = I.plus) { new = true }
+        val ideas = areaIdeas(store.areas)
+        if (ideas.isNotEmpty()) Label("Ideas para agregar")
+        ideas.forEach { i ->
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Agregar") { idea = i }.heightIn(min = 60.dp).padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(C.bg), contentAlignment = Alignment.Center) { AreaIcon(i.icon, C.soft, 24.dp) }
+                GapW(14.dp)
+                Column(Modifier.weight(1f)) { Text(i.name, style = T.row); Text(i.what, style = T.small) }
+                Icon(I.plus, C.soft, 20.dp)
+            }
+        }
     }
 }
 
-/** One area: its name, its color and its icon. `area` null: a new one, which begins with a color not used yet. */
+/** One area: its name, its color and its icon. `area` null: a new one, as the `idea` says or with a color not used yet. */
 @Composable
-private fun AreaSheet(store: Store, area: Area?, onClose: () -> Unit) {
-    var name by remember { mutableStateOf(area?.name ?: "") }
-    var color by remember { mutableStateOf(area?.color ?: COLORS.map { it.first }.let { all -> all.firstOrNull { c -> store.areas.none { it.color == c } } ?: all[0] }) }
-    var icon by remember { mutableStateOf(area?.icon ?: ICONS.map { it.first }.let { all -> all.firstOrNull { i -> store.areas.none { it.icon == i } } ?: all[0] }) }
+private fun AreaSheet(store: Store, area: Area?, idea: AreaIdea?, onClose: () -> Unit) {
+    var name by remember { mutableStateOf(area?.name ?: idea?.name ?: "") }
+    var color by remember { mutableStateOf(area?.color ?: idea?.color ?: COLORS.map { it.first }.let { all -> all.firstOrNull { c -> store.areas.none { it.color == c } } ?: all[0] }) }
+    var icon by remember { mutableStateOf(area?.icon ?: idea?.icon ?: ICONS.map { it.first }.let { all -> all.firstOrNull { i -> store.areas.none { it.icon == i } } ?: all[0] }) }
     var why by remember { mutableStateOf<String?>(null) }
     var asking by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -103,7 +132,7 @@ private fun AreaSheet(store: Store, area: Area?, onClose: () -> Unit) {
             ICONS.forEach { (i, label) ->
                 val on = i == icon
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(if (on) tone(color).soft else C.bg).then(if (on) Modifier.border(2.5.dp, tone(color).strong, RoundedCornerShape(14.dp)) else Modifier)
-                    .selectable(on, role = Role.RadioButton) { icon = i }.named(label), contentAlignment = Alignment.Center) { Icon(I.area(i), if (on) tone(color).text else C.ink, 24.dp) }
+                    .selectable(on, role = Role.RadioButton) { icon = i }.named(label), contentAlignment = Alignment.Center) { AreaIcon(i, if (on) tone(color).text else C.ink, 24.dp) }
             }
         }
         Gap(20.dp)

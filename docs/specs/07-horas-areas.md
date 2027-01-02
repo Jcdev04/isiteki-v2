@@ -129,7 +129,7 @@ Se llega desde Perfil.
   "Eliminar área".
   Los colores están pensados para que el texto se lea encima; por eso no
   hay color libre.
-- **Máximo 6 áreas.** Es lo que cabe en la barra de Semana sin dejar de
+- **Máximo 6 áreas** (hasta la spec 22, que quitó el límite). Es lo que cabe en la barra de Semana sin dejar de
   leerse.
 - **Eliminar:** recién al tocarlo, la app dice "Tindivo tiene 12 tareas, 1
   hábito y 1 misión. Pasan a Sin área." y pide confirmar. No borra tareas.

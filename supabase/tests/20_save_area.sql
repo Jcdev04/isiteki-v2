@@ -19,10 +19,20 @@ select is(tests.area_w(tests.ana(), jsonb_build_object('id', (select work from w
 select is((select row(name, color, is_work)::text from public.areas where id = (select work from was)), '(Empresa,blue,t)', 'the rest stays as it was');
 select is(tests.area_w(tests.ana(), jsonb_build_object('id', (select work from was), 'name', 'empresa', 'color', 'pink')) ->> 'ok', 'true', 'its own name does not get in its way');
 
--- Six at most.
-create temp table made as select tests.area_w(tests.ana(), jsonb_build_object('name', 'Nueva ' || i, 'color', 'green', 'icon', 'home')) ->> 'ok' as ok from generate_series(1, 6) i;
-select is(tests.n(tests.ana()), 6::bigint, 'never more than six');
-select is(tests.area_w(tests.ana(), '{"name":"Siete","color":"green","icon":"home"}') ->> 'message', 'Ya tienes 6 áreas, que es lo máximo. Cambia o elimina una.', 'and it says so');
+-- No limit that is felt (spec 22): with the new colors and icons, and back in their order.
+create temp table made as select tests.area_w(tests.ana(), jsonb_build_object('name', 'Nueva ' || i, 'color', c, 'icon', 'cap')) ->> 'ok' as ok
+  from unnest(array['sky', 'lime', 'brown', 'fuchsia']) with ordinality x(c, i);
+select is((select count(*) from made where ok = 'true'), 4::bigint, 'the four new colors');
+create temp table drawn as select tests.area_w(tests.ana(), jsonb_build_object('name', 'Con ' || i, 'color', 'green', 'icon', i)) ->> 'ok' as ok
+  from unnest(array['cap', 'growth', 'pulse', 'bulb', 'palette', 'music', 'people', 'star', 'plane', 'code', 'dumbbell', 'robot']) i;
+select is((select count(*) from drawn where ok = 'true'), 12::bigint, 'the twelve new icons');
+select is((select array_agg(a ->> 'name' order by n) from jsonb_array_elements(app.run(tests.ana(), 'home', '{}') -> 'areas') with ordinality x(a, n)),
+  (select array_agg(name order by position) from public.areas where user_id = tests.ana()), 'the phone gets them all, in their order');
+select ok(tests.n(tests.ana()) > 16, 'many more than six');
+-- A wall far away, for a mistake that repeats.
+create temp table many as select tests.area_w(tests.ana(), jsonb_build_object('name', 'Más ' || i, 'color', 'green', 'icon', 'home')) ->> 'message' as said from generate_series(1, 30) i;
+select is(tests.n(tests.ana()), 30::bigint, 'never more than thirty');
+select ok(exists (select 1 from many where said = 'Ya tienes 30 áreas y no caben más. Cambia o elimina una.'), 'and it says so');
 
 -- Deleting: the tasks stay, the pending and the deleted ones.
 create temp table t as select

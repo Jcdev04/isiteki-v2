@@ -236,7 +236,7 @@ Tindivo.
     tareas hechas de Semana. **Sí cuentan para saber qué horas están
     ocupadas.** (R14)
 13. **Las áreas son de cada persona.** Se crean, se cambian y se eliminan
-    desde el perfil, hasta 6. Si elimino una, sus tareas, hábitos y
+    desde el perfil, sin límite (spec 22). Si elimino una, sus tareas, hábitos y
     misiones pasan a "Sin área"; antes la app dice cuántas cosas son y pide
     confirmar. (R16)
 

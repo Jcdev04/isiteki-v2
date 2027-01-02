@@ -266,14 +266,14 @@ function buildServer(key: string): McpServer {
   server.registerTool("guardar_area", {
     title: "Guardar área",
     description:
-      "Crea, cambia o elimina un área (hasta 6). Sin id crea una: lleva name, color e icon. Con id cambia solo lo que viene. Con id y delete: true la elimina; sus tareas siguen, sin área. " +
+      "Crea, cambia o elimina un área (entre 6 y 10 es lo más cómodo; no es un límite). Sin id crea una: lleva name, color e icon. Con id cambia solo lo que viene. Con id y delete: true la elimina; sus tareas siguen, sin área. " +
       "Los ids están en la vista \"areas\" de listar_tareas. Usa las que ya existen; crea o elimina una solo si la persona lo pide, y antes de eliminar espera el sí.",
     inputSchema: z.strictObject({
       request_id: requestId,
       id: z.string().optional(),
       name: z.string().min(1).max(30).optional(),
-      color: z.enum(["blue", "orange", "green", "purple", "pink", "teal"]).optional(),
-      icon: z.enum(["briefcase", "rocket", "coin", "heart", "home", "book"]).optional(),
+      color: z.enum(["blue", "orange", "green", "purple", "pink", "teal", "sky", "lime", "brown", "fuchsia"]).optional(),
+      icon: z.enum(["briefcase", "rocket", "coin", "heart", "home", "book", "cap", "growth", "pulse", "bulb", "palette", "music", "people", "star", "plane", "code", "dumbbell", "robot"]).optional(),
       delete: z.boolean().optional(),
     }),
     outputSchema: answer,
